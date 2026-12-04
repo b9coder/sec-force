@@ -1,0 +1,21 @@
+control_id,name,control_domain,framework
+SC01,Multi-factor Authentication,Access Control,Internal Control Framework v3
+SC02,Privileged Access Management,Access Control,Internal Control Framework v3
+SC03,Access Reviews,Access Control,Internal Control Framework v3
+SC04,Encryption at Rest,Data Protection,Internal Control Framework v3
+SC05,Encryption in Transit,Data Protection,Internal Control Framework v3
+SC06,Data Retention,Data Protection,Internal Control Framework v3
+SC07,Vulnerability Management,Operations Security,Internal Control Framework v3
+SC08,Patch Management,Operations Security,Internal Control Framework v3
+SC09,Logging & Monitoring,Operations Security,Internal Control Framework v3
+SC10,Incident Response,Resilience,Internal Control Framework v3
+SC11,Business Continuity,Resilience,Internal Control Framework v3
+SC12,Backup & Recovery,Resilience,Internal Control Framework v3
+SC13,Secure SDLC,Application Security,Internal Control Framework v3
+SC14,Penetration Testing,Application Security,Internal Control Framework v3
+SC15,Third-Party Subcontractor Oversight,Governance,Internal Control Framework v3
+SC16,Security Awareness Training,Governance,Internal Control Framework v3
+SC17,Security Policy,Governance,Internal Control Framework v3
+SC18,Network Segmentation,Infrastructure,Internal Control Framework v3
+SC19,Endpoint Protection,Infrastructure,Internal Control Framework v3
+SC20,Asset Inventory,Infrastructure,Internal Control Framework v3

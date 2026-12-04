@@ -1,0 +1,79 @@
+# Reusable playbooks. Capabilities supply their own query / criteria / templates as parameters,
+# so one playbook drives many capabilities across domains (interactive, discovery and scheduled).
+playbooks:
+  - key: ranked_entity_analysis
+    name: Ranked Entity Signal Analysis
+    domain: shared
+    is_template: true
+    description: Score every entity on the capability's metrics, compare it against its peer population and its own baseline, and flag entities that meet the detection criteria.
+    instructions: |
+      1. Confirm the ontology relationships the capability depends on resolve to data.
+      2. Execute the capability's metric query over the lookback window.
+      3. Reject the analysis if the data is too sparse or incomplete.
+      4. Derive ratios and computed metrics.
+      5. Compute peer-population statistics (z-scores, medians, percentiles).
+      6. Apply the detection criteria and rank flagged entities.
+      7. Validate flagged entities against their own historical baseline (persistence).
+      8. Retrieve the historical trend for the top flagged entities.
+      9. Ask the reasoning model for hypotheses (kept separate from verified findings).
+      10. Produce a scored, evidence-backed signal.
+    parameters: {top_n: 5, min_rows: 3, lookback_days: 90, trend_recent_periods: 4, trend_direction: up_is_bad}
+    steps:
+      - {id: resolve_relationships, type: relationship, name: Resolve required relationships, description: Verify each required ontology relationship is active and resolves to rows., limit: 5}
+      - {id: metrics, type: sql, name: Compute entity metrics, description: Run the capability metric query., query: $params.query, output: metrics}
+      - {id: data_quality, type: validate, name: Validate data sufficiency, input: metrics, rules: {min_rows: $params.min_rows, min_completeness: 0.5}}
+      - {id: derive, type: python, name: Derive computed metrics, function: derive_columns, input: metrics, args: {columns: $params.derived}}
+      - {id: population, type: stats, name: Peer population statistics, function: population_stats, input: metrics, args: {columns: $params.stats_columns}}
+      - {id: detect, type: python, name: Apply detection criteria, function: filter_criteria, input: metrics, args: {criteria: $params.criteria, sort_by: $params.sort_by, ascending: $params.ascending, top_n: $params.top_n, id_column: $params.id_column}}
+      - {id: any_signal, type: condition, name: "Any entity flagged?", expression: "flagged_count > 0", else: stop, message: No entities met the detection criteria in this window}
+      - {id: baseline, type: stats, name: Validate against historical baseline, function: baseline_validation, input: flagged, args: {pairs: $params.baseline_pairs}}
+      - {id: trend, type: sql, name: Retrieve historical trend, query: $params.trend_query, params: {ids: $values.flagged_ids}, output: trend, optional: true}
+      - {id: trend_stats, type: stats, name: Trend statistics, function: series_trend, input: trend, args: {recent_periods: $params.trend_recent_periods, direction: $params.trend_direction, label: $params.trend_label}, optional: true}
+      - {id: hypotheses, type: llm, name: Generate hypotheses, description: LLM reasoning; output is labelled as hypotheses needing validation., input: flagged_top}
+      - {id: signal, type: output, name: Build evidence-backed signal, function: build_signal, input: flagged}
+
+  - key: trend_deterioration_analysis
+    name: Trend Deterioration Analysis
+    domain: shared
+    is_template: true
+    description: Analyse a time series (optionally per group), compare recent periods with the historical baseline and flag statistically meaningful deterioration.
+    instructions: |
+      1. Confirm required relationships resolve.
+      2. Build the time series with the capability query (period, value[, series]).
+      3. Require enough periods for a baseline.
+      4. Per group (if configured): compute slope, recent-vs-baseline change and persistence; flag groups above threshold.
+      5. Otherwise evaluate the overall series against the threshold.
+      6. Generate hypotheses and an evidence-backed signal.
+    parameters: {top_n: 5, min_rows: 6, lookback_days: 180, recent_periods: 4, direction: up_is_bad, threshold_pct: 0.2, group_column: null, scope_label: All}
+    steps:
+      - {id: resolve_relationships, type: relationship, name: Resolve required relationships, limit: 5}
+      - {id: series, type: sql, name: Build time series, query: $params.query, output: trend}
+      - {id: data_quality, type: validate, name: Validate series length, input: trend, rules: {min_rows: $params.min_rows}}
+      - {id: group_trends, type: stats, name: Per-group trend detection, when: group_column, function: group_trend, input: trend, args: {group_column: $params.group_column, recent_periods: $params.recent_periods, direction: $params.direction, threshold_pct: $params.threshold_pct, min_recent: $params.min_recent, label: $params.trend_label}}
+      - {id: overall_trend, type: stats, name: Overall trend statistics, when: "not group_column", function: series_trend, input: trend, args: {recent_periods: $params.recent_periods, direction: $params.direction, label: $params.trend_label}}
+      - {id: gate, type: stats, name: Deterioration threshold, when: "not group_column", function: trend_gate, args: {threshold_pct: $params.threshold_pct, label: $params.scope_label}}
+      - {id: any_signal, type: condition, name: "Deterioration detected?", expression: "flagged_count > 0", else: stop, message: No deterioration beyond the threshold}
+      - {id: hypotheses, type: llm, name: Generate hypotheses, input: flagged_top}
+      - {id: signal, type: output, name: Build evidence-backed signal, function: build_signal, input: flagged, args: {mode: group}}
+
+  - key: distribution_shift_analysis
+    name: Distribution Shift Analysis
+    domain: shared
+    is_template: true
+    description: Compare the mix of categories in the current window with the baseline window and flag categories whose share grew materially.
+    instructions: |
+      1. Count records per category for the current and baseline windows.
+      2. Compute shares, percentage-point changes and a chi-square deviation.
+      3. Flag categories above the threshold (optionally restricted to focus categories).
+      4. Retrieve the weekly trend for context and build the signal.
+    parameters: {top_n: 5, min_rows: 2, lookback_days: 45, threshold_pp: 0.04, recent_periods: 6, direction: up_is_bad}
+    steps:
+      - {id: resolve_relationships, type: relationship, name: Resolve required relationships, limit: 5}
+      - {id: metrics, type: sql, name: Category counts by window, query: $params.query, output: metrics}
+      - {id: data_quality, type: validate, name: Validate data sufficiency, input: metrics, rules: {min_rows: $params.min_rows}}
+      - {id: shift, type: stats, name: Distribution shift, function: distribution_shift, input: metrics, args: {category_column: $params.id_column, threshold_pp: $params.threshold_pp, focus: $params.focus}}
+      - {id: any_signal, type: condition, name: "Material shift?", expression: "flagged_count > 0", else: stop, message: No category shifted beyond the threshold}
+      - {id: trend, type: sql, name: Weekly trend, query: $params.trend_query, output: trend, optional: true}
+      - {id: trend_stats, type: stats, name: Trend statistics, function: series_trend, input: trend, args: {recent_periods: $params.recent_periods, direction: $params.direction, label: $params.trend_label}, optional: true}
+      - {id: hypotheses, type: llm, name: Generate hypotheses, input: flagged_top}
+      - {id: signal, type: output, name: Build evidence-backed signal, function: build_signal, input: flagged, args: {mode: group}}

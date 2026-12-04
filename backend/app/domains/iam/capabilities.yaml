@@ -1,0 +1,42 @@
+capabilities:
+  - id: IAM-001
+    name: Privileged Identity Alert Exposure
+    category: comparative
+    description: Flags privileged identities that attract far more true-positive alerts than other privileged identities.
+    business_objective: Prioritise access reviews and monitoring for the privileged accounts most often involved in real alerts.
+    required_entities: [privileged_identity, security_alert]
+    required_relationships: [privileged_identity.raised_alert.security_alert]
+    required_attributes: [security_alert.is_false_positive, privileged_identity.privileged]
+    methodology: True-positive alerts per privileged identity over the lookback window compared with the privileged peer population (z-score).
+    time_windows: [90]
+    dimensions: [privileged_identity, department]
+    detection_criteria: At least 3 true-positive alerts and a z-score of at least 1.5 against other privileged identities.
+    playbook: ranked_entity_analysis
+    priority: 60
+    default_severity: medium
+    keywords: [privileged, admin accounts, privileged accounts, privileged identities, identity alerts, access review]
+    example_questions: ["Which privileged accounts are involved in the most real alerts?"]
+    recommended_actions: ["Run an access review for {top.username} ({top.department}) and confirm its privileged entitlements are still required."]
+    output_schema: security_signal
+    parameters:
+      entity: privileged_identity
+      id_column: user_id
+      name_column: username
+      stats_columns: [true_alerts]
+      criteria: "true_alerts >= 3 and true_alerts_z >= 1.5"
+      sort_by: true_alerts
+      ascending: false
+      title: "{count} privileged identities are involved in unusually many real alerts"
+      summary: "{top.username} ({top.department}) was involved in {top.true_alerts} true-positive alerts in {lookback_days} days; the privileged median is {pop.true_alerts.median:.0f}."
+      metrics:
+        - {column: true_alerts, label: True-positive alerts, format: int}
+        - {column: total_alerts, label: All alerts, format: int, aggregate: sum}
+      evidence_columns: [user_id, username, department, true_alerts, total_alerts]
+      query: |
+        SELECT u.user_id, u.username, u.department,
+          COUNT(al.alert_id) FILTER (WHERE NOT al.is_false_positive) AS true_alerts,
+          COUNT(al.alert_id) AS total_alerts
+        FROM secdata.users u
+        JOIN secdata.security_alerts al ON al.user_id = u.user_id
+        WHERE u.privileged AND al.created_at >= :since
+        GROUP BY u.user_id, u.username, u.department

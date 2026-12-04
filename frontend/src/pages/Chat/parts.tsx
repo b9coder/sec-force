@@ -1,0 +1,369 @@
+import * as React from "react";
+import { AnalysisPanel } from "@/components/analysis/AnalysisPanel";
+import { Link } from "react-router-dom";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { Bot, Check, CheckCircle2, CircleDashed, Database, GitBranch, Layers, ListTree, Loader2, Network, Play, ShieldAlert, Sparkles, X } from "lucide-react";
+import type { ChatMessage, Insight } from "@/types";
+import { Badge, Button, Section } from "@/components/ui";
+import { DataTable, DomainBadge, SqlBlock } from "@/components/common";
+import { InsightList } from "@/components/insights/InsightCard";
+import { ExplorationViewCard } from "@/components/exploration/ExplorationViews";
+import { cn, msToHuman } from "@/lib/utils";
+
+/* ------------------------------------------------------------------ live streaming state */
+export interface LiveState {
+  investigationId?: string;
+  llm?: string;
+  nodes: { node: string; title: string; status: "running" | "done" | string; summary?: string; duration_ms?: number }[];
+  capabilities: { id: string; name: string; status: string; signals?: number; step?: string }[];
+  tokens: string;
+  approval?: any;
+}
+export const emptyLive = (): LiveState => ({ nodes: [], capabilities: [], tokens: "" });
+
+export function reduceLive(s: LiveState, event: string, d: any): LiveState {
+  switch (event) {
+    case "investigation":
+      return { ...s, investigationId: d.id, llm: d.llm?.provider ? `${d.llm.provider}${d.llm.model ? ` · ${d.llm.model}` : ""}` : undefined };
+    case "node_start":
+      return { ...s, nodes: [...s.nodes, { node: d.node, title: d.title, status: "running" }] };
+    case "node_end":
+      return { ...s, nodes: s.nodes.map((n) => (n.node === d.node && n.status === "running" ? { ...n, status: d.status ?? "ok", summary: d.summary, duration_ms: d.duration_ms } : n)) };
+    case "capability_start":
+      return { ...s, capabilities: [...s.capabilities, { id: d.id, name: d.name, status: "running" }] };
+    case "playbook_step":
+      return { ...s, capabilities: s.capabilities.map((c) => (c.id === d.capability_id && c.status === "running" ? { ...c, step: d.name } : c)) };
+    case "capability_end":
+      return { ...s, capabilities: s.capabilities.map((c) => (c.id === d.id ? { ...c, status: d.status ?? "ok", signals: d.signals, step: undefined } : c)) };
+    case "token":
+      return { ...s, tokens: s.tokens + (d.text ?? "") };
+    case "approval_required":
+      return { ...s, approval: d };
+    default:
+      return s;
+  }
+}
+
+export function LiveProgress({ live }: { live: LiveState }) {
+  return (
+    <div className="flex gap-3">
+      <AgentAvatar />
+      <div className="min-w-0 flex-1 space-y-3">
+        <div className="rounded-lg border bg-white p-3.5 shadow-[var(--shadow-card)]">
+          <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="size-3.5 animate-spin text-blue-600" />
+            Investigating{live.llm ? ` · ${live.llm}` : ""}
+          </div>
+          <ol className="space-y-1">
+            {live.nodes.map((n, i) => (
+              <li key={i} className="flex items-start gap-2 text-[12.5px]">
+                {n.status === "running" ? <Loader2 className="mt-0.5 size-3.5 animate-spin text-blue-600" /> : n.status === "error" ? <X className="mt-0.5 size-3.5 text-red-600" /> : <Check className="mt-0.5 size-3.5 text-green-600" />}
+                <span className="font-medium text-slate-700">{n.title}</span>
+                {n.summary && <span className="truncate text-slate-500">· {n.summary}</span>}
+              </li>
+            ))}
+          </ol>
+          {live.capabilities.length > 0 && (
+            <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
+              {live.capabilities.map((c) => (
+                <div key={c.id} className="flex items-center gap-2 rounded-md border bg-slate-50 px-2.5 py-1.5 text-xs">
+                  {c.status === "running" ? <Loader2 className="size-3.5 animate-spin text-blue-600" /> : <CheckCircle2 className="size-3.5 text-green-600" />}
+                  <span className="font-mono text-[11px] text-slate-500">{c.id}</span>
+                  <span className="truncate text-slate-700">{c.name}</span>
+                  <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{c.status === "running" ? c.step ?? "starting" : `${c.signals ?? 0} signal(s)`}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        {live.tokens && (
+          <div className="prose-chat rounded-lg border bg-white px-4 py-3 text-[13.5px] text-slate-700">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{live.tokens}</ReactMarkdown>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AgentAvatar() {
+  return (
+    <div className="grid size-7 shrink-0 place-items-center rounded-md bg-slate-900 text-white">
+      <Bot className="size-4" />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ persisted assistant message */
+export function AssistantMessage({
+  message,
+  busy,
+  isLast,
+  onFollowUp,
+  onApprove,
+}: {
+  message: ChatMessage;
+  busy: boolean;
+  isLast: boolean;
+  onFollowUp: (q: string) => void;
+  onApprove: (investigationId: string, approved: boolean) => void;
+}) {
+  const m = message.meta ?? {};
+  const insights: Insight[] = m.insights ?? [];
+  const confirmed = insights.filter((i) => i.classification !== "hypothesis");
+  const hypotheses = insights.filter((i) => i.classification === "hypothesis");
+  const awaiting = m.status === "awaiting_approval";
+  return (
+    <div className="flex gap-3">
+      <AgentAvatar />
+      <div className="min-w-0 flex-1 space-y-3">
+        {message.content && !awaiting && (
+          <div className="prose-chat rounded-lg border bg-white px-4 py-3 text-[13.5px] text-slate-700 shadow-[var(--shadow-card)]">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+          </div>
+        )}
+
+        {awaiting && m.investigation_id && (
+          <div className="rounded-lg border border-violet-200 bg-violet-50/50 p-4">
+            <div className="flex items-center gap-2 text-[13px] font-semibold text-violet-900">
+              <ShieldAlert className="size-4" /> Review the investigation plan before it runs
+            </div>
+            <PlanTable plan={m.plan} />
+            {m.plan?.plan_id && (
+              <p className="mt-2 text-xs text-violet-900">
+                {m.plan.category && <>A {m.plan.category} plan. </>}
+                <Link className="font-medium underline" to={`/plans/${m.plan.plan_id}`}>Open the plan</Link> to inspect pinned versions or revise it in plain language before approving.
+              </p>
+            )}
+            <div className="mt-3 flex gap-2">
+              <Button size="sm" disabled={busy || !isLast} onClick={() => onApprove(m.investigation_id!, true)}>
+                <Play /> Approve and run
+              </Button>
+              <Button size="sm" variant="outline" disabled={busy || !isLast} onClick={() => onApprove(m.investigation_id!, false)}>
+                <X /> Reject
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <ContextStrip message={message} />
+
+        {!awaiting && <AnalysisPanel analysis={m.analysis} />}
+
+        {(m.views ?? []).map((v, i) => (
+          <ExplorationViewCard key={i} view={v} onAsk={onFollowUp} busy={busy} />
+        ))}
+
+        {m.adhoc && <AdhocResult adhoc={m.adhoc} />}
+
+        {confirmed.length > 0 && <InsightList insights={confirmed} expandFirst />}
+        {hypotheses.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 pt-1 text-xs font-semibold uppercase tracking-wide text-violet-700">
+              <Sparkles className="size-3.5" /> Cross-domain hypotheses to validate
+            </div>
+            <InsightList insights={hypotheses} />
+          </div>
+        )}
+
+        {(m.errors?.length ?? 0) > 0 && (
+          <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            {m.errors!.length} step(s) reported issues: {m.errors!.slice(0, 3).join("; ")}
+          </div>
+        )}
+
+        {isLast && (m.follow_ups?.length ?? 0) > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {m.follow_ups!.map((q) => (
+              <button key={q} disabled={busy} onClick={() => onFollowUp(q)} className="rounded-full border border-blue-200 bg-white px-3 py-1 text-xs text-blue-700 hover:bg-blue-50 disabled:opacity-50">
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PlanTable({ plan }: { plan: any }) {
+  if (!plan) return null;
+  return (
+    <div className="mt-2 space-y-2 text-xs text-slate-700">
+      <div className="flex flex-wrap gap-3">
+        <span>~{plan.estimated_queries} governed queries (budget {plan.query_budget})</span>
+        <span>Row limit {plan.row_limit}</span>
+        {plan.lookback_days && <span>Lookback {plan.lookback_days} days</span>}
+        {plan.cross_domain && <span>Cross-domain discovery on</span>}
+      </div>
+      {plan.adhoc ? (
+        <p>No catalogued capability matched. The agent will run a validated, read-only ad-hoc query over the ontology.</p>
+      ) : (
+        <DataTable columns={["capability_id", "capability", "playbook", "steps", "sql_steps"]} rows={plan.steps ?? []} />
+      )}
+    </div>
+  );
+}
+
+function ContextStrip({ message }: { message: ChatMessage }) {
+  const m = message.meta ?? {};
+  if (m.views?.length) return <ExplorationStrip message={message} />;
+  const hasAny = m.domains?.length || m.entities?.length || m.capabilities?.length;
+  if (!hasAny) return null;
+  return (
+    <div className="overflow-hidden rounded-lg border bg-white">
+      <Section
+        title="How the agent answered"
+        icon={<ListTree />}
+        count={[m.capabilities?.length ? `${m.capabilities.length} capabilities` : null, m.query_count ? `${m.query_count} queries` : null, m.duration_ms ? msToHuman(m.duration_ms) : null].filter(Boolean).join(" · ")}
+      >
+        <div className="space-y-3 text-xs">
+          <Row icon={<Layers />} label="Domains">
+            <div className="flex flex-wrap gap-1">
+              {(m.domains ?? []).map((d) => (
+                <DomainBadge key={d.key} domain={d.key} />
+              ))}
+            </div>
+          </Row>
+          <Row icon={<Network />} label="Entities resolved">
+            <div className="flex flex-wrap gap-1">
+              {(m.entities ?? []).map((e) => (
+                <Badge key={e.key} variant={e.is_custom ? "violet" : "outline"} title={`matched on “${e.matched_on}”`}>
+                  {e.name}
+                  <span className="text-slate-400">· {e.matched_on}</span>
+                </Badge>
+              ))}
+            </div>
+          </Row>
+          {(m.relationships?.length ?? 0) > 0 && (
+            <Row icon={<GitBranch />} label="Relationships">
+              <div className="flex flex-wrap gap-1">
+                {m.relationships!.map((r) => (
+                  <Badge key={r.key} variant={r.cross_domain ? "violet" : "secondary"}>
+                    {r.source} <span className="text-blue-700">{r.name}</span> {r.target}
+                  </Badge>
+                ))}
+              </div>
+            </Row>
+          )}
+          <Row icon={<CircleDashed />} label="Capabilities">
+            <div className="flex flex-wrap gap-1">
+              {(m.capabilities ?? []).map((c) => (
+                <Link key={c.id} to={`/admin/catalog/${c.id}`}>
+                  <Badge variant="blue" title={c.why}>
+                    {c.id} · {c.name}
+                  </Badge>
+                </Link>
+              ))}
+              {(m.blocked_capabilities ?? []).map((c) => (
+                <Badge key={c.id} variant="amber" title={c.reason}>
+                  {c.id} blocked: {c.reason}
+                </Badge>
+              ))}
+              {!m.capabilities?.length && <span className="text-muted-foreground">None matched; ad-hoc analysis used.</span>}
+            </div>
+          </Row>
+          <Row icon={<Database />} label="Data sources">
+            <span className="text-slate-600">{(m.data_sources ?? []).join(", ") || "—"}</span>
+          </Row>
+          {m.investigation_id && (
+            <Link to={`/investigations/${m.investigation_id}`} className="inline-block text-blue-700 hover:underline">
+              Open full investigation trace →
+            </Link>
+          )}
+        </div>
+      </Section>
+    </div>
+  );
+}
+
+function ExplorationStrip({ message }: { message: ChatMessage }) {
+  const m = message.meta ?? {};
+  const plan = m.plan ?? {};
+  const label = { rank: "Enterprise-wide ranking", drilldown: "Drill-down", compare: "Comparison" }[plan.action as string] ?? "Exploration";
+  return (
+    <div className="overflow-hidden rounded-lg border bg-white">
+      <Section title="How the agent answered" icon={<ListTree />} count={[label, m.query_count ? `${m.query_count} queries` : null, m.duration_ms ? msToHuman(m.duration_ms) : null].filter(Boolean).join(" · ")}>
+        <div className="space-y-3 text-xs">
+          <Row icon={<Layers />} label="Plan">
+            <ol className="space-y-1">
+              {(plan.steps ?? []).map((s: any, i: number) => (
+                <li key={i} className="flex items-center gap-2">
+                  <Badge variant={s.type === "python" ? "violet" : "blue"}>{s.type === "python" ? "pandas" : s.type}</Badge>
+                  <span className="text-slate-700">{s.name}</span>
+                </li>
+              ))}
+            </ol>
+          </Row>
+          {m.focus?.names?.length ? (
+            <Row icon={<Network />} label="In focus now">
+              <span className="text-slate-600">
+                {m.focus.names.join(", ")} <span className="text-muted-foreground">(“these”, “it” or “the second one” in your next question refer to these)</span>
+              </span>
+            </Row>
+          ) : null}
+          <Row icon={<Database />} label="Data sources">
+            <span className="text-slate-600">{(m.data_sources ?? []).join(", ") || "—"}</span>
+          </Row>
+          {m.investigation_id && (
+            <Link to={`/investigations/${m.investigation_id}`} className="inline-block text-blue-700 hover:underline">
+              Open full investigation trace →
+            </Link>
+          )}
+        </div>
+      </Section>
+    </div>
+  );
+}
+
+function Row({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-3">
+      <div className="flex w-36 shrink-0 items-center gap-1.5 text-muted-foreground [&_svg]:size-3.5">
+        {icon}
+        {label}
+      </div>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
+function AdhocResult({ adhoc }: { adhoc: NonNullable<ChatMessage["meta"]["adhoc"]> }) {
+  return (
+    <div className={cn("overflow-hidden rounded-lg border bg-white shadow-[var(--shadow-card)]")}>
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-3 pb-2">
+        <Badge variant="blue">Ad-hoc analysis</Badge>
+        {adhoc.relationship && (
+          <Badge variant={adhoc.relationship.is_custom ? "violet" : "secondary"}>
+            via {adhoc.relationship.source} <span className="text-blue-700">{adhoc.relationship.name}</span> {adhoc.relationship.target}
+            {adhoc.relationship.is_custom ? " (custom)" : ""}
+          </Badge>
+        )}
+        <span className="ml-auto text-[11px] text-muted-foreground">{adhoc.row_count ?? adhoc.rows?.length ?? 0} rows</span>
+      </div>
+      {adhoc.explanation && <p className="px-4 pb-2 text-[13px] text-slate-600">{adhoc.explanation}</p>}
+      {adhoc.errors?.length ? <p className="px-4 pb-2 text-xs text-red-700">{adhoc.errors.join("; ")}</p> : null}
+      <div className="px-4 pb-3">
+        {adhoc.aggregate?.rows?.length ? (
+          <div className="mb-2">
+            <DataTable columns={adhoc.aggregate.columns} rows={adhoc.aggregate.rows} maxRows={15} />
+          </div>
+        ) : null}
+        <DataTable columns={adhoc.columns ?? []} rows={adhoc.rows ?? []} maxRows={15} />
+      </div>
+      <div className="border-t">
+        {adhoc.sql && (
+          <Section title="SQL executed (validated, read-only)" icon={<Database />}>
+            <SqlBlock sql={adhoc.sql} />
+            {adhoc.aggregate?.sql && (
+              <div className="mt-2">
+                <SqlBlock sql={adhoc.aggregate.sql} title="Aggregate" />
+              </div>
+            )}
+          </Section>
+        )}
+      </div>
+    </div>
+  );
+}

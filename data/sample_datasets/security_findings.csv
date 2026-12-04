@@ -1,0 +1,301 @@
+finding_id,application_id,source,severity,title,found_at,closed_at,status
+SF0001,APP028,Penetration Test,low,Information Disclosure,2026-09-01 17:33:17.019065+00:00,2026-11-17 09:40:27.050918+00:00,closed
+SF0002,APP044,Cloud Posture,high,Deserialization,2026-05-05 22:03:24.619997+00:00,2026-05-22 14:11:43.542375+00:00,closed
+SF0003,APP021,DAST,low,Path Traversal,2026-07-31 10:39:42.259384+00:00,2026-10-15 13:08:20.696056+00:00,closed
+SF0004,APP036,SAST,high,Information Disclosure,2026-05-10 00:15:40.580922+00:00,,open
+SF0005,APP013,Bug Bounty,low,Deserialization,2026-04-20 07:09:02.540193+00:00,2026-06-08 02:34:13.226211+00:00,closed
+SF0006,APP099,Penetration Test,low,Weak Cipher Suite,2026-11-27 00:19:49.222049+00:00,,open
+SF0007,APP074,Bug Bounty,medium,Privilege Escalation,2026-10-09 10:47:51.392169+00:00,,open
+SF0008,APP011,Penetration Test,low,Deserialization,2026-03-12 01:16:00.916406+00:00,2026-04-01 13:42:38.543798+00:00,closed
+SF0009,APP015,DAST,medium,Cross-Site Scripting,2026-02-08 03:08:34.885956+00:00,,open
+SF0010,APP092,Penetration Test,low,Remote Code Execution,2026-04-09 03:58:14.015003+00:00,,open
+SF0011,APP080,Penetration Test,high,Missing Security Patch,2026-03-10 16:27:23.662986+00:00,2026-04-04 03:03:45.397548+00:00,closed
+SF0012,APP036,SAST,low,Privilege Escalation,2026-02-11 09:20:16.685975+00:00,,open
+SF0013,APP022,Bug Bounty,low,Privilege Escalation,2026-11-17 09:31:13.064990+00:00,,open
+SF0014,APP006,Bug Bounty,critical,Privilege Escalation,2026-09-12 03:34:36.644540+00:00,,open
+SF0015,APP071,Cloud Posture,critical,Path Traversal,2026-11-23 14:06:30.915531+00:00,,open
+SF0016,APP074,Bug Bounty,low,Remote Code Execution,2026-11-27 05:40:20.844175+00:00,,open
+SF0017,APP089,Penetration Test,medium,Missing Security Patch,2026-05-15 10:17:30.452774+00:00,,open
+SF0018,APP055,Penetration Test,high,Information Disclosure,2026-08-02 20:11:44.643226+00:00,2026-11-24 06:37:01.199062+00:00,closed
+SF0019,APP037,SAST,medium,Missing Security Patch,2026-09-13 23:57:28.024970+00:00,,open
+SF0020,APP015,DAST,critical,Deserialization,2026-11-26 02:20:46.674940+00:00,,open
+SF0021,APP048,SAST,critical,Remote Code Execution,2026-11-13 12:17:38.324445+00:00,,open
+SF0022,APP093,Cloud Posture,critical,Deserialization,2026-11-28 23:10:47.976454+00:00,,open
+SF0023,APP075,Bug Bounty,medium,Server-Side Request Forgery,2026-05-29 03:53:24.268796+00:00,,open
+SF0024,APP014,SAST,high,SQL Injection,2026-06-02 05:31:50.455131+00:00,2026-06-23 04:23:02.107341+00:00,closed
+SF0025,APP092,DAST,high,Remote Code Execution,2026-02-20 13:58:41.404318+00:00,2026-05-27 14:46:26.766910+00:00,closed
+SF0026,APP092,Bug Bounty,high,Path Traversal,2026-11-09 04:14:02.085698+00:00,,open
+SF0027,APP064,Cloud Posture,critical,Information Disclosure,2026-06-04 08:42:13.169250+00:00,2026-07-12 11:45:32.049124+00:00,closed
+SF0028,APP024,Penetration Test,high,Missing Security Patch,2026-07-03 17:23:32.531587+00:00,2026-10-28 18:09:27.907018+00:00,closed
+SF0029,APP074,SAST,high,Deserialization,2026-02-14 04:23:21.270444+00:00,,open
+SF0030,APP042,Cloud Posture,medium,Weak Cipher Suite,2026-04-20 02:44:20.631870+00:00,2026-06-09 12:01:21.610478+00:00,closed
+SF0031,APP053,Penetration Test,high,Missing Security Patch,2026-07-04 00:05:16.563205+00:00,2026-08-27 01:17:32.144989+00:00,closed
+SF0032,APP001,Penetration Test,medium,Deserialization,2026-05-20 13:08:11.024172+00:00,,open
+SF0033,APP009,SAST,low,SQL Injection,2026-11-14 12:20:20.672785+00:00,,open
+SF0034,APP087,SAST,critical,Privilege Escalation,2026-04-17 16:04:35.700021+00:00,,open
+SF0035,APP076,Cloud Posture,critical,Weak Cipher Suite,2026-04-15 14:01:12.063296+00:00,,open
+SF0036,APP034,Bug Bounty,medium,Information Disclosure,2026-04-28 20:31:39.823719+00:00,2026-06-14 00:55:05.891985+00:00,closed
+SF0037,APP039,DAST,high,Weak Cipher Suite,2026-04-17 23:25:48.538360+00:00,2026-08-15 20:56:20.576170+00:00,closed
+SF0038,APP022,Bug Bounty,medium,Insecure Default Configuration,2026-11-20 04:33:49.382133+00:00,,open
+SF0039,APP060,Bug Bounty,low,Remote Code Execution,2026-03-17 09:29:13.965315+00:00,2026-04-08 22:53:50.596054+00:00,closed
+SF0040,APP018,DAST,low,Privilege Escalation,2026-04-10 12:29:23.290847+00:00,2026-07-24 14:22:52.312987+00:00,closed
+SF0041,APP002,DAST,high,Weak Cipher Suite,2026-07-25 16:27:17.549922+00:00,,open
+SF0042,APP024,Penetration Test,medium,Outdated TLS Library,2026-09-28 21:38:41.038335+00:00,2026-11-27 05:09:36.814489+00:00,closed
+SF0043,APP003,Cloud Posture,medium,Outdated TLS Library,2026-07-06 19:16:42.468751+00:00,2026-10-15 05:27:58.309150+00:00,closed
+SF0044,APP025,Bug Bounty,low,Deserialization,2026-07-10 00:56:58.725985+00:00,,open
+SF0045,APP063,SAST,medium,Path Traversal,2026-02-15 06:28:50.228403+00:00,2026-06-10 20:03:12.271764+00:00,closed
+SF0046,APP062,Bug Bounty,high,Insecure Default Configuration,2026-06-03 15:42:46.460240+00:00,2026-08-07 07:29:52.645826+00:00,closed
+SF0047,APP063,Penetration Test,low,Weak Cipher Suite,2026-11-29 02:37:59.972683+00:00,,open
+SF0048,APP016,Penetration Test,high,Privilege Escalation,2026-06-06 06:21:57.953292+00:00,2026-07-20 11:47:40.140658+00:00,closed
+SF0049,APP073,Bug Bounty,high,Outdated TLS Library,2026-02-14 20:53:56.113464+00:00,2026-04-12 06:50:05.192145+00:00,closed
+SF0050,APP042,Penetration Test,low,Cross-Site Scripting,2026-05-10 12:22:16.359338+00:00,,open
+SF0051,APP072,DAST,high,Privilege Escalation,2026-08-22 18:32:49.823850+00:00,,open
+SF0052,APP081,Cloud Posture,high,Outdated TLS Library,2026-06-14 07:37:13.027406+00:00,,open
+SF0053,APP063,Penetration Test,critical,Insecure Default Configuration,2026-06-17 00:15:15.314174+00:00,,open
+SF0054,APP097,Bug Bounty,medium,SQL Injection,2026-10-19 11:50:26.506538+00:00,,open
+SF0055,APP058,DAST,medium,Remote Code Execution,2026-08-08 03:02:57.686758+00:00,2026-11-09 16:05:58.068596+00:00,closed
+SF0056,APP061,Cloud Posture,low,Missing Security Patch,2026-09-20 00:35:00.816607+00:00,2026-11-01 15:41:42.874348+00:00,closed
+SF0057,APP019,Bug Bounty,medium,Weak Cipher Suite,2026-04-11 21:28:23.705374+00:00,,open
+SF0058,APP069,DAST,critical,Cross-Site Scripting,2026-10-03 23:34:47.834561+00:00,,open
+SF0059,APP094,Cloud Posture,medium,Outdated TLS Library,2026-11-14 19:56:48.300173+00:00,,open
+SF0060,APP049,SAST,medium,Cross-Site Scripting,2026-07-29 02:27:44.837569+00:00,,open
+SF0061,APP027,Bug Bounty,critical,Privilege Escalation,2026-10-20 18:46:15.151099+00:00,,open
+SF0062,APP060,Bug Bounty,low,Missing Security Patch,2026-04-14 06:15:44.235672+00:00,,open
+SF0063,APP021,SAST,medium,Information Disclosure,2026-06-07 20:18:55.908281+00:00,,open
+SF0064,APP036,Cloud Posture,high,Privilege Escalation,2026-10-04 15:58:44.543738+00:00,2026-11-11 09:55:27.511926+00:00,closed
+SF0065,APP003,Cloud Posture,low,Privilege Escalation,2026-10-26 19:48:44.689469+00:00,,open
+SF0066,APP019,Cloud Posture,critical,Server-Side Request Forgery,2026-08-30 10:03:54.483299+00:00,,open
+SF0067,APP056,SAST,medium,Privilege Escalation,2026-05-23 02:26:10.009054+00:00,2026-07-04 15:52:51.593718+00:00,closed
+SF0068,APP073,DAST,low,SQL Injection,2026-04-20 01:15:43.566869+00:00,2026-06-22 21:34:37.948651+00:00,closed
+SF0069,APP009,DAST,critical,Privilege Escalation,2026-10-22 00:38:15.561416+00:00,2026-11-14 19:34:16.456074+00:00,closed
+SF0070,APP046,Bug Bounty,low,Missing Security Patch,2026-08-23 13:15:43.362298+00:00,2026-11-22 21:36:35.847050+00:00,closed
+SF0071,APP008,DAST,critical,Outdated TLS Library,2026-06-28 14:18:31.415852+00:00,2026-08-18 03:14:29.727712+00:00,closed
+SF0072,APP058,Penetration Test,high,Outdated TLS Library,2026-10-16 06:45:52.961885+00:00,,open
+SF0073,APP008,DAST,low,Remote Code Execution,2026-05-23 13:44:17.612693+00:00,2026-06-03 14:35:29.709284+00:00,closed
+SF0074,APP006,DAST,medium,Privilege Escalation,2026-09-28 07:11:36.569536+00:00,2026-10-20 20:27:15.662040+00:00,closed
+SF0075,APP050,SAST,medium,Information Disclosure,2026-04-20 05:03:57.046574+00:00,,open
+SF0076,APP004,Cloud Posture,critical,Remote Code Execution,2026-05-16 02:34:37.447858+00:00,,open
+SF0077,APP026,SAST,medium,Path Traversal,2026-06-09 02:23:08.290700+00:00,2026-08-20 02:44:44.837612+00:00,closed
+SF0078,APP011,DAST,low,Outdated TLS Library,2026-06-11 12:36:03.043753+00:00,2026-09-27 20:40:43.693157+00:00,closed
+SF0079,APP020,Cloud Posture,medium,Cross-Site Scripting,2026-06-25 03:08:38.839943+00:00,,open
+SF0080,APP072,Cloud Posture,medium,Privilege Escalation,2026-08-12 17:02:08.952071+00:00,2026-11-21 17:08:43.755116+00:00,closed
+SF0081,APP026,Penetration Test,low,Remote Code Execution,2026-08-26 21:10:54.474420+00:00,2026-09-14 14:05:04.349672+00:00,closed
+SF0082,APP058,Cloud Posture,low,Outdated TLS Library,2026-06-04 23:45:05.136331+00:00,,open
+SF0083,APP024,DAST,high,Weak Cipher Suite,2026-10-30 04:36:24.767498+00:00,2026-11-16 11:10:50.318909+00:00,closed
+SF0084,APP095,DAST,medium,Privilege Escalation,2026-04-22 19:38:02.866127+00:00,,open
+SF0085,APP060,Penetration Test,high,Missing Security Patch,2026-11-16 16:33:12.986216+00:00,,open
+SF0086,APP004,Penetration Test,high,Information Disclosure,2026-09-01 00:42:31.424691+00:00,2026-09-26 20:02:44.069159+00:00,closed
+SF0087,APP093,Cloud Posture,high,Information Disclosure,2026-08-08 10:17:00.960337+00:00,,open
+SF0088,APP062,DAST,critical,Weak Cipher Suite,2026-06-17 18:01:29.837036+00:00,2026-10-14 05:32:27.838009+00:00,closed
+SF0089,APP014,Cloud Posture,critical,Remote Code Execution,2026-03-12 16:13:51.739659+00:00,,open
+SF0090,APP036,Cloud Posture,high,SQL Injection,2026-02-26 22:51:07.646311+00:00,2026-04-16 19:34:25.865581+00:00,closed
+SF0091,APP007,Penetration Test,critical,Cross-Site Scripting,2026-08-14 14:02:30.097752+00:00,,open
+SF0092,APP054,SAST,medium,Deserialization,2026-05-20 21:53:34.786687+00:00,2026-05-29 22:28:22.787483+00:00,closed
+SF0093,APP034,DAST,critical,Server-Side Request Forgery,2026-07-18 22:07:15.333871+00:00,,open
+SF0094,APP096,Bug Bounty,high,Remote Code Execution,2026-02-20 06:32:24.175462+00:00,,open
+SF0095,APP015,Cloud Posture,medium,Cross-Site Scripting,2026-11-07 04:06:50.564161+00:00,,open
+SF0096,APP003,DAST,high,SQL Injection,2026-05-06 03:17:15.197302+00:00,2026-08-03 06:02:43.645599+00:00,closed
+SF0097,APP051,Bug Bounty,low,Deserialization,2026-05-13 14:15:40.634033+00:00,2026-07-14 19:08:59.894026+00:00,closed
+SF0098,APP002,Penetration Test,medium,Path Traversal,2026-06-12 23:19:23.014483+00:00,2026-06-25 05:13:52.811380+00:00,closed
+SF0099,APP062,DAST,high,Path Traversal,2026-10-03 04:34:11.468951+00:00,,open
+SF0100,APP058,SAST,low,Missing Security Patch,2026-04-03 21:27:06.203638+00:00,,open
+SF0101,APP090,SAST,medium,Privilege Escalation,2026-07-09 10:36:03.979461+00:00,2026-10-20 00:20:28.430143+00:00,closed
+SF0102,APP012,DAST,medium,Server-Side Request Forgery,2026-06-06 14:02:47.920325+00:00,2026-08-04 22:04:41.334611+00:00,closed
+SF0103,APP048,Penetration Test,low,Deserialization,2026-04-29 03:22:12.214182+00:00,2026-06-10 00:31:59.076932+00:00,closed
+SF0104,APP075,Penetration Test,high,Server-Side Request Forgery,2026-08-04 11:11:23.330963+00:00,2026-09-18 10:06:58.547736+00:00,closed
+SF0105,APP097,Bug Bounty,medium,Insecure Default Configuration,2026-03-11 04:06:38.215543+00:00,,open
+SF0106,APP012,Penetration Test,medium,Server-Side Request Forgery,2026-06-05 08:30:22.882487+00:00,,open
+SF0107,APP060,SAST,medium,Missing Security Patch,2026-07-20 18:27:54.139953+00:00,2026-10-12 00:11:49.216049+00:00,closed
+SF0108,APP081,DAST,high,Outdated TLS Library,2026-10-20 11:38:11.224713+00:00,,open
+SF0109,APP089,SAST,critical,Missing Security Patch,2026-08-06 02:16:43.444526+00:00,,open
+SF0110,APP014,DAST,high,Server-Side Request Forgery,2026-06-13 08:39:17.790548+00:00,2026-08-20 15:53:34.724206+00:00,closed
+SF0111,APP091,Penetration Test,low,Missing Security Patch,2026-04-10 16:23:07.592681+00:00,2026-05-23 02:43:49.393118+00:00,closed
+SF0112,APP085,Bug Bounty,critical,Outdated TLS Library,2026-04-01 04:36:05.475328+00:00,2026-05-16 13:43:56.456144+00:00,closed
+SF0113,APP082,DAST,critical,Missing Security Patch,2026-05-23 19:54:13.215632+00:00,2026-08-16 15:11:09.240453+00:00,closed
+SF0114,APP014,Penetration Test,high,Insecure Default Configuration,2026-07-07 10:32:20.444344+00:00,,open
+SF0115,APP039,DAST,critical,Remote Code Execution,2026-03-30 10:19:47.700108+00:00,2026-04-15 12:54:38.372018+00:00,closed
+SF0116,APP004,SAST,critical,Cross-Site Scripting,2026-09-05 06:21:16.854021+00:00,,open
+SF0117,APP058,Bug Bounty,critical,Path Traversal,2026-02-20 16:42:31.931107+00:00,2026-04-07 19:26:53.911384+00:00,closed
+SF0118,APP077,Bug Bounty,low,Server-Side Request Forgery,2026-09-03 22:26:54.814957+00:00,2026-10-02 21:45:58.165517+00:00,closed
+SF0119,APP079,SAST,low,Privilege Escalation,2026-06-07 23:58:46.017018+00:00,,open
+SF0120,APP045,Bug Bounty,critical,Insecure Default Configuration,2026-11-23 16:30:34.900002+00:00,,open
+SF0121,APP089,Bug Bounty,critical,Insecure Default Configuration,2026-06-09 20:42:07.325347+00:00,,open
+SF0122,APP005,SAST,low,Cross-Site Scripting,2026-02-17 04:04:06.693126+00:00,,open
+SF0123,APP070,SAST,low,Insecure Default Configuration,2026-11-05 09:14:54.083976+00:00,,open
+SF0124,APP096,Penetration Test,medium,Missing Security Patch,2026-08-23 18:50:40.458318+00:00,2026-10-21 18:03:21.551616+00:00,closed
+SF0125,APP100,SAST,critical,Server-Side Request Forgery,2026-05-05 18:54:40.953345+00:00,2026-07-20 08:46:15.584968+00:00,closed
+SF0126,APP017,SAST,low,SQL Injection,2026-06-07 23:18:38.629551+00:00,,open
+SF0127,APP065,Cloud Posture,critical,Cross-Site Scripting,2026-10-09 15:07:13.501440+00:00,,open
+SF0128,APP075,Bug Bounty,medium,Deserialization,2026-10-28 16:47:10.747520+00:00,2026-11-22 16:48:06.738371+00:00,closed
+SF0129,APP006,DAST,critical,Outdated TLS Library,2026-09-06 21:56:09.844792+00:00,2026-09-24 12:38:16.378385+00:00,closed
+SF0130,APP062,DAST,low,Remote Code Execution,2026-07-10 03:01:06.044968+00:00,2026-10-12 08:03:39.826925+00:00,closed
+SF0131,APP039,Bug Bounty,high,Path Traversal,2026-10-09 04:43:11.433389+00:00,,open
+SF0132,APP057,SAST,critical,Deserialization,2026-04-04 11:23:12.217819+00:00,,open
+SF0133,APP018,Cloud Posture,critical,Information Disclosure,2026-10-24 09:36:25.753515+00:00,,open
+SF0134,APP064,SAST,medium,Server-Side Request Forgery,2026-08-14 23:56:07.318389+00:00,,open
+SF0135,APP070,Cloud Posture,low,SQL Injection,2026-11-01 02:26:15.374917+00:00,,open
+SF0136,APP009,Penetration Test,low,Insecure Default Configuration,2026-11-06 19:51:02.595070+00:00,,open
+SF0137,APP065,DAST,critical,Remote Code Execution,2026-03-02 05:13:26.225915+00:00,,open
+SF0138,APP021,Cloud Posture,medium,Missing Security Patch,2026-11-07 02:04:54.471922+00:00,,open
+SF0139,APP034,DAST,low,SQL Injection,2026-07-12 15:15:57.118577+00:00,,open
+SF0140,APP072,Bug Bounty,critical,Privilege Escalation,2026-11-21 01:45:30.613870+00:00,,open
+SF0141,APP008,Penetration Test,critical,Cross-Site Scripting,2026-07-02 22:35:18.939698+00:00,2026-09-06 06:22:58.137545+00:00,closed
+SF0142,APP018,DAST,high,Server-Side Request Forgery,2026-08-29 03:23:23.200294+00:00,2026-10-28 09:15:49.982163+00:00,closed
+SF0143,APP061,Cloud Posture,critical,Deserialization,2026-07-12 12:25:00.679451+00:00,2026-08-06 08:17:25.643295+00:00,closed
+SF0144,APP086,SAST,low,Missing Security Patch,2026-10-25 21:55:11.298167+00:00,,open
+SF0145,APP010,Penetration Test,high,Cross-Site Scripting,2026-06-16 03:39:59.951307+00:00,2026-09-15 19:05:18.944993+00:00,closed
+SF0146,APP053,Bug Bounty,critical,Outdated TLS Library,2026-11-15 02:21:15.401730+00:00,,open
+SF0147,APP086,DAST,high,Information Disclosure,2026-04-29 01:14:03.105905+00:00,2026-06-24 18:45:37.478940+00:00,closed
+SF0148,APP079,DAST,high,Weak Cipher Suite,2026-02-21 04:24:25.465575+00:00,2026-04-13 22:26:05.733175+00:00,closed
+SF0149,APP067,Bug Bounty,critical,Insecure Default Configuration,2026-09-07 17:04:50.577345+00:00,,open
+SF0150,APP009,DAST,critical,Privilege Escalation,2026-06-17 11:51:21.438369+00:00,,open
+SF0151,APP036,Penetration Test,medium,Missing Security Patch,2026-08-07 00:28:30.468131+00:00,2026-11-12 19:16:28.387081+00:00,closed
+SF0152,APP078,Cloud Posture,low,Insecure Default Configuration,2026-08-26 20:58:05.083996+00:00,,open
+SF0153,APP097,Cloud Posture,high,Information Disclosure,2026-03-16 15:39:17.342529+00:00,,open
+SF0154,APP044,Cloud Posture,critical,Cross-Site Scripting,2026-11-05 16:53:18.947035+00:00,,open
+SF0155,APP081,Cloud Posture,high,Privilege Escalation,2026-09-13 12:52:34.679329+00:00,2026-10-21 18:22:11.682086+00:00,closed
+SF0156,APP042,Penetration Test,high,Privilege Escalation,2026-03-05 20:01:59.003504+00:00,2026-04-19 21:55:46.313449+00:00,closed
+SF0157,APP067,DAST,high,Path Traversal,2026-05-14 04:04:45.004581+00:00,2026-07-26 21:53:53.423319+00:00,closed
+SF0158,APP038,Cloud Posture,medium,Outdated TLS Library,2026-10-07 00:14:39.972612+00:00,,open
+SF0159,APP060,Penetration Test,high,Outdated TLS Library,2026-06-11 11:24:25.249135+00:00,2026-09-07 19:16:58.301778+00:00,closed
+SF0160,APP077,DAST,low,Privilege Escalation,2026-04-10 00:23:44.926307+00:00,,open
+SF0161,APP032,Cloud Posture,low,Missing Security Patch,2026-08-07 12:15:44.284363+00:00,,open
+SF0162,APP044,Bug Bounty,low,Remote Code Execution,2026-10-20 02:21:09.336050+00:00,2026-11-23 03:21:03.994362+00:00,closed
+SF0163,APP009,Bug Bounty,low,Missing Security Patch,2026-10-07 07:43:03.942577+00:00,,open
+SF0164,APP075,Penetration Test,critical,Insecure Default Configuration,2026-03-31 15:39:38.423871+00:00,2026-05-24 00:13:18.803974+00:00,closed
+SF0165,APP081,Bug Bounty,medium,SQL Injection,2026-02-11 11:47:02.534336+00:00,2026-04-12 06:33:36.521048+00:00,closed
+SF0166,APP018,SAST,critical,SQL Injection,2026-10-09 16:02:45.450105+00:00,,open
+SF0167,APP036,SAST,low,Outdated TLS Library,2026-10-31 18:16:34.603949+00:00,2026-11-20 09:57:40.739449+00:00,closed
+SF0168,APP006,Penetration Test,medium,Cross-Site Scripting,2026-03-10 14:33:24.917707+00:00,2026-03-16 17:45:35.109724+00:00,closed
+SF0169,APP056,Penetration Test,medium,Outdated TLS Library,2026-09-21 19:06:07.359758+00:00,,open
+SF0170,APP020,DAST,low,Outdated TLS Library,2026-11-26 02:43:50.615686+00:00,,open
+SF0171,APP070,SAST,medium,Information Disclosure,2026-06-01 02:39:51.241329+00:00,,open
+SF0172,APP016,DAST,high,Information Disclosure,2026-11-04 07:04:39.572531+00:00,,open
+SF0173,APP079,SAST,critical,Outdated TLS Library,2026-10-14 07:22:24.877904+00:00,2026-11-13 15:30:59.188997+00:00,closed
+SF0174,APP086,Bug Bounty,low,Outdated TLS Library,2026-09-01 10:50:29.407094+00:00,2026-11-14 10:03:30.905836+00:00,closed
+SF0175,APP030,Bug Bounty,high,Path Traversal,2026-11-02 21:21:37.374940+00:00,,open
+SF0176,APP050,SAST,medium,Outdated TLS Library,2026-03-22 19:46:40.987198+00:00,,open
+SF0177,APP087,Cloud Posture,medium,Privilege Escalation,2026-07-08 13:03:26.086138+00:00,,open
+SF0178,APP003,Cloud Posture,high,Privilege Escalation,2026-07-06 06:58:06.645812+00:00,2026-10-15 16:27:10.163115+00:00,closed
+SF0179,APP019,Bug Bounty,high,Insecure Default Configuration,2026-05-05 23:06:50.435996+00:00,2026-07-30 08:09:27.445373+00:00,closed
+SF0180,APP027,Penetration Test,high,Insecure Default Configuration,2026-09-28 14:54:56.914932+00:00,2026-11-04 03:32:49.521625+00:00,closed
+SF0181,APP077,Cloud Posture,high,Server-Side Request Forgery,2026-03-14 16:20:23.708995+00:00,,open
+SF0182,APP090,SAST,low,Weak Cipher Suite,2026-11-13 14:11:46.654568+00:00,,open
+SF0183,APP045,Bug Bounty,low,SQL Injection,2026-08-17 03:27:06.766446+00:00,2026-10-11 07:37:02.578590+00:00,closed
+SF0184,APP056,Penetration Test,low,Deserialization,2026-09-17 12:32:05.067027+00:00,2026-11-03 16:20:10.537811+00:00,closed
+SF0185,APP022,Cloud Posture,high,Remote Code Execution,2026-09-28 06:12:54.832188+00:00,2026-12-01 17:36:13.894874+00:00,closed
+SF0186,APP049,SAST,high,SQL Injection,2026-08-15 15:04:57.909054+00:00,,open
+SF0187,APP079,Penetration Test,low,Deserialization,2026-05-08 09:44:52.361596+00:00,2026-05-22 12:29:33.631454+00:00,closed
+SF0188,APP038,DAST,high,Insecure Default Configuration,2026-10-21 12:14:05.721391+00:00,,open
+SF0189,APP040,Cloud Posture,critical,Weak Cipher Suite,2026-10-14 00:16:21.587979+00:00,,open
+SF0190,APP084,DAST,medium,Missing Security Patch,2026-04-12 01:40:28.690516+00:00,,open
+SF0191,APP061,DAST,critical,Outdated TLS Library,2026-02-23 09:29:02.544736+00:00,,open
+SF0192,APP078,DAST,critical,Information Disclosure,2026-05-03 05:47:26.666334+00:00,2026-05-19 21:57:33.039296+00:00,closed
+SF0193,APP071,DAST,high,Outdated TLS Library,2026-04-18 17:48:21.491825+00:00,,open
+SF0194,APP002,SAST,critical,Insecure Default Configuration,2026-08-27 08:33:33.874226+00:00,2026-10-02 16:12:38.757063+00:00,closed
+SF0195,APP018,DAST,medium,Weak Cipher Suite,2026-10-13 21:35:27.271662+00:00,,open
+SF0196,APP036,DAST,high,Server-Side Request Forgery,2026-07-17 06:40:56.851700+00:00,2026-10-11 22:51:35.306046+00:00,closed
+SF0197,APP078,SAST,medium,Information Disclosure,2026-04-20 15:30:07.120075+00:00,2026-06-08 01:11:42.893223+00:00,closed
+SF0198,APP068,Bug Bounty,low,Missing Security Patch,2026-04-07 08:21:57.670807+00:00,,open
+SF0199,APP060,Penetration Test,low,Cross-Site Scripting,2026-02-17 08:50:41.016780+00:00,,open
+SF0200,APP068,DAST,critical,Outdated TLS Library,2026-02-24 22:32:06.785035+00:00,2026-06-08 14:24:47.811361+00:00,closed
+SF0201,APP010,Cloud Posture,low,Insecure Default Configuration,2026-06-06 01:27:10.205603+00:00,2026-07-15 09:09:11.689543+00:00,closed
+SF0202,APP049,SAST,high,Insecure Default Configuration,2026-09-04 03:28:14.421331+00:00,2026-11-04 04:12:08.165952+00:00,closed
+SF0203,APP100,DAST,medium,Insecure Default Configuration,2026-05-25 11:08:00.732684+00:00,2026-09-06 23:04:39.899752+00:00,closed
+SF0204,APP032,Bug Bounty,medium,Information Disclosure,2026-10-21 07:19:46.691936+00:00,,open
+SF0205,APP052,Bug Bounty,high,Insecure Default Configuration,2026-07-16 02:17:12.669010+00:00,2026-10-30 13:39:54.503907+00:00,closed
+SF0206,APP007,SAST,medium,Privilege Escalation,2026-09-20 09:21:53.106332+00:00,,open
+SF0207,APP007,Bug Bounty,critical,Weak Cipher Suite,2026-08-19 20:00:11.536807+00:00,,open
+SF0208,APP038,Bug Bounty,critical,Privilege Escalation,2026-08-18 13:37:27.957447+00:00,2026-10-17 10:26:34.027804+00:00,closed
+SF0209,APP043,DAST,critical,SQL Injection,2026-10-05 22:56:56.495853+00:00,,open
+SF0210,APP019,Cloud Posture,high,Server-Side Request Forgery,2026-04-23 16:46:06.477586+00:00,2026-05-05 14:03:23.335588+00:00,closed
+SF0211,APP067,Cloud Posture,low,Privilege Escalation,2026-08-13 14:52:54.075138+00:00,2026-09-26 00:50:04.764124+00:00,closed
+SF0212,APP080,Cloud Posture,critical,Information Disclosure,2026-08-27 00:52:42.233355+00:00,2026-12-02 04:15:23.498926+00:00,closed
+SF0213,APP098,SAST,critical,Deserialization,2026-07-09 17:52:43.930735+00:00,,open
+SF0214,APP049,Penetration Test,high,Deserialization,2026-08-25 22:54:18.552098+00:00,,open
+SF0215,APP098,Bug Bounty,high,Remote Code Execution,2026-03-03 12:02:14.396117+00:00,2026-04-21 15:34:20.822176+00:00,closed
+SF0216,APP006,DAST,low,Weak Cipher Suite,2026-09-03 03:02:45.263793+00:00,,open
+SF0217,APP025,DAST,low,Missing Security Patch,2026-07-30 17:21:31.771705+00:00,,open
+SF0218,APP073,SAST,critical,Deserialization,2026-09-17 10:56:06.905440+00:00,,open
+SF0219,APP005,Bug Bounty,high,Server-Side Request Forgery,2026-09-14 08:20:40.712103+00:00,2026-09-26 22:45:01.741091+00:00,closed
+SF0220,APP064,Penetration Test,medium,Information Disclosure,2026-10-29 17:29:36.479822+00:00,,open
+SF0221,APP034,Penetration Test,medium,Missing Security Patch,2026-06-12 21:17:13.632650+00:00,2026-09-29 12:56:48.021479+00:00,closed
+SF0222,APP020,Cloud Posture,medium,Weak Cipher Suite,2026-05-16 16:11:11.756939+00:00,,open
+SF0223,APP100,Bug Bounty,medium,Privilege Escalation,2026-03-09 00:33:04.013965+00:00,2026-03-16 13:53:33.570482+00:00,closed
+SF0224,APP066,Bug Bounty,critical,Weak Cipher Suite,2026-09-03 19:54:12.830961+00:00,,open
+SF0225,APP039,Cloud Posture,high,Outdated TLS Library,2026-04-06 11:56:55.136830+00:00,2026-07-15 06:22:44.665511+00:00,closed
+SF0226,APP032,Cloud Posture,medium,Insecure Default Configuration,2026-07-16 16:41:50.781386+00:00,2026-08-02 00:49:32.895657+00:00,closed
+SF0227,APP096,DAST,high,Weak Cipher Suite,2026-08-05 01:04:29.677156+00:00,2026-09-13 10:32:53.566095+00:00,closed
+SF0228,APP062,Penetration Test,critical,Insecure Default Configuration,2026-02-21 10:51:37.081182+00:00,,open
+SF0229,APP052,SAST,medium,Privilege Escalation,2026-04-02 11:33:43.161303+00:00,2026-05-31 21:31:21.413323+00:00,closed
+SF0230,APP016,Bug Bounty,high,Insecure Default Configuration,2026-09-01 14:20:47.844290+00:00,,open
+SF0231,APP056,DAST,medium,Deserialization,2026-03-23 03:57:34.419222+00:00,2026-06-06 09:08:25.005662+00:00,closed
+SF0232,APP077,SAST,critical,Path Traversal,2026-08-26 20:34:16.065967+00:00,2026-09-10 09:18:55.593144+00:00,closed
+SF0233,APP002,DAST,critical,Remote Code Execution,2026-10-18 23:40:01.244330+00:00,,open
+SF0234,APP061,Penetration Test,medium,Server-Side Request Forgery,2026-10-10 17:28:26.021100+00:00,,open
+SF0235,APP074,SAST,critical,Weak Cipher Suite,2026-11-06 17:51:16.678193+00:00,,open
+SF0236,APP011,DAST,high,Insecure Default Configuration,2026-02-09 13:04:13.394602+00:00,2026-05-20 00:12:59.699002+00:00,closed
+SF0237,APP063,Cloud Posture,critical,Weak Cipher Suite,2026-10-31 17:43:22.828374+00:00,,open
+SF0238,APP037,DAST,critical,Information Disclosure,2026-10-22 09:57:53.187207+00:00,,open
+SF0239,APP078,Penetration Test,high,Path Traversal,2026-09-26 20:41:53.695880+00:00,2026-11-16 02:27:51.295137+00:00,closed
+SF0240,APP061,Penetration Test,low,Insecure Default Configuration,2026-04-03 22:03:01.132094+00:00,2026-06-06 10:32:51.865321+00:00,closed
+SF0241,APP031,Penetration Test,high,Outdated TLS Library,2026-04-08 17:20:45.428580+00:00,,open
+SF0242,APP060,Cloud Posture,critical,Deserialization,2026-10-19 09:12:33.808684+00:00,2026-11-02 12:30:00.068955+00:00,closed
+SF0243,APP014,Penetration Test,medium,Path Traversal,2026-02-06 12:46:29.283651+00:00,2026-05-05 15:37:09.324312+00:00,closed
+SF0244,APP041,Bug Bounty,low,SQL Injection,2026-06-12 05:15:13.693572+00:00,,open
+SF0245,APP083,Cloud Posture,medium,Path Traversal,2026-05-16 12:27:38.623054+00:00,,open
+SF0246,APP027,Penetration Test,high,Insecure Default Configuration,2026-03-09 07:45:16.575214+00:00,,open
+SF0247,APP025,Penetration Test,low,Deserialization,2026-08-21 11:23:00.114673+00:00,2026-12-01 04:52:41.869281+00:00,closed
+SF0248,APP064,Penetration Test,low,Deserialization,2026-07-16 22:46:17.698983+00:00,,open
+SF0249,APP042,Penetration Test,high,Remote Code Execution,2026-04-23 09:58:29.831852+00:00,,open
+SF0250,APP022,Penetration Test,high,Remote Code Execution,2026-02-19 17:06:54.285520+00:00,2026-04-21 16:56:35.099297+00:00,closed
+SF0251,APP018,DAST,high,Insecure Default Configuration,2026-09-21 23:49:54.032441+00:00,,open
+SF0252,APP005,Cloud Posture,medium,Privilege Escalation,2026-04-15 17:48:30.305721+00:00,2026-07-11 13:10:35.112123+00:00,closed
+SF0253,APP001,Cloud Posture,high,Outdated TLS Library,2026-11-01 14:53:59.235051+00:00,,open
+SF0254,APP019,Cloud Posture,medium,Missing Security Patch,2026-08-25 05:52:15.525444+00:00,,open
+SF0255,APP051,Cloud Posture,high,Insecure Default Configuration,2026-03-11 02:58:41.272689+00:00,,open
+SF0256,APP099,Bug Bounty,medium,Missing Security Patch,2026-02-21 01:19:04.909685+00:00,,open
+SF0257,APP097,Cloud Posture,critical,Information Disclosure,2026-07-19 01:39:29.388758+00:00,2026-07-26 03:06:11.852332+00:00,closed
+SF0258,APP054,Cloud Posture,high,Privilege Escalation,2026-02-27 06:51:05.276272+00:00,,open
+SF0259,APP076,SAST,high,Server-Side Request Forgery,2026-09-27 03:07:23.803809+00:00,,open
+SF0260,APP075,SAST,high,Information Disclosure,2026-09-17 18:10:41.568232+00:00,2026-11-22 19:01:42.211207+00:00,closed
+SF0261,APP031,Penetration Test,low,Remote Code Execution,2026-08-05 21:44:33.699326+00:00,2026-11-29 03:34:55.370056+00:00,closed
+SF0262,APP065,Penetration Test,critical,Information Disclosure,2026-03-17 10:28:09.578532+00:00,,open
+SF0263,APP075,Penetration Test,critical,Outdated TLS Library,2026-09-29 23:24:54.765326+00:00,,open
+SF0264,APP050,DAST,critical,Server-Side Request Forgery,2026-06-17 18:33:57.803976+00:00,2026-08-24 10:56:26.302230+00:00,closed
+SF0265,APP055,SAST,critical,Deserialization,2026-11-09 02:19:34.976657+00:00,,open
+SF0266,APP096,Penetration Test,low,Deserialization,2026-04-27 16:40:50.292698+00:00,2026-06-05 07:28:28.308878+00:00,closed
+SF0267,APP055,Penetration Test,medium,Missing Security Patch,2026-10-02 18:31:40.948853+00:00,2026-10-18 23:54:57.375521+00:00,closed
+SF0268,APP089,SAST,critical,Outdated TLS Library,2026-06-21 09:29:57.088812+00:00,2026-10-17 10:03:53.071422+00:00,closed
+SF0269,APP009,Penetration Test,high,SQL Injection,2026-04-13 09:36:46.560808+00:00,,open
+SF0270,APP098,Cloud Posture,low,Missing Security Patch,2026-07-20 14:42:01.897936+00:00,2026-10-21 16:51:35.838982+00:00,closed
+SF0271,APP016,Penetration Test,critical,Privilege Escalation,2026-07-11 15:03:30.679751+00:00,2026-10-14 23:01:48.900804+00:00,closed
+SF0272,APP023,SAST,critical,SQL Injection,2026-08-08 15:15:32.735408+00:00,2026-11-30 07:17:43.708392+00:00,closed
+SF0273,APP021,Cloud Posture,high,Information Disclosure,2026-10-20 06:08:48.629517+00:00,,open
+SF0274,APP097,Bug Bounty,critical,Missing Security Patch,2026-05-27 12:41:38.864312+00:00,2026-09-07 16:22:16.718571+00:00,closed
+SF0275,APP100,Bug Bounty,critical,Path Traversal,2026-04-03 10:58:19.547579+00:00,2026-04-30 07:46:07.218531+00:00,closed
+SF0276,APP030,Bug Bounty,low,Insecure Default Configuration,2026-03-27 15:31:10.583870+00:00,,open
+SF0277,APP042,Bug Bounty,high,Remote Code Execution,2026-05-24 05:48:10.262607+00:00,2026-06-03 01:37:30.807145+00:00,closed
+SF0278,APP074,Penetration Test,medium,Insecure Default Configuration,2026-08-18 08:57:55.723298+00:00,,open
+SF0279,APP096,Bug Bounty,critical,Deserialization,2026-03-26 17:51:44.493708+00:00,,open
+SF0280,APP013,DAST,low,Information Disclosure,2026-06-07 14:31:51.093994+00:00,2026-06-26 00:03:14.411033+00:00,closed
+SF0281,APP071,Penetration Test,critical,Weak Cipher Suite,2026-02-07 03:49:23.212586+00:00,,open
+SF0282,APP005,Cloud Posture,low,Cross-Site Scripting,2026-04-11 03:44:49.917533+00:00,2026-05-14 10:48:39.262210+00:00,closed
+SF0283,APP005,DAST,medium,Insecure Default Configuration,2026-03-20 09:40:12.793368+00:00,2026-04-28 22:14:10.830484+00:00,closed
+SF0284,APP020,SAST,medium,SQL Injection,2026-09-09 19:11:23.304560+00:00,,open
+SF0285,APP064,Penetration Test,medium,Deserialization,2026-09-01 11:37:37.383850+00:00,2026-09-09 02:22:04.877627+00:00,closed
+SF0286,APP092,Cloud Posture,critical,Privilege Escalation,2026-11-05 01:51:03.587690+00:00,,open
+SF0287,APP015,SAST,high,Weak Cipher Suite,2026-11-04 10:52:03.678909+00:00,,open
+SF0288,APP028,Penetration Test,critical,Path Traversal,2026-06-11 07:57:25.129609+00:00,2026-06-21 23:24:51.142358+00:00,closed
+SF0289,APP071,Cloud Posture,medium,Missing Security Patch,2026-02-25 10:29:34.726376+00:00,,open
+SF0290,APP085,SAST,medium,Insecure Default Configuration,2026-09-04 17:40:06.134092+00:00,,open
+SF0291,APP012,SAST,critical,Weak Cipher Suite,2026-05-19 15:08:16.485914+00:00,2026-05-30 14:48:19.738588+00:00,closed
+SF0292,APP001,Penetration Test,low,Missing Security Patch,2026-10-31 22:50:00.194064+00:00,,open
+SF0293,APP014,DAST,critical,Privilege Escalation,2026-09-14 17:10:04.077474+00:00,2026-11-23 06:03:12.590087+00:00,closed
+SF0294,APP022,SAST,critical,Information Disclosure,2026-10-08 11:04:10.935537+00:00,,open
+SF0295,APP028,Cloud Posture,high,Insecure Default Configuration,2026-04-28 09:00:34.871862+00:00,2026-07-27 05:30:28.427322+00:00,closed
+SF0296,APP001,Cloud Posture,high,Information Disclosure,2026-05-12 13:50:21.613882+00:00,,open
+SF0297,APP071,Bug Bounty,high,Missing Security Patch,2026-09-22 15:02:08.693368+00:00,,open
+SF0298,APP038,Cloud Posture,medium,Cross-Site Scripting,2026-08-21 17:16:16.847951+00:00,2026-11-02 15:47:48.844283+00:00,closed
+SF0299,APP032,Bug Bounty,medium,Server-Side Request Forgery,2026-06-01 02:01:44.742939+00:00,,open
+SF0300,APP078,Bug Bounty,high,Path Traversal,2026-07-06 16:43:26.021982+00:00,,open

@@ -1,0 +1,433 @@
+# Third-Party Risk analytical capabilities. See vulnerability/capabilities.yaml for available SQL parameters.
+capabilities:
+  - id: TPR-001
+    name: Vendor Risk Trend
+    description: Identifies third parties whose risk scores are deteriorating.
+    business_objective: Re-assess or renegotiate before a deteriorating vendor becomes an incident.
+    required_entities: [third_party]
+    required_relationships: [third_party.has_assessment.assessment]
+    required_attributes: [third_party.current_risk_score]
+    methodology: Monthly risk score history; regression slope over 12 months and change between the recent 2 months and 6-9 months ago, z-scored across vendors.
+    time_windows: [60, 180, 365]
+    dimensions: [vendor, criticality]
+    detection_criteria: Risk score up at least 10 points with a slope of at least 1 point per month.
+    playbook: ranked_entity_analysis
+    priority: 90
+    default_severity: high
+    keywords: [deteriorating, deterioration, risk profile, risk profiles, risk trend, worsening, vendor risk, risk score, getting worse, increasing risk]
+    example_questions: ["Which third parties have deteriorating risk profiles?"]
+    recommended_actions: ["Trigger an out-of-cycle reassessment of {top.name} and review contract exit options."]
+    parameters:
+      entity: third_party
+      id_column: vendor_id
+      name_column: name
+      derived: {risk_change: "risk_recent - risk_6m_ago"}
+      stats_columns: [risk_change, slope_per_month]
+      criteria: "risk_change >= 10 and slope_per_month >= 1.0"
+      sort_by: risk_change
+      ascending: false
+      baseline_pairs: [[risk_recent, risk_6m_ago, higher_is_worse]]
+      title: "{count} third parties have deteriorating risk profiles"
+      summary: "{top.name} ({top.criticality} tier, {top.data_access} data access) rose from a risk score of {top.risk_6m_ago} to {top.risk_recent} in six months ({top.slope_per_month:+.1f} points/month). The vendor median change is {pop.risk_change.median:+.1f}."
+      severity: {rules: [{when: "criticality == 'critical' and risk_recent >= 70", level: critical}, {when: "risk_recent >= 65", level: high}], default: medium}
+      metrics:
+        - {column: risk_recent, label: Current risk score, format: float}
+        - {column: risk_6m_ago, label: Risk score 6 months ago, format: float}
+        - {column: risk_change, label: Change, format: float}
+        - {column: slope_per_month, label: Slope (points/month), format: float}
+      trend_label: Average risk score (flagged vendors vs all vendors)
+      trend_recent_periods: 3
+      trend_query: |
+        SELECT h.snapshot_date AS period,
+               ROUND(AVG(h.risk_score) FILTER (WHERE h.vendor_id = ANY(:ids)), 1) AS value,
+               ROUND(AVG(h.risk_score), 1) AS baseline
+        FROM secdata.vendor_risk_history h
+        GROUP BY h.snapshot_date ORDER BY h.snapshot_date
+      query: |
+        SELECT v.vendor_id, v.name, v.criticality, v.data_access, v.industry,
+          ROUND(AVG(h.risk_score) FILTER (WHERE h.snapshot_date > CAST(:as_of AS date) - 62), 1) AS risk_recent,
+          ROUND(AVG(h.risk_score) FILTER (WHERE h.snapshot_date <= CAST(:as_of AS date) - 180 AND h.snapshot_date > CAST(:as_of AS date) - 275), 1) AS risk_6m_ago,
+          ROUND(CAST(REGR_SLOPE(h.risk_score, EXTRACT(EPOCH FROM CAST(h.snapshot_date AS timestamp)) / 2592000) AS numeric), 2) AS slope_per_month
+        FROM secdata.vendors v
+        JOIN secdata.vendor_risk_history h ON h.vendor_id = v.vendor_id
+        WHERE h.snapshot_date > CAST(:as_of AS date) - 365
+        GROUP BY v.vendor_id, v.name, v.criticality, v.data_access, v.industry
+
+  - id: TPR-002
+    name: Critical Vendor Exposure
+    description: Finds critical and high-tier vendors with unresolved critical security findings.
+    business_objective: Close the most dangerous open gaps at the vendors that matter most.
+    required_entities: [third_party, risk_finding]
+    required_relationships: [third_party.has_finding.risk_finding]
+    required_attributes: [risk_finding.severity, risk_finding.status, third_party.criticality]
+    methodology: Open and overdue critical/high findings per critical/high-tier vendor.
+    time_windows: [0]
+    dimensions: [vendor, severity]
+    detection_criteria: At least one open critical finding and two open critical/high findings on a critical/high-tier vendor.
+    playbook: ranked_entity_analysis
+    priority: 92
+    default_severity: high
+    keywords: [unresolved, critical findings, critical security findings, open findings, critical vendor, critical vendors, exposure, outstanding]
+    example_questions: ["Which vendors have unresolved critical security findings?"]
+    recommended_actions: ["Require a remediation plan with dates from {top.name} within 10 business days; consider compensating controls."]
+    parameters:
+      entity: third_party
+      id_column: vendor_id
+      name_column: name
+      stats_columns: [open_crit_high]
+      criteria: "open_critical_findings >= 1 and open_crit_high >= 2 and criticality in ['critical', 'high']"
+      sort_by: open_crit_high
+      ascending: false
+      title: "{count} critical or high-tier vendors have unresolved critical security findings"
+      summary: "The flagged vendors carry {sum_open_critical_findings:.0f} open critical findings. {top.name} ({top.criticality} tier, {top.data_access} data) has {top.open_critical_findings} critical and {top.open_crit_high} critical/high findings open, {top.overdue_crit_high} past due."
+      severity: {rules: [{when: "criticality == 'critical' and overdue_crit_high >= 2", level: critical}], default: high}
+      metrics:
+        - {column: open_critical_findings, label: Open critical findings, format: int, aggregate: sum}
+        - {column: open_crit_high, label: Open critical/high, format: int, aggregate: sum}
+        - {column: overdue_crit_high, label: Overdue critical/high, format: int, aggregate: sum}
+      query: |
+        SELECT v.vendor_id, v.name, v.criticality, v.data_access, v.current_risk_score,
+          COUNT(*) FILTER (WHERE f.resolved_at IS NULL AND f.severity = 'critical') AS open_critical_findings,
+          COUNT(*) FILTER (WHERE f.resolved_at IS NULL AND f.severity IN ('critical', 'high')) AS open_crit_high,
+          COUNT(*) FILTER (WHERE f.resolved_at IS NULL AND f.due_at < CAST(:as_of AS date) AND f.severity IN ('critical', 'high')) AS overdue_crit_high
+        FROM secdata.vendors v
+        JOIN secdata.vendor_findings f ON f.vendor_id = v.vendor_id
+        GROUP BY v.vendor_id, v.name, v.criticality, v.data_access, v.current_risk_score
+
+  - id: TPR-003
+    name: Overdue Assessment Actions
+    description: Finds vendors with overdue remediation actions from assessments.
+    business_objective: Enforce follow-through on agreed vendor remediation plans.
+    required_entities: [third_party, remediation_action]
+    required_relationships: [third_party.has_finding.risk_finding, risk_finding.remediated_by.remediation_action]
+    required_attributes: [remediation_action.due_at, remediation_action.status]
+    methodology: Overdue and open remediation actions per vendor and average days overdue, z-scored.
+    time_windows: [0]
+    dimensions: [vendor, relationship owner]
+    detection_criteria: Four or more overdue actions and at least 1 SD above the vendor mean.
+    playbook: ranked_entity_analysis
+    priority: 76
+    default_severity: medium
+    keywords: [overdue, overdue actions, assessment actions, action plan, remediation actions, late, past due, follow-up]
+    example_questions: ["Which vendors have overdue assessment actions?"]
+    recommended_actions: ["Escalate overdue actions with {top.name} through {top.relationship_owner}."]
+    parameters:
+      entity: third_party
+      id_column: vendor_id
+      name_column: name
+      stats_columns: [overdue_actions]
+      criteria: "overdue_actions >= 4 and overdue_actions_z >= 1.0"
+      sort_by: overdue_actions
+      ascending: false
+      title: "{count} vendors are overdue on assessment remediation actions"
+      summary: "{sum_overdue_actions:.0f} remediation actions are overdue across the flagged vendors. {top.name} has {top.overdue_actions} overdue by an average of {top.avg_days_overdue} days."
+      severity: {rules: [{when: "criticality in ['critical', 'high'] and overdue_actions >= 6", level: high}], default: medium}
+      metrics:
+        - {column: overdue_actions, label: Overdue actions, format: int, aggregate: sum}
+        - {column: open_actions, label: Open actions, format: int, aggregate: sum}
+        - {column: avg_days_overdue, label: Avg days overdue, format: int}
+      query: |
+        SELECT v.vendor_id, v.name, v.criticality, v.relationship_owner,
+          COUNT(*) FILTER (WHERE ra.completed_at IS NULL AND ra.due_at < CAST(:as_of AS date)) AS overdue_actions,
+          COUNT(*) FILTER (WHERE ra.completed_at IS NULL) AS open_actions,
+          ROUND(AVG(CAST(:as_of AS date) - CAST(ra.due_at AS date)) FILTER (WHERE ra.completed_at IS NULL AND ra.due_at < CAST(:as_of AS date)), 0) AS avg_days_overdue
+        FROM secdata.vendors v
+        JOIN secdata.remediation_actions ra ON ra.vendor_id = v.vendor_id
+        GROUP BY v.vendor_id, v.name, v.criticality, v.relationship_owner
+
+  - id: TPR-004
+    name: Security Control Deficiencies
+    description: Identifies controls that fail most often across the vendor base.
+    business_objective: Target contractual requirements and vendor guidance at the weakest controls.
+    required_entities: [security_control, risk_finding]
+    required_relationships: [risk_finding.violates.security_control]
+    required_attributes: [risk_finding.status]
+    methodology: Open findings and vendors affected per control, z-scored across controls.
+    time_windows: [0]
+    dimensions: [control, control domain]
+    detection_criteria: Open findings at least 1 SD above the control mean.
+    playbook: ranked_entity_analysis
+    priority: 60
+    default_severity: medium
+    keywords: [control, controls, control deficiencies, deficiency, weakest controls, failing controls, control gaps]
+    example_questions: ["Which security controls fail most often at vendors?"]
+    recommended_actions: ["Add explicit contractual requirements and evidence requests for '{top.name}'."]
+    parameters:
+      entity: security_control
+      id_column: control_id
+      name_column: name
+      stats_columns: [open_findings]
+      criteria: "open_findings_z >= 1.0"
+      sort_by: open_findings
+      ascending: false
+      business_impact: 0.6
+      title: "{count} security controls are systematically deficient across vendors"
+      summary: "'{top.name}' ({top.control_domain}) has {top.open_findings} open findings across {top.vendors_affected} vendors; the control median is {pop.open_findings.median:.0f}."
+      metrics:
+        - {column: open_findings, label: Open findings, format: int}
+        - {column: vendors_affected, label: Vendors affected, format: int}
+        - {column: open_crit_high, label: Open critical/high, format: int, aggregate: sum}
+      query: |
+        SELECT c.control_id, c.name, c.control_domain,
+          COUNT(*) AS findings,
+          COUNT(*) FILTER (WHERE f.resolved_at IS NULL) AS open_findings,
+          COUNT(DISTINCT f.vendor_id) AS vendors_affected,
+          COUNT(*) FILTER (WHERE f.resolved_at IS NULL AND f.severity IN ('critical', 'high')) AS open_crit_high
+        FROM secdata.security_controls c
+        JOIN secdata.vendor_findings f ON f.control_id = c.control_id
+        GROUP BY c.control_id, c.name, c.control_domain
+
+  - id: TPR-005
+    name: Recurring Vendor Findings
+    description: Finds vendors that fail the same control in every assessment.
+    business_objective: Identify vendors that do not fix root causes between assessment cycles.
+    required_entities: [third_party, risk_finding, security_control, assessment]
+    required_relationships: [third_party.has_assessment.assessment, assessment.identifies.risk_finding, risk_finding.violates.security_control]
+    required_attributes: [risk_finding.control_id]
+    methodology: For each vendor x control, count distinct assessments with a finding and compare with the vendor's total assessments.
+    time_windows: [900]
+    dimensions: [vendor, control]
+    detection_criteria: The same control failed in at least 2 assessments, in every assessment of the vendor, and is still open.
+    playbook: ranked_entity_analysis
+    priority: 72
+    default_severity: medium
+    keywords: [recurring, repeated, repeat, control deficiencies, recurring control deficiencies, same control, every assessment, again]
+    example_questions: ["Which vendors have recurring control deficiencies?"]
+    recommended_actions: ["Require root-cause evidence from {top.name} for '{top.control}' before the next assessment."]
+    parameters:
+      entity: third_party
+      id_column: pattern_id
+      name_column: name
+      stats_columns: [findings]
+      criteria: "assessments_failed >= 2 and assessments_failed >= total_assessments and still_open >= 1"
+      sort_by: findings
+      ascending: false
+      title: "{count} vendor/control pairs show recurring deficiencies"
+      summary: "{top.name} failed '{top.control}' in {top.assessments_failed} of {top.total_assessments} assessments and {top.still_open} finding(s) remain open."
+      severity: {rules: [{when: "criticality in ['critical', 'high']", level: high}], default: medium}
+      metrics:
+        - {column: assessments_failed, label: Assessments failed, format: int}
+        - {column: findings, label: Findings, format: int, aggregate: sum}
+        - {column: still_open, label: Still open, format: int, aggregate: sum}
+      query: |
+        SELECT f.vendor_id || ':' || f.control_id AS pattern_id, v.vendor_id, v.name, v.criticality, c.name AS control,
+          COUNT(DISTINCT f.assessment_id) AS assessments_failed,
+          COUNT(*) AS findings,
+          COUNT(*) FILTER (WHERE f.resolved_at IS NULL) AS still_open,
+          (SELECT COUNT(*) FROM secdata.assessments a WHERE a.vendor_id = v.vendor_id) AS total_assessments
+        FROM secdata.vendor_findings f
+        JOIN secdata.vendors v ON v.vendor_id = f.vendor_id
+        JOIN secdata.security_controls c ON c.control_id = f.control_id
+        GROUP BY f.vendor_id, f.control_id, v.vendor_id, v.name, v.criticality, c.name
+
+  - id: TPR-006
+    name: Vendor Risk Concentration
+    description: Detects industries where a disproportionate share of vendors (and spend) is high risk.
+    business_objective: Manage concentration risk and diversify critical supply categories.
+    required_entities: [third_party, contract]
+    required_relationships: [third_party.has_contract.contract]
+    required_attributes: [third_party.current_risk_score, contract.annual_value]
+    methodology: Share of vendors with risk score >= 65 and contract value exposed, per industry, z-scored.
+    time_windows: [0]
+    dimensions: [industry]
+    detection_criteria: At least 3 high-risk vendors and high-risk share 1 SD above other industries.
+    playbook: ranked_entity_analysis
+    priority: 55
+    default_severity: medium
+    keywords: [concentration, industry, sector, spend, diversification, dependency concentration]
+    example_questions: ["Where is our vendor risk concentrated?"]
+    recommended_actions: ["Review alternative suppliers for {top.industry}."]
+    parameters:
+      entity: third_party
+      id_column: industry
+      name_column: industry
+      stats_columns: [high_risk_share]
+      criteria: "high_risk_vendors >= 3 and high_risk_share_z >= 1.0"
+      sort_by: high_risk_share
+      ascending: false
+      business_impact: 0.6
+      title: "Vendor risk is concentrated in {count} supply categories"
+      summary: "{top.high_risk_vendors} of {top.vendors} {top.industry} vendors are high risk ({top.high_risk_share:.0%}), with {top.spend_with_high_risk:,.0f} in annual contract value exposed."
+      metrics:
+        - {column: high_risk_share, label: High-risk share, format: pct}
+        - {column: high_risk_vendors, label: High-risk vendors, format: int, aggregate: sum}
+        - {column: spend_with_high_risk, label: Annual value with high-risk vendors, format: currency, aggregate: sum}
+      query: |
+        SELECT v.industry, COUNT(*) AS vendors,
+          COUNT(*) FILTER (WHERE v.current_risk_score >= 65) AS high_risk_vendors,
+          ROUND(1.0 * COUNT(*) FILTER (WHERE v.current_risk_score >= 65) / COUNT(*), 3) AS high_risk_share,
+          ROUND(COALESCE(SUM(c.annual_value) FILTER (WHERE v.current_risk_score >= 65), 0)) AS spend_with_high_risk
+        FROM secdata.vendors v
+        LEFT JOIN (SELECT ct.vendor_id, SUM(ct.annual_value) AS annual_value FROM secdata.contracts ct GROUP BY ct.vendor_id) c
+          ON c.vendor_id = v.vendor_id
+        GROUP BY v.industry
+
+  - id: TPR-007
+    name: Assessment Completion Trends
+    description: Tracks on-time completion of vendor assessments by quarter.
+    business_objective: Ensure the TPRM programme keeps up with its assessment schedule.
+    required_entities: [assessment]
+    required_relationships: [third_party.has_assessment.assessment]
+    required_attributes: [assessment.due_at, assessment.completed_at]
+    methodology: Quarterly share of assessments completed by their due date; recent 2 quarters vs earlier baseline.
+    time_windows: [900]
+    dimensions: [quarter]
+    detection_criteria: On-time completion at least 15% below baseline.
+    playbook: trend_deterioration_analysis
+    priority: 58
+    default_severity: medium
+    keywords: [assessment completion, on time, completion rate, assessments late, assessment backlog, worsening assessment, assessment trends]
+    example_questions: ["Are vendor assessments being completed on time?"]
+    recommended_actions: ["Add assessor capacity or risk-tier the assessment schedule; on-time completion fell {top.deterioration_pct:.0%}."]
+    parameters:
+      entity: assessment
+      scope_label: Assessment programme
+      recent_periods: 2
+      threshold_pct: 0.15
+      min_rows: 4
+      direction: down_is_bad
+      trend_label: On-time assessment completion rate
+      title: "On-time assessment completion has fallen {top.deterioration_pct:.0%} below baseline"
+      summary: "Only {top.recent_mean:.0%} of assessments due in the last two quarters were completed on time, versus {top.baseline_mean:.0%} in earlier quarters."
+      business_impact: 0.55
+      metrics:
+        - {column: recent_mean, label: On-time rate (recent), format: pct}
+        - {column: baseline_mean, label: On-time rate (baseline), format: pct}
+      query: |
+        SELECT CAST(date_trunc('quarter', a.due_at) AS date) AS period,
+          ROUND(AVG(CASE WHEN a.completed_at IS NOT NULL AND a.completed_at <= a.due_at THEN 1.0 ELSE 0.0 END), 3) AS value
+        FROM secdata.assessments a
+        WHERE a.due_at < CAST(:as_of AS date) AND a.due_at >= CAST(:as_of AS date) - 900
+        GROUP BY 1 ORDER BY 1
+
+  - id: TPR-008
+    name: Third-Party Remediation Effectiveness
+    description: Identifies vendors that resolve few of their assessment findings.
+    business_objective: Focus vendor management on suppliers that do not remediate.
+    required_entities: [third_party, risk_finding]
+    required_relationships: [third_party.has_finding.risk_finding]
+    required_attributes: [risk_finding.resolved_at]
+    methodology: Resolution rate, overdue findings and mean days to resolve per vendor for findings older than 60 days.
+    time_windows: [60]
+    dimensions: [vendor]
+    detection_criteria: At least 4 findings and resolution rate of 25% or less.
+    playbook: ranked_entity_analysis
+    priority: 68
+    default_severity: medium
+    keywords: [vendor remediation, resolve, resolution, resolving, fixing findings, remediation effectiveness, not fixing]
+    example_questions: ["Which vendors are not remediating their findings?"]
+    recommended_actions: ["Invoke contractual remediation clauses with {top.name}."]
+    parameters:
+      entity: third_party
+      id_column: vendor_id
+      name_column: name
+      stats_columns: [resolution_rate]
+      criteria: "findings >= 4 and resolution_rate <= 0.25"
+      sort_by: overdue_findings
+      ascending: false
+      title: "{count} vendors are resolving few of their security findings"
+      summary: "{top.name} has resolved {top.resolution_rate:.0%} of {top.findings} findings; {top.overdue_findings} are overdue. The vendor median resolution rate is {pop.resolution_rate.median:.0%}."
+      severity: {rules: [{when: "criticality in ['critical', 'high'] and overdue_findings >= 4", level: high}], default: medium}
+      metrics:
+        - {column: resolution_rate, label: Resolution rate, format: pct}
+        - {column: overdue_findings, label: Overdue findings, format: int, aggregate: sum}
+        - {column: findings, label: Findings, format: int, aggregate: sum}
+      query: |
+        SELECT v.vendor_id, v.name, v.criticality,
+          COUNT(*) AS findings,
+          ROUND(AVG(CASE WHEN f.resolved_at IS NOT NULL THEN 1.0 ELSE 0.0 END), 3) AS resolution_rate,
+          COUNT(*) FILTER (WHERE f.resolved_at IS NULL AND f.due_at < CAST(:as_of AS date)) AS overdue_findings,
+          ROUND(CAST(AVG(EXTRACT(EPOCH FROM (f.resolved_at - f.identified_at)) / 86400) AS numeric), 0) AS avg_days_to_resolve
+        FROM secdata.vendors v
+        JOIN secdata.vendor_findings f ON f.vendor_id = v.vendor_id
+        WHERE f.identified_at < CAST(:as_of AS date) - 60
+        GROUP BY v.vendor_id, v.name, v.criticality
+
+  - id: TPR-009
+    name: Business Service Dependency Risk
+    description: Identifies critical business services that depend on high-risk vendors, and the vulnerability exposure of the applications supporting them (cross-domain).
+    business_objective: Protect critical services from concentrated third-party and application risk.
+    required_entities: [business_service, third_party, application]
+    required_relationships: [third_party.supports.business_service, application.supports.business_service]
+    required_attributes: [business_service.criticality, third_party.current_risk_score]
+    methodology: Joins vendor-to-service dependencies (TPRM) with application-to-service support and open critical/high vulnerabilities (Vulnerability Management) through the shared Business Service entity.
+    time_windows: [0]
+    dimensions: [business service, vendor, application]
+    detection_criteria: A critical business service supported by at least one vendor with risk score >= 65 and a maximum vendor risk of 70 or more.
+    playbook: ranked_entity_analysis
+    priority: 94
+    default_severity: high
+    keywords: [business service, business services, critical services, depend, dependency, dependent, high-risk vendors, critical business services, supply chain]
+    example_questions: ["Which critical business services depend on high-risk vendors?"]
+    recommended_actions: ["Build an exit / contingency plan for {top.name}: it depends on {top.high_risk_vendor_names}."]
+    parameters:
+      entity: business_service
+      id_column: service_id
+      name_column: name
+      stats_columns: [max_vendor_risk]
+      criteria: "criticality == 'critical' and high_risk_vendors >= 1 and max_vendor_risk >= 70"
+      sort_by: max_vendor_risk
+      ascending: false
+      title: "{count} critical business services depend on high-risk vendors"
+      summary: "{top.name} ({top.criticality}) depends on {top.high_risk_vendors} high-risk vendor(s) ({top.high_risk_vendor_names}; max risk {top.max_vendor_risk}). Its {top.supporting_apps} supporting application(s) also carry {top.app_open_crit_high} open critical/high vulnerabilities."
+      severity: {rules: [{when: "criticality == 'critical' and max_vendor_risk >= 75", level: critical}], default: high}
+      metrics:
+        - {column: high_risk_vendors, label: High-risk vendors, format: int, aggregate: sum}
+        - {column: max_vendor_risk, label: Max vendor risk score, format: float}
+        - {column: app_open_crit_high, label: Open crit/high vulns on supporting apps, format: int, aggregate: sum}
+      query: |
+        SELECT bs.service_id, bs.name, bs.criticality,
+          COUNT(DISTINCT vs.vendor_id) AS vendors,
+          COUNT(DISTINCT vs.vendor_id) FILTER (WHERE v.current_risk_score >= 65) AS high_risk_vendors,
+          MAX(v.current_risk_score) AS max_vendor_risk,
+          STRING_AGG(DISTINCT v.name, ', ') FILTER (WHERE v.current_risk_score >= 65) AS high_risk_vendor_names,
+          (SELECT COUNT(DISTINCT x.application_id) FROM secdata.application_services x WHERE x.service_id = bs.service_id) AS supporting_apps,
+          (SELECT COUNT(*) FROM secdata.application_services x2
+             JOIN secdata.vulnerabilities vu ON vu.application_id = x2.application_id
+            WHERE x2.service_id = bs.service_id AND vu.remediated_at IS NULL AND vu.severity IN ('critical', 'high')) AS app_open_crit_high
+        FROM secdata.business_services bs
+        JOIN secdata.vendor_services vs ON vs.service_id = bs.service_id
+        JOIN secdata.vendors v ON v.vendor_id = vs.vendor_id
+        GROUP BY bs.service_id, bs.name, bs.criticality
+
+  - id: TPR-010
+    name: Emerging Third-Party Risk
+    description: Detects vendors whose risk score jumped in the most recent quarter.
+    business_objective: React quickly to sudden changes (breaches, ownership change, financial stress).
+    required_entities: [third_party]
+    required_relationships: [third_party.has_assessment.assessment]
+    required_attributes: [third_party.current_risk_score]
+    methodology: Average risk score over the last 2 months vs the preceding quarter.
+    time_windows: [62, 155]
+    dimensions: [vendor]
+    detection_criteria: Risk up at least 6 points in a quarter and now at 55 or above.
+    playbook: ranked_entity_analysis
+    priority: 74
+    default_severity: medium
+    keywords: [emerging, sudden, jump, recent change, new risk, spike, emerging risk]
+    example_questions: ["Are there emerging third-party risks?"]
+    recommended_actions: ["Contact {top.name} for an explanation of the recent risk increase and request updated evidence."]
+    parameters:
+      entity: third_party
+      id_column: vendor_id
+      name_column: name
+      derived: {risk_jump: "risk_recent - risk_prior_quarter"}
+      stats_columns: [risk_jump]
+      criteria: "risk_jump >= 6 and risk_recent >= 55"
+      sort_by: risk_jump
+      ascending: false
+      baseline_pairs: [[risk_recent, risk_prior_quarter, higher_is_worse]]
+      title: "{count} vendors show an emerging jump in risk"
+      summary: "{top.name} moved from {top.risk_prior_quarter} to {top.risk_recent} in a quarter (+{top.risk_jump:.1f}); {top.new_findings_120d} new findings were raised in the last 120 days."
+      severity: {rules: [{when: "criticality in ['critical', 'high'] and risk_recent >= 70", level: high}], default: medium}
+      metrics:
+        - {column: risk_jump, label: Quarterly risk change, format: float}
+        - {column: risk_recent, label: Current risk, format: float}
+      query: |
+        SELECT v.vendor_id, v.name, v.criticality,
+          ROUND(AVG(h.risk_score) FILTER (WHERE h.snapshot_date > CAST(:as_of AS date) - 62), 1) AS risk_recent,
+          ROUND(AVG(h.risk_score) FILTER (WHERE h.snapshot_date <= CAST(:as_of AS date) - 62 AND h.snapshot_date > CAST(:as_of AS date) - 155), 1) AS risk_prior_quarter,
+          (SELECT COUNT(*) FROM secdata.vendor_findings f WHERE f.vendor_id = v.vendor_id AND f.identified_at >= CAST(:as_of AS date) - 120) AS new_findings_120d
+        FROM secdata.vendors v
+        JOIN secdata.vendor_risk_history h ON h.vendor_id = v.vendor_id
+        GROUP BY v.vendor_id, v.name, v.criticality

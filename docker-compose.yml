@@ -1,0 +1,50 @@
+# Local stack: PostgreSQL, API + scheduler, web UI and Mailpit (SMTP sink with a web inbox).
+#   cp .env.example .env   # optional: add OPENROUTER_API_KEY, ANTHROPIC_API_KEY or OPENAI_API_KEY
+#   docker compose up --build
+#   UI http://localhost:8080 · API http://localhost:8000/docs · Mailpit http://localhost:8025
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: secforce
+      POSTGRES_USER: secforce
+      POSTGRES_PASSWORD: secforce
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/10-roles.sql:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secforce -d secforce"]
+      interval: 3s
+      retries: 30
+
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://secforce:secforce@postgres:5432/secforce
+      ANALYTICS_DATABASE_URL: postgresql+psycopg://secforce_reader:secforce_reader@postgres:5432/secforce
+      # dev = outbox + .eml files; set EMAIL_MODE=smtp to deliver through Mailpit below.
+      EMAIL_MODE: ${EMAIL_MODE:-dev}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      APP_BASE_URL: http://localhost:8080
+      CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+    volumes:
+      - outbox:/data/email_outbox
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports: ["8000:8000"]
+
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports: ["8080:80"]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["8025:8025", "1025:1025"]
+
+volumes:
+  pgdata:
+  outbox:

@@ -1,0 +1,101 @@
+application_id,name,owner_id,team_id,business_unit,criticality,environment,internet_facing,data_classification,created_at
+APP001,Customer Hub,OWN001,T001,Retail Banking,high,production,True,public,2025-04-07 00:00:00+00:00
+APP002,Payments Hub,OWN002,T002,Retail Banking,critical,production,False,restricted,2020-09-16 00:00:00+00:00
+APP003,Treasury Processor,OWN003,T003,Retail Banking,low,production,True,public,2022-04-09 00:00:00+00:00
+APP004,Trade Workbench,OWN004,T004,Corporate Banking,high,production,False,public,2020-03-02 00:00:00+00:00
+APP005,Ledger Tracker,OWN005,T005,Corporate Banking,medium,production,False,public,2024-01-17 00:00:00+00:00
+APP006,Policy Engine,OWN006,T006,Corporate Banking,high,production,False,public,2020-10-12 00:00:00+00:00
+APP007,Loan Tracker,OWN007,T007,Wealth Management,medium,production,True,confidential,2022-09-20 00:00:00+00:00
+APP008,Risk Portal,OWN008,T008,Wealth Management,medium,production,False,public,2023-02-23 00:00:00+00:00
+APP009,Policy Tracker,OWN009,T009,Insurance,high,production,True,restricted,2022-08-16 00:00:00+00:00
+APP010,Risk Service,OWN010,T010,Insurance,low,production,True,internal,2022-03-30 00:00:00+00:00
+APP011,Card API,OWN011,T011,Operations,high,production,False,restricted,2024-04-11 00:00:00+00:00
+APP012,Pricing Processor,OWN012,T012,Technology,critical,production,True,public,2024-02-12 00:00:00+00:00
+APP013,Policy Hub,OWN013,T013,Technology,medium,production,False,restricted,2021-03-05 00:00:00+00:00
+APP014,Billing Console,OWN014,T014,Technology,medium,production,False,public,2021-03-01 00:00:00+00:00
+APP015,Customer Processor,OWN015,T015,Operations,low,production,True,public,2021-06-17 00:00:00+00:00
+APP016,Onboarding Portal,OWN016,T001,Retail Banking,low,production,False,restricted,2021-07-24 00:00:00+00:00
+APP017,Payments Processor,OWN017,T002,Retail Banking,low,production,False,internal,2022-06-24 00:00:00+00:00
+APP018,Trade Gateway,OWN018,T003,Retail Banking,medium,production,False,public,2023-05-10 00:00:00+00:00
+APP019,Settlement Tracker,OWN019,T004,Corporate Banking,low,production,False,internal,2020-12-09 00:00:00+00:00
+APP020,Reporting Service,OWN020,T005,Corporate Banking,low,production,False,public,2022-01-22 00:00:00+00:00
+APP021,Customer Engine,OWN021,T006,Corporate Banking,critical,production,False,public,2023-12-23 00:00:00+00:00
+APP022,Reporting Console,OWN022,T007,Wealth Management,medium,production,False,confidential,2025-07-11 00:00:00+00:00
+APP023,Ledger Processor,OWN023,T008,Wealth Management,low,production,False,restricted,2024-11-20 00:00:00+00:00
+APP024,Advisor API,OWN024,T009,Insurance,critical,production,False,confidential,2020-08-25 00:00:00+00:00
+APP025,Advisor Console,OWN025,T010,Insurance,low,production,True,internal,2021-07-30 00:00:00+00:00
+APP026,Risk Workbench,OWN026,T011,Operations,critical,production,True,public,2022-03-01 00:00:00+00:00
+APP027,Onboarding Workbench,OWN027,T012,Technology,high,production,True,public,2022-09-16 00:00:00+00:00
+APP028,Risk Hub,OWN028,T013,Technology,critical,production,False,public,2022-12-31 00:00:00+00:00
+APP029,Payments Workbench,OWN029,T014,Technology,medium,production,False,public,2025-08-11 00:00:00+00:00
+APP030,Fraud Engine,OWN030,T015,Operations,high,production,False,restricted,2021-11-26 00:00:00+00:00
+APP031,Ledger Workbench,OWN031,T001,Retail Banking,critical,production,True,restricted,2025-05-18 00:00:00+00:00
+APP032,Reporting Portal,OWN032,T002,Retail Banking,high,production,False,confidential,2023-08-05 00:00:00+00:00
+APP033,Ledger Service,OWN033,T003,Retail Banking,medium,production,False,confidential,2023-02-25 00:00:00+00:00
+APP034,Treasury Portal,OWN034,T004,Corporate Banking,medium,production,True,restricted,2023-05-21 00:00:00+00:00
+APP035,Identity Service,OWN035,T005,Corporate Banking,low,production,False,internal,2021-09-10 00:00:00+00:00
+APP036,Customer Gateway,OWN036,T006,Corporate Banking,critical,production,True,restricted,2023-12-29 00:00:00+00:00
+APP037,Advisor Service,OWN037,T007,Wealth Management,high,production,False,restricted,2025-07-16 00:00:00+00:00
+APP038,Advisor Portal,OWN038,T008,Wealth Management,low,production,False,public,2021-05-19 00:00:00+00:00
+APP039,Ledger Portal,OWN039,T009,Insurance,medium,production,False,confidential,2024-12-22 00:00:00+00:00
+APP040,Identity Gateway,OWN040,T010,Insurance,medium,production,False,confidential,2024-09-07 00:00:00+00:00
+APP041,Loan Service,OWN041,T011,Operations,high,production,False,internal,2024-06-21 00:00:00+00:00
+APP042,Card Processor,OWN042,T012,Technology,high,production,False,restricted,2021-12-07 00:00:00+00:00
+APP043,Wealth Engine,OWN043,T013,Technology,high,production,False,internal,2025-01-20 00:00:00+00:00
+APP044,Identity Tracker,OWN044,T014,Technology,low,production,False,internal,2025-09-08 00:00:00+00:00
+APP045,Treasury Hub,OWN045,T015,Operations,medium,production,False,public,2024-08-23 00:00:00+00:00
+APP046,Settlement Console,OWN046,T001,Retail Banking,low,production,False,internal,2020-09-02 00:00:00+00:00
+APP047,Reporting Engine,OWN047,T002,Retail Banking,high,production,False,public,2023-11-08 00:00:00+00:00
+APP048,Policy Workbench,OWN048,T003,Retail Banking,low,production,False,internal,2020-05-28 00:00:00+00:00
+APP049,Mortgage Console,OWN049,T004,Corporate Banking,high,production,False,internal,2022-03-19 00:00:00+00:00
+APP050,Advisor Tracker,OWN050,T005,Corporate Banking,medium,production,False,restricted,2022-09-13 00:00:00+00:00
+APP051,Trade Portal,OWN051,T006,Corporate Banking,low,production,False,confidential,2020-08-13 00:00:00+00:00
+APP052,Trade Hub,OWN052,T007,Wealth Management,high,production,False,public,2022-01-21 00:00:00+00:00
+APP053,Customer Tracker,OWN053,T008,Wealth Management,low,production,True,internal,2023-10-16 00:00:00+00:00
+APP054,Pricing Engine,OWN054,T009,Insurance,high,production,False,internal,2022-12-06 00:00:00+00:00
+APP055,Policy Processor,OWN055,T010,Insurance,high,production,True,internal,2025-09-18 00:00:00+00:00
+APP056,Identity Console,OWN056,T011,Operations,medium,production,False,confidential,2024-11-13 00:00:00+00:00
+APP057,Ledger Engine,OWN057,T012,Technology,critical,production,True,public,2020-05-07 00:00:00+00:00
+APP058,Billing Gateway,OWN058,T013,Technology,medium,production,False,confidential,2020-06-27 00:00:00+00:00
+APP059,Identity Portal,OWN059,T014,Technology,medium,production,False,public,2020-10-20 00:00:00+00:00
+APP060,Treasury Gateway,OWN060,T015,Operations,medium,production,False,restricted,2022-07-12 00:00:00+00:00
+APP061,Treasury Tracker,OWN061,T001,Retail Banking,medium,production,True,confidential,2022-05-24 00:00:00+00:00
+APP062,Treasury Workbench,OWN062,T002,Retail Banking,medium,production,False,internal,2020-07-09 00:00:00+00:00
+APP063,Ledger Hub,OWN063,T003,Retail Banking,low,production,False,internal,2021-01-21 00:00:00+00:00
+APP064,Pricing Tracker,OWN064,T004,Corporate Banking,medium,production,False,internal,2021-11-18 00:00:00+00:00
+APP065,Risk Processor,OWN065,T005,Corporate Banking,low,production,False,internal,2022-05-23 00:00:00+00:00
+APP066,Mortgage Engine,OWN066,T006,Corporate Banking,high,production,True,restricted,2023-09-02 00:00:00+00:00
+APP067,Pricing Console,OWN067,T007,Wealth Management,high,production,True,confidential,2023-09-06 00:00:00+00:00
+APP068,Wealth Workbench,OWN068,T008,Wealth Management,medium,production,True,public,2022-09-23 00:00:00+00:00
+APP069,Settlement Gateway,OWN069,T009,Insurance,medium,production,False,internal,2024-09-13 00:00:00+00:00
+APP070,Payments Service,OWN070,T010,Insurance,medium,production,False,internal,2023-04-12 00:00:00+00:00
+APP071,Risk Gateway,OWN071,T011,Operations,high,production,False,internal,2025-09-02 00:00:00+00:00
+APP072,Customer API,OWN072,T012,Technology,medium,production,False,confidential,2022-10-02 00:00:00+00:00
+APP073,Payments Tracker,OWN073,T013,Technology,high,production,True,restricted,2022-07-21 00:00:00+00:00
+APP074,Risk Console,OWN074,T014,Technology,high,production,False,confidential,2020-04-28 00:00:00+00:00
+APP075,Wealth Tracker,OWN075,T015,Operations,low,production,True,restricted,2022-08-22 00:00:00+00:00
+APP076,Loan Portal,OWN076,T001,Retail Banking,medium,production,False,public,2022-01-03 00:00:00+00:00
+APP077,Policy Console,OWN077,T002,Retail Banking,critical,production,True,restricted,2022-12-30 00:00:00+00:00
+APP078,Fraud API,OWN078,T003,Retail Banking,low,production,False,public,2024-07-19 00:00:00+00:00
+APP079,Trade Console,OWN079,T004,Corporate Banking,medium,production,False,public,2020-04-24 00:00:00+00:00
+APP080,Identity Workbench,OWN080,T005,Corporate Banking,high,production,True,restricted,2024-02-16 00:00:00+00:00
+APP081,Settlement API,OWN081,T006,Corporate Banking,medium,production,True,internal,2024-11-15 00:00:00+00:00
+APP082,Mortgage Processor,OWN082,T007,Wealth Management,medium,production,False,restricted,2021-02-28 00:00:00+00:00
+APP083,Claims Console,OWN083,T008,Wealth Management,critical,production,False,confidential,2021-07-24 00:00:00+00:00
+APP084,Advisor Engine,OWN084,T009,Insurance,low,production,False,public,2022-06-30 00:00:00+00:00
+APP085,Payments Gateway,OWN085,T010,Insurance,critical,production,False,public,2022-05-28 00:00:00+00:00
+APP086,Payments API,OWN086,T011,Operations,high,production,False,restricted,2024-09-18 00:00:00+00:00
+APP087,Onboarding API,OWN087,T012,Technology,high,production,False,confidential,2023-06-18 00:00:00+00:00
+APP088,Wealth Console,OWN088,T013,Technology,medium,production,True,restricted,2024-01-25 00:00:00+00:00
+APP089,Trade API,OWN089,T014,Technology,medium,production,True,restricted,2024-01-27 00:00:00+00:00
+APP090,Claims Portal,OWN090,T015,Operations,critical,production,True,public,2020-07-23 00:00:00+00:00
+APP091,Payments Console,OWN091,T001,Retail Banking,medium,production,True,confidential,2022-08-06 00:00:00+00:00
+APP092,Onboarding Engine,OWN092,T002,Retail Banking,low,production,False,public,2025-01-11 00:00:00+00:00
+APP093,Settlement Engine,OWN093,T003,Retail Banking,low,production,False,internal,2023-08-11 00:00:00+00:00
+APP094,Card Service,OWN094,T004,Corporate Banking,medium,production,False,confidential,2024-02-27 00:00:00+00:00
+APP095,Fraud Tracker,OWN095,T005,Corporate Banking,low,production,False,confidential,2025-01-10 00:00:00+00:00
+APP096,Mortgage Portal,OWN096,T006,Corporate Banking,medium,production,True,internal,2022-08-04 00:00:00+00:00
+APP097,Mortgage Workbench,OWN097,T007,Wealth Management,medium,production,False,public,2022-06-02 00:00:00+00:00
+APP098,Fraud Gateway,OWN098,T008,Wealth Management,low,production,False,internal,2020-03-20 00:00:00+00:00
+APP099,Advisor Hub,OWN099,T009,Insurance,critical,production,False,public,2024-12-04 00:00:00+00:00
+APP100,Policy Portal,OWN100,T010,Insurance,critical,production,False,public,2022-03-19 00:00:00+00:00

@@ -1,0 +1,16 @@
+team_id,name,business_unit,manager
+T001,Payments Engineering,Retail Banking,Sasha Uchida
+T002,Digital Channels,Retail Banking,Devon Brennan
+T003,Card Platforms,Retail Banking,Kai Kowalski
+T004,Lending Systems,Corporate Banking,Noor Quintero
+T005,Treasury Tech,Corporate Banking,Mira Xu
+T006,Trade Finance IT,Corporate Banking,Tomas Eklund
+T007,Advisor Platforms,Wealth Management,Ines Kowalski
+T008,Portfolio Systems,Wealth Management,Ravi Rahman
+T009,Claims Platform,Insurance,Lena Brennan
+T010,Policy Admin,Insurance,Omar Farrow
+T011,Core Operations IT,Operations,Priya Moreau
+T012,Data Platform,Technology,Elliot Thakur
+T013,Identity Engineering,Technology,Nadia Brennan
+T014,Infrastructure Services,Technology,Felix Ibarra
+T015,Enterprise Apps,Operations,Hana Okafor

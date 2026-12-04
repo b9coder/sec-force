@@ -1,0 +1,401 @@
+asset_id,hostname,asset_type,server_id,business_unit,criticality,owner_user_id
+AST0001,pro-web-0001,server,SRV0001,Retail Banking,high,
+AST0002,pro-app-0002,server,SRV0002,Technology,high,
+AST0003,pro-mq-0003,server,SRV0003,Insurance,medium,
+AST0004,pro-db-0004,server,SRV0004,Wealth Management,low,
+AST0005,pro-app-0005,server,SRV0005,Technology,low,
+AST0006,pro-web-0006,server,SRV0006,Operations,high,
+AST0007,pro-web-0007,server,SRV0007,Retail Banking,medium,
+AST0008,pro-mq-0008,server,SRV0008,Technology,low,
+AST0009,pro-app-0009,server,SRV0009,Wealth Management,medium,
+AST0010,pro-app-0010,server,SRV0010,Corporate Banking,low,
+AST0011,pro-mq-0011,server,SRV0011,Operations,medium,
+AST0012,pro-mq-0012,server,SRV0012,Operations,high,
+AST0013,pro-web-0013,server,SRV0013,Corporate Banking,medium,
+AST0014,pro-mq-0014,server,SRV0014,Corporate Banking,critical,
+AST0015,pro-db-0015,server,SRV0015,Corporate Banking,critical,
+AST0016,pro-mq-0016,server,SRV0016,Wealth Management,critical,
+AST0017,pro-mq-0017,server,SRV0017,Technology,low,
+AST0018,pro-web-0018,server,SRV0018,Wealth Management,low,
+AST0019,pro-mq-0019,server,SRV0019,Technology,low,
+AST0020,pro-db-0020,server,SRV0020,Corporate Banking,high,
+AST0021,pro-app-0021,server,SRV0021,Operations,medium,
+AST0022,pro-web-0022,server,SRV0022,Operations,medium,
+AST0023,pro-mq-0023,server,SRV0023,Corporate Banking,low,
+AST0024,pro-web-0024,server,SRV0024,Wealth Management,low,
+AST0025,pro-web-0025,server,SRV0025,Operations,low,
+AST0026,pro-db-0026,server,SRV0026,Wealth Management,medium,
+AST0027,pro-mq-0027,server,SRV0027,Wealth Management,high,
+AST0028,pro-mq-0028,server,SRV0028,Insurance,medium,
+AST0029,pro-app-0029,server,SRV0029,Retail Banking,low,
+AST0030,pro-app-0030,server,SRV0030,Insurance,high,
+AST0031,pro-app-0031,server,SRV0031,Technology,medium,
+AST0032,pro-mq-0032,server,SRV0032,Technology,low,
+AST0033,pro-web-0033,server,SRV0033,Insurance,critical,
+AST0034,pro-db-0034,server,SRV0034,Technology,critical,
+AST0035,pro-mq-0035,server,SRV0035,Technology,low,
+AST0036,pro-db-0036,server,SRV0036,Insurance,critical,
+AST0037,pro-web-0037,server,SRV0037,Corporate Banking,medium,
+AST0038,pro-web-0038,server,SRV0038,Corporate Banking,high,
+AST0039,pro-mq-0039,server,SRV0039,Insurance,high,
+AST0040,pro-db-0040,server,SRV0040,Wealth Management,high,
+AST0041,pro-mq-0041,server,SRV0041,Corporate Banking,high,
+AST0042,pro-mq-0042,server,SRV0042,Retail Banking,medium,
+AST0043,pro-app-0043,server,SRV0043,Operations,high,
+AST0044,pro-app-0044,server,SRV0044,Wealth Management,medium,
+AST0045,pro-mq-0045,server,SRV0045,Wealth Management,medium,
+AST0046,pro-db-0046,server,SRV0046,Wealth Management,critical,
+AST0047,pro-db-0047,server,SRV0047,Operations,medium,
+AST0048,pro-web-0048,server,SRV0048,Insurance,medium,
+AST0049,pro-app-0049,server,SRV0049,Operations,low,
+AST0050,pro-web-0050,server,SRV0050,Technology,high,
+AST0051,pro-db-0051,server,SRV0051,Technology,high,
+AST0052,pro-app-0052,server,SRV0052,Retail Banking,low,
+AST0053,pro-app-0053,server,SRV0053,Corporate Banking,high,
+AST0054,pro-app-0054,server,SRV0054,Insurance,low,
+AST0055,pro-db-0055,server,SRV0055,Operations,medium,
+AST0056,pro-web-0056,server,SRV0056,Operations,low,
+AST0057,pro-web-0057,server,SRV0057,Insurance,low,
+AST0058,pro-app-0058,server,SRV0058,Retail Banking,low,
+AST0059,pro-web-0059,server,SRV0059,Corporate Banking,critical,
+AST0060,pro-web-0060,server,SRV0060,Operations,low,
+AST0061,pro-web-0061,server,SRV0061,Corporate Banking,medium,
+AST0062,pro-app-0062,server,SRV0062,Insurance,critical,
+AST0063,pro-web-0063,server,SRV0063,Retail Banking,critical,
+AST0064,pro-mq-0064,server,SRV0064,Corporate Banking,critical,
+AST0065,pro-db-0065,server,SRV0065,Retail Banking,medium,
+AST0066,pro-mq-0066,server,SRV0066,Wealth Management,high,
+AST0067,pro-db-0067,server,SRV0067,Corporate Banking,medium,
+AST0068,pro-mq-0068,server,SRV0068,Technology,low,
+AST0069,pro-app-0069,server,SRV0069,Operations,medium,
+AST0070,pro-app-0070,server,SRV0070,Insurance,low,
+AST0071,pro-mq-0071,server,SRV0071,Operations,critical,
+AST0072,pro-web-0072,server,SRV0072,Insurance,critical,
+AST0073,pro-mq-0073,server,SRV0073,Technology,critical,
+AST0074,pro-mq-0074,server,SRV0074,Retail Banking,critical,
+AST0075,pro-app-0075,server,SRV0075,Corporate Banking,high,
+AST0076,pro-db-0076,server,SRV0076,Insurance,high,
+AST0077,pro-db-0077,server,SRV0077,Technology,critical,
+AST0078,pro-web-0078,server,SRV0078,Wealth Management,medium,
+AST0079,pro-db-0079,server,SRV0079,Corporate Banking,high,
+AST0080,pro-app-0080,server,SRV0080,Operations,medium,
+AST0081,pro-app-0081,server,SRV0081,Operations,critical,
+AST0082,pro-db-0082,server,SRV0082,Operations,critical,
+AST0083,pro-mq-0083,server,SRV0083,Corporate Banking,critical,
+AST0084,pro-mq-0084,server,SRV0084,Corporate Banking,critical,
+AST0085,pro-web-0085,server,SRV0085,Corporate Banking,critical,
+AST0086,pro-mq-0086,server,SRV0086,Retail Banking,critical,
+AST0087,pro-mq-0087,server,SRV0087,Technology,critical,
+AST0088,pro-web-0088,server,SRV0088,Retail Banking,critical,
+AST0089,pro-db-0089,server,SRV0089,Corporate Banking,low,
+AST0090,pro-web-0090,server,SRV0090,Wealth Management,critical,
+AST0091,pro-app-0091,server,SRV0091,Insurance,low,
+AST0092,pro-mq-0092,server,SRV0092,Technology,medium,
+AST0093,pro-mq-0093,server,SRV0093,Technology,critical,
+AST0094,pro-web-0094,server,SRV0094,Retail Banking,medium,
+AST0095,pro-web-0095,server,SRV0095,Operations,critical,
+AST0096,pro-app-0096,server,SRV0096,Corporate Banking,low,
+AST0097,pro-app-0097,server,SRV0097,Corporate Banking,critical,
+AST0098,pro-web-0098,server,SRV0098,Retail Banking,medium,
+AST0099,pro-mq-0099,server,SRV0099,Retail Banking,medium,
+AST0100,pro-web-0100,server,SRV0100,Wealth Management,high,
+AST0101,pro-mq-0101,server,SRV0101,Operations,medium,
+AST0102,pro-web-0102,server,SRV0102,Insurance,high,
+AST0103,pro-mq-0103,server,SRV0103,Operations,medium,
+AST0104,pro-app-0104,server,SRV0104,Technology,medium,
+AST0105,pro-web-0105,server,SRV0105,Insurance,high,
+AST0106,pro-db-0106,server,SRV0106,Operations,critical,
+AST0107,pro-db-0107,server,SRV0107,Operations,high,
+AST0108,pro-mq-0108,server,SRV0108,Operations,medium,
+AST0109,pro-db-0109,server,SRV0109,Operations,medium,
+AST0110,pro-app-0110,server,SRV0110,Insurance,high,
+AST0111,pro-app-0111,server,SRV0111,Wealth Management,low,
+AST0112,pro-mq-0112,server,SRV0112,Technology,low,
+AST0113,pro-web-0113,server,SRV0113,Corporate Banking,medium,
+AST0114,pro-mq-0114,server,SRV0114,Technology,low,
+AST0115,pro-web-0115,server,SRV0115,Technology,low,
+AST0116,pro-app-0116,server,SRV0116,Technology,medium,
+AST0117,pro-db-0117,server,SRV0117,Technology,medium,
+AST0118,pro-web-0118,server,SRV0118,Wealth Management,low,
+AST0119,pro-mq-0119,server,SRV0119,Technology,low,
+AST0120,pro-db-0120,server,SRV0120,Operations,critical,
+AST0121,pro-mq-0121,server,SRV0121,Wealth Management,critical,
+AST0122,pro-mq-0122,server,SRV0122,Corporate Banking,low,
+AST0123,pro-mq-0123,server,SRV0123,Corporate Banking,critical,
+AST0124,pro-mq-0124,server,SRV0124,Technology,high,
+AST0125,pro-mq-0125,server,SRV0125,Operations,low,
+AST0126,pro-app-0126,server,SRV0126,Insurance,low,
+AST0127,pro-app-0127,server,SRV0127,Retail Banking,medium,
+AST0128,pro-db-0128,server,SRV0128,Retail Banking,critical,
+AST0129,pro-app-0129,server,SRV0129,Corporate Banking,medium,
+AST0130,pro-web-0130,server,SRV0130,Retail Banking,critical,
+AST0131,pro-db-0131,server,SRV0131,Wealth Management,high,
+AST0132,pro-db-0132,server,SRV0132,Wealth Management,low,
+AST0133,pro-mq-0133,server,SRV0133,Corporate Banking,medium,
+AST0134,pro-web-0134,server,SRV0134,Insurance,critical,
+AST0135,pro-mq-0135,server,SRV0135,Technology,medium,
+AST0136,pro-app-0136,server,SRV0136,Retail Banking,medium,
+AST0137,pro-mq-0137,server,SRV0137,Operations,critical,
+AST0138,pro-web-0138,server,SRV0138,Operations,critical,
+AST0139,pro-mq-0139,server,SRV0139,Wealth Management,low,
+AST0140,pro-db-0140,server,SRV0140,Retail Banking,high,
+AST0141,pro-app-0141,server,SRV0141,Insurance,medium,
+AST0142,pro-app-0142,server,SRV0142,Retail Banking,critical,
+AST0143,pro-db-0143,server,SRV0143,Wealth Management,high,
+AST0144,pro-web-0144,server,SRV0144,Corporate Banking,low,
+AST0145,pro-mq-0145,server,SRV0145,Corporate Banking,medium,
+AST0146,pro-app-0146,server,SRV0146,Technology,low,
+AST0147,pro-web-0147,server,SRV0147,Operations,medium,
+AST0148,pro-app-0148,server,SRV0148,Retail Banking,medium,
+AST0149,pro-web-0149,server,SRV0149,Retail Banking,critical,
+AST0150,pro-web-0150,server,SRV0150,Corporate Banking,medium,
+AST0151,pro-db-0151,server,SRV0151,Technology,low,
+AST0152,pro-web-0152,server,SRV0152,Operations,medium,
+AST0153,pro-db-0153,server,SRV0153,Corporate Banking,low,
+AST0154,pro-db-0154,server,SRV0154,Technology,high,
+AST0155,pro-app-0155,server,SRV0155,Operations,critical,
+AST0156,pro-web-0156,server,SRV0156,Technology,low,
+AST0157,pro-db-0157,server,SRV0157,Wealth Management,high,
+AST0158,pro-mq-0158,server,SRV0158,Technology,medium,
+AST0159,pro-db-0159,server,SRV0159,Retail Banking,low,
+AST0160,pro-db-0160,server,SRV0160,Retail Banking,medium,
+AST0161,pro-mq-0161,server,SRV0161,Wealth Management,low,
+AST0162,pro-mq-0162,server,SRV0162,Corporate Banking,low,
+AST0163,pro-db-0163,server,SRV0163,Insurance,medium,
+AST0164,pro-app-0164,server,SRV0164,Wealth Management,critical,
+AST0165,pro-app-0165,server,SRV0165,Technology,high,
+AST0166,pro-web-0166,server,SRV0166,Technology,low,
+AST0167,pro-app-0167,server,SRV0167,Operations,medium,
+AST0168,pro-app-0168,server,SRV0168,Corporate Banking,low,
+AST0169,pro-web-0169,server,SRV0169,Retail Banking,critical,
+AST0170,pro-web-0170,server,SRV0170,Operations,medium,
+AST0171,pro-app-0171,server,SRV0171,Corporate Banking,high,
+AST0172,pro-app-0172,server,SRV0172,Retail Banking,high,
+AST0173,pro-mq-0173,server,SRV0173,Operations,critical,
+AST0174,pro-app-0174,server,SRV0174,Insurance,high,
+AST0175,pro-mq-0175,server,SRV0175,Insurance,high,
+AST0176,pro-web-0176,server,SRV0176,Retail Banking,high,
+AST0177,pro-mq-0177,server,SRV0177,Corporate Banking,critical,
+AST0178,pro-app-0178,server,SRV0178,Technology,high,
+AST0179,pro-db-0179,server,SRV0179,Operations,critical,
+AST0180,pro-web-0180,server,SRV0180,Insurance,high,
+AST0181,pro-app-0181,server,SRV0181,Retail Banking,critical,
+AST0182,pro-app-0182,server,SRV0182,Operations,critical,
+AST0183,pro-mq-0183,server,SRV0183,Retail Banking,critical,
+AST0184,pro-web-0184,server,SRV0184,Corporate Banking,high,
+AST0185,pro-app-0185,server,SRV0185,Insurance,high,
+AST0186,pro-app-0186,server,SRV0186,Retail Banking,high,
+AST0187,pro-mq-0187,server,SRV0187,Technology,high,
+AST0188,pro-app-0188,server,SRV0188,Corporate Banking,medium,
+AST0189,pro-db-0189,server,SRV0189,Technology,critical,
+AST0190,pro-web-0190,server,SRV0190,Corporate Banking,low,
+AST0191,pro-web-0191,server,SRV0191,Retail Banking,medium,
+AST0192,pro-web-0192,server,SRV0192,Corporate Banking,medium,
+AST0193,pro-app-0193,server,SRV0193,Corporate Banking,low,
+AST0194,pro-mq-0194,server,SRV0194,Retail Banking,high,
+AST0195,pro-mq-0195,server,SRV0195,Technology,medium,
+AST0196,pro-app-0196,server,SRV0196,Technology,low,
+AST0197,pro-db-0197,server,SRV0197,Insurance,medium,
+AST0198,pro-app-0198,server,SRV0198,Insurance,medium,
+AST0199,pro-web-0199,server,SRV0199,Insurance,high,
+AST0200,pro-mq-0200,server,SRV0200,Technology,critical,
+AST0201,wks-0201,laptop,,Retail Banking,medium,USR0046
+AST0202,wks-0202,workstation,,Retail Banking,high,USR0207
+AST0203,wks-0203,workstation,,Corporate Banking,low,USR0022
+AST0204,wks-0204,workstation,,Operations,medium,USR0229
+AST0205,wks-0205,laptop,,Technology,low,USR0271
+AST0206,wks-0206,cloud-instance,,Corporate Banking,low,USR0110
+AST0207,wks-0207,workstation,,Wealth Management,low,USR0221
+AST0208,wks-0208,cloud-instance,,Wealth Management,low,USR0275
+AST0209,wks-0209,workstation,,Technology,low,USR0234
+AST0210,wks-0210,laptop,,Operations,medium,USR0077
+AST0211,wks-0211,laptop,,Corporate Banking,medium,USR0047
+AST0212,wks-0212,laptop,,Retail Banking,high,USR0269
+AST0213,wks-0213,laptop,,Wealth Management,medium,USR0296
+AST0214,wks-0214,laptop,,Corporate Banking,low,USR0147
+AST0215,wks-0215,cloud-instance,,Corporate Banking,medium,USR0100
+AST0216,wks-0216,laptop,,Wealth Management,high,USR0034
+AST0217,wks-0217,workstation,,Corporate Banking,low,USR0066
+AST0218,wks-0218,network-device,,Insurance,medium,USR0050
+AST0219,wks-0219,laptop,,Insurance,medium,USR0073
+AST0220,wks-0220,laptop,,Corporate Banking,high,USR0184
+AST0221,wks-0221,network-device,,Wealth Management,low,USR0199
+AST0222,wks-0222,laptop,,Corporate Banking,low,USR0014
+AST0223,wks-0223,laptop,,Retail Banking,low,USR0014
+AST0224,wks-0224,laptop,,Insurance,medium,USR0217
+AST0225,wks-0225,workstation,,Wealth Management,low,USR0246
+AST0226,wks-0226,laptop,,Operations,high,USR0143
+AST0227,wks-0227,workstation,,Corporate Banking,medium,USR0227
+AST0228,wks-0228,workstation,,Insurance,high,USR0012
+AST0229,wks-0229,cloud-instance,,Corporate Banking,low,USR0065
+AST0230,wks-0230,laptop,,Operations,medium,USR0176
+AST0231,wks-0231,laptop,,Wealth Management,low,USR0004
+AST0232,wks-0232,laptop,,Technology,low,USR0017
+AST0233,wks-0233,laptop,,Retail Banking,medium,USR0009
+AST0234,wks-0234,network-device,,Wealth Management,high,USR0255
+AST0235,wks-0235,network-device,,Technology,high,USR0189
+AST0236,wks-0236,cloud-instance,,Wealth Management,medium,USR0190
+AST0237,wks-0237,cloud-instance,,Operations,low,USR0191
+AST0238,wks-0238,laptop,,Insurance,low,USR0127
+AST0239,wks-0239,laptop,,Insurance,medium,USR0071
+AST0240,wks-0240,laptop,,Insurance,high,USR0002
+AST0241,wks-0241,workstation,,Retail Banking,medium,USR0061
+AST0242,wks-0242,network-device,,Retail Banking,medium,USR0107
+AST0243,wks-0243,workstation,,Technology,high,USR0284
+AST0244,wks-0244,laptop,,Retail Banking,high,USR0205
+AST0245,wks-0245,laptop,,Retail Banking,high,USR0083
+AST0246,wks-0246,cloud-instance,,Operations,medium,USR0279
+AST0247,wks-0247,workstation,,Operations,medium,USR0188
+AST0248,wks-0248,cloud-instance,,Retail Banking,low,USR0016
+AST0249,wks-0249,workstation,,Wealth Management,medium,USR0238
+AST0250,wks-0250,workstation,,Corporate Banking,medium,USR0210
+AST0251,wks-0251,cloud-instance,,Retail Banking,low,USR0028
+AST0252,wks-0252,cloud-instance,,Technology,low,USR0171
+AST0253,wks-0253,workstation,,Retail Banking,low,USR0185
+AST0254,wks-0254,network-device,,Wealth Management,high,USR0154
+AST0255,wks-0255,laptop,,Insurance,low,USR0059
+AST0256,wks-0256,laptop,,Retail Banking,medium,USR0290
+AST0257,wks-0257,cloud-instance,,Corporate Banking,low,USR0273
+AST0258,wks-0258,network-device,,Technology,low,USR0229
+AST0259,wks-0259,cloud-instance,,Technology,high,USR0130
+AST0260,wks-0260,cloud-instance,,Retail Banking,low,USR0062
+AST0261,wks-0261,network-device,,Retail Banking,low,USR0102
+AST0262,wks-0262,laptop,,Operations,high,USR0081
+AST0263,wks-0263,cloud-instance,,Wealth Management,high,USR0202
+AST0264,wks-0264,cloud-instance,,Corporate Banking,medium,USR0181
+AST0265,wks-0265,network-device,,Retail Banking,low,USR0071
+AST0266,wks-0266,cloud-instance,,Retail Banking,medium,USR0030
+AST0267,wks-0267,laptop,,Insurance,high,USR0218
+AST0268,wks-0268,workstation,,Wealth Management,low,USR0013
+AST0269,wks-0269,workstation,,Retail Banking,medium,USR0229
+AST0270,wks-0270,network-device,,Insurance,high,USR0064
+AST0271,wks-0271,laptop,,Retail Banking,medium,USR0135
+AST0272,wks-0272,network-device,,Corporate Banking,medium,USR0289
+AST0273,wks-0273,laptop,,Operations,medium,USR0162
+AST0274,wks-0274,laptop,,Technology,medium,USR0163
+AST0275,wks-0275,laptop,,Retail Banking,low,USR0257
+AST0276,wks-0276,workstation,,Operations,low,USR0255
+AST0277,wks-0277,cloud-instance,,Operations,high,USR0115
+AST0278,wks-0278,workstation,,Corporate Banking,high,USR0225
+AST0279,wks-0279,workstation,,Insurance,high,USR0285
+AST0280,wks-0280,laptop,,Retail Banking,high,USR0196
+AST0281,wks-0281,workstation,,Corporate Banking,low,USR0249
+AST0282,wks-0282,laptop,,Retail Banking,high,USR0246
+AST0283,wks-0283,network-device,,Wealth Management,low,USR0120
+AST0284,wks-0284,laptop,,Wealth Management,high,USR0094
+AST0285,wks-0285,laptop,,Technology,low,USR0299
+AST0286,wks-0286,network-device,,Retail Banking,high,USR0008
+AST0287,wks-0287,workstation,,Technology,low,USR0085
+AST0288,wks-0288,cloud-instance,,Technology,low,USR0014
+AST0289,wks-0289,laptop,,Insurance,medium,USR0264
+AST0290,wks-0290,cloud-instance,,Operations,low,USR0055
+AST0291,wks-0291,workstation,,Insurance,medium,USR0082
+AST0292,wks-0292,workstation,,Technology,low,USR0049
+AST0293,wks-0293,network-device,,Retail Banking,low,USR0190
+AST0294,wks-0294,network-device,,Operations,high,USR0076
+AST0295,wks-0295,workstation,,Retail Banking,high,USR0012
+AST0296,wks-0296,network-device,,Operations,low,USR0261
+AST0297,wks-0297,workstation,,Retail Banking,high,USR0134
+AST0298,wks-0298,laptop,,Operations,low,USR0083
+AST0299,wks-0299,workstation,,Insurance,low,USR0268
+AST0300,wks-0300,network-device,,Technology,low,USR0293
+AST0301,wks-0301,cloud-instance,,Operations,low,USR0225
+AST0302,wks-0302,workstation,,Operations,low,USR0032
+AST0303,wks-0303,workstation,,Wealth Management,medium,USR0215
+AST0304,wks-0304,cloud-instance,,Wealth Management,high,USR0048
+AST0305,wks-0305,laptop,,Corporate Banking,high,USR0289
+AST0306,wks-0306,workstation,,Wealth Management,high,USR0047
+AST0307,wks-0307,workstation,,Corporate Banking,high,USR0139
+AST0308,wks-0308,laptop,,Operations,high,USR0287
+AST0309,wks-0309,network-device,,Corporate Banking,high,USR0201
+AST0310,wks-0310,network-device,,Technology,high,USR0026
+AST0311,wks-0311,laptop,,Retail Banking,low,USR0118
+AST0312,wks-0312,workstation,,Wealth Management,medium,USR0298
+AST0313,wks-0313,cloud-instance,,Retail Banking,low,USR0219
+AST0314,wks-0314,workstation,,Insurance,low,USR0091
+AST0315,wks-0315,cloud-instance,,Wealth Management,low,USR0171
+AST0316,wks-0316,cloud-instance,,Wealth Management,medium,USR0236
+AST0317,wks-0317,network-device,,Technology,high,USR0094
+AST0318,wks-0318,laptop,,Technology,medium,USR0216
+AST0319,wks-0319,laptop,,Operations,high,USR0197
+AST0320,wks-0320,network-device,,Corporate Banking,low,USR0220
+AST0321,wks-0321,workstation,,Wealth Management,high,USR0262
+AST0322,wks-0322,laptop,,Corporate Banking,medium,USR0228
+AST0323,wks-0323,workstation,,Corporate Banking,low,USR0053
+AST0324,wks-0324,cloud-instance,,Corporate Banking,low,USR0183
+AST0325,wks-0325,network-device,,Corporate Banking,high,USR0141
+AST0326,wks-0326,network-device,,Operations,low,USR0001
+AST0327,wks-0327,network-device,,Operations,low,USR0137
+AST0328,wks-0328,network-device,,Insurance,low,USR0022
+AST0329,wks-0329,cloud-instance,,Corporate Banking,low,USR0203
+AST0330,wks-0330,cloud-instance,,Corporate Banking,high,USR0295
+AST0331,wks-0331,workstation,,Insurance,medium,USR0033
+AST0332,wks-0332,workstation,,Wealth Management,medium,USR0110
+AST0333,wks-0333,workstation,,Operations,low,USR0184
+AST0334,wks-0334,network-device,,Technology,low,USR0105
+AST0335,wks-0335,cloud-instance,,Retail Banking,low,USR0110
+AST0336,wks-0336,cloud-instance,,Technology,high,USR0001
+AST0337,wks-0337,laptop,,Corporate Banking,low,USR0023
+AST0338,wks-0338,laptop,,Wealth Management,medium,USR0206
+AST0339,wks-0339,laptop,,Technology,medium,USR0085
+AST0340,wks-0340,laptop,,Wealth Management,low,USR0254
+AST0341,wks-0341,laptop,,Wealth Management,medium,USR0050
+AST0342,wks-0342,cloud-instance,,Wealth Management,medium,USR0099
+AST0343,wks-0343,laptop,,Wealth Management,medium,USR0291
+AST0344,wks-0344,cloud-instance,,Insurance,medium,USR0241
+AST0345,wks-0345,cloud-instance,,Technology,medium,USR0265
+AST0346,wks-0346,laptop,,Technology,low,USR0276
+AST0347,wks-0347,network-device,,Operations,medium,USR0280
+AST0348,wks-0348,network-device,,Technology,medium,USR0206
+AST0349,wks-0349,cloud-instance,,Operations,low,USR0050
+AST0350,wks-0350,laptop,,Retail Banking,high,USR0139
+AST0351,wks-0351,cloud-instance,,Operations,medium,USR0116
+AST0352,wks-0352,laptop,,Operations,low,USR0202
+AST0353,wks-0353,cloud-instance,,Wealth Management,high,USR0276
+AST0354,wks-0354,network-device,,Corporate Banking,high,USR0282
+AST0355,wks-0355,cloud-instance,,Wealth Management,high,USR0291
+AST0356,wks-0356,laptop,,Technology,medium,USR0168
+AST0357,wks-0357,laptop,,Operations,low,USR0161
+AST0358,wks-0358,workstation,,Retail Banking,medium,USR0070
+AST0359,wks-0359,network-device,,Technology,low,USR0030
+AST0360,wks-0360,cloud-instance,,Wealth Management,low,USR0196
+AST0361,wks-0361,workstation,,Wealth Management,medium,USR0037
+AST0362,wks-0362,cloud-instance,,Retail Banking,high,USR0032
+AST0363,wks-0363,laptop,,Operations,high,USR0107
+AST0364,wks-0364,cloud-instance,,Wealth Management,low,USR0211
+AST0365,wks-0365,laptop,,Retail Banking,low,USR0168
+AST0366,wks-0366,laptop,,Operations,medium,USR0195
+AST0367,wks-0367,cloud-instance,,Retail Banking,medium,USR0013
+AST0368,wks-0368,network-device,,Technology,low,USR0070
+AST0369,wks-0369,laptop,,Operations,low,USR0092
+AST0370,wks-0370,workstation,,Wealth Management,high,USR0193
+AST0371,wks-0371,laptop,,Technology,high,USR0221
+AST0372,wks-0372,cloud-instance,,Insurance,medium,USR0168
+AST0373,wks-0373,cloud-instance,,Wealth Management,low,USR0008
+AST0374,wks-0374,laptop,,Wealth Management,high,USR0187
+AST0375,wks-0375,cloud-instance,,Insurance,low,USR0276
+AST0376,wks-0376,workstation,,Operations,high,USR0158
+AST0377,wks-0377,laptop,,Corporate Banking,low,USR0260
+AST0378,wks-0378,network-device,,Retail Banking,high,USR0067
+AST0379,wks-0379,laptop,,Wealth Management,low,USR0208
+AST0380,wks-0380,cloud-instance,,Corporate Banking,low,USR0215
+AST0381,wks-0381,laptop,,Technology,low,USR0028
+AST0382,wks-0382,workstation,,Insurance,low,USR0178
+AST0383,wks-0383,laptop,,Retail Banking,medium,USR0218
+AST0384,wks-0384,laptop,,Corporate Banking,medium,USR0090
+AST0385,wks-0385,laptop,,Wealth Management,low,USR0232
+AST0386,wks-0386,cloud-instance,,Insurance,high,USR0160
+AST0387,wks-0387,cloud-instance,,Corporate Banking,low,USR0035
+AST0388,wks-0388,cloud-instance,,Retail Banking,medium,USR0041
+AST0389,wks-0389,laptop,,Wealth Management,medium,USR0048
+AST0390,wks-0390,laptop,,Operations,low,USR0274
+AST0391,wks-0391,network-device,,Technology,high,USR0031
+AST0392,wks-0392,workstation,,Operations,medium,USR0056
+AST0393,wks-0393,cloud-instance,,Operations,high,USR0247
+AST0394,wks-0394,cloud-instance,,Operations,low,USR0101
+AST0395,wks-0395,workstation,,Corporate Banking,low,USR0228
+AST0396,wks-0396,workstation,,Wealth Management,high,USR0070
+AST0397,wks-0397,cloud-instance,,Wealth Management,low,USR0218
+AST0398,wks-0398,workstation,,Corporate Banking,medium,USR0085
+AST0399,wks-0399,workstation,,Corporate Banking,low,USR0118
+AST0400,wks-0400,cloud-instance,,Wealth Management,low,USR0221

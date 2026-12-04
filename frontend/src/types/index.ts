@@ -1,0 +1,546 @@
+export type Severity = "critical" | "high" | "medium" | "low";
+export type Classification = "confirmed" | "potential" | "hypothesis";
+
+export interface Domain {
+  key: string;
+  name: string;
+  description: string;
+  color: string;
+  icon: string;
+  keywords: string[];
+  enabled: boolean;
+  entity_count: number;
+  capability_count: number;
+}
+
+export interface Attribute {
+  id?: number;
+  name: string;
+  column_name: string;
+  data_type: string;
+  description: string;
+  synonyms: string[];
+  is_important: boolean;
+  is_primary_key?: boolean;
+}
+
+export interface Entity {
+  id: number;
+  key: string;
+  name: string;
+  domain: string;
+  secondary_domains: string[];
+  description: string;
+  business_definition: string;
+  synonyms: string[];
+  provider: string;
+  source_table: string;
+  primary_key: string;
+  display_attribute: string | null;
+  is_custom: boolean;
+  attributes: Attribute[];
+  relationships?: Relationship[];
+  capabilities?: { id: string; name: string; domain: string }[];
+  updated_at?: string;
+}
+
+export interface Implementation {
+  id?: number;
+  provider: string;
+  implementation_type?: string;
+  query_template: string;
+  source_key: string;
+  target_key: string;
+  join_keys: { source: string; target: string }[];
+  version?: number;
+  active?: boolean;
+}
+
+export interface Relationship {
+  id: number;
+  key: string;
+  name: string;
+  source_entity: string;
+  target_entity: string;
+  description: string;
+  cardinality: string;
+  domain: string;
+  active: boolean;
+  is_custom: boolean;
+  implementation: Implementation | null;
+  implementations: Implementation[];
+}
+
+export interface GraphData {
+  nodes: { id: string; name: string; domain: string; secondary_domains: string[]; table: string; attributes: number; is_custom: boolean }[];
+  edges: { id: string; key: string; source: string; target: string; name: string; domain: string; cardinality: string; active: boolean; has_implementation: boolean; is_custom: boolean }[];
+}
+
+export interface MetricCfg {
+  column: string;
+  label: string;
+  format?: string;
+  aggregate?: string;
+}
+
+export interface Capability {
+  id: string;
+  name: string;
+  domain: string;
+  description: string;
+  business_objective: string;
+  required_entities: string[];
+  required_relationships: string[];
+  required_attributes: string[];
+  methodology: string;
+  time_windows: number[];
+  dimensions: string[];
+  detection_criteria: string;
+  playbook_key: string | null;
+  parameters: Record<string, any>;
+  expected_output: Record<string, any>;
+  recommended_actions: string[];
+  keywords: string[];
+  example_questions: string[];
+  priority: number;
+  status: "draft" | "active" | "inactive";
+  version: number;
+  default_severity?: string;
+  last_test_status?: string | null;
+  last_test_at?: string | null;
+  last_test_summary?: string | null;
+  readiness?: string[];
+  playbook?: Playbook | null;
+  versions?: { version: number; change_note: string; created_at: string }[];
+  // agent intelligence
+  category?: string | null;
+  required_metrics?: string[];
+  python_requirements?: Record<string, any>;
+  evidence_requirements?: string[];
+  validation_criteria?: string[];
+  follow_ups?: string[];
+  output_schema?: string | null;
+  owner?: string;
+  approval_status?: string;
+}
+
+export interface PlaybookStep {
+  id: string;
+  type: string;
+  name?: string;
+  description?: string;
+  query?: string;
+  function?: string;
+  input?: string;
+  output?: string;
+  args?: Record<string, any>;
+  params?: Record<string, any>;
+  expression?: string;
+  else?: string;
+  message?: string;
+  when?: string;
+  optional?: boolean;
+  relationships?: string[];
+  rules?: Record<string, any>;
+  limit?: number;
+  query_key?: string;
+  metric_key?: string;
+  dimension?: string;
+  window_days?: number;
+  subject?: boolean;
+  inputs?: string[];
+  code?: string;
+  reason?: string;
+  depends_on?: string[];
+}
+
+export interface Playbook {
+  key: string;
+  name: string;
+  domain: string;
+  description: string;
+  instructions: string;
+  steps: PlaybookStep[];
+  parameters: Record<string, any>;
+  version: number;
+  is_template: boolean;
+  used_by?: { id: string; name: string }[];
+  owner?: string;
+  status?: string;
+  versions?: { version: number; change_note: string; created_by: string; created_at: string | null }[];
+  revisions?: StudioItem[];
+}
+
+/* ---------------------------------------------------------------- Agent Intelligence Studio */
+export type StudioStatus = "draft" | "in_review" | "approved" | "published" | "superseded" | "inactive" | "rejected";
+
+export interface StudioItem {
+  id: number;
+  kind: string;
+  key: string;
+  version: number;
+  name: string;
+  domain: string | null;
+  description: string;
+  spec: Record<string, any>;
+  status: StudioStatus;
+  owner: string;
+  created_by: string;
+  change_note: string;
+  validation: { ok?: boolean; errors?: string[]; warnings?: string[]; details?: any; at?: string };
+  last_test: { ok?: boolean; summary?: string; output?: any; comparison?: any; at?: string };
+  approved_by: string | null;
+  approved_at: string | null;
+  published_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  published_version?: number | null;
+  label?: string;
+  changes?: { field: string; before: any; after: any }[];
+}
+
+export interface AuditEntry {
+  id: number;
+  at: string;
+  actor: string;
+  role: string;
+  action: string;
+  kind: string;
+  key: string;
+  version: number | null;
+  investigation_id: string | null;
+  details: Record<string, any>;
+}
+
+export interface StudioDetail {
+  kind: string;
+  key: string;
+  label: string;
+  published: StudioItem | null;
+  latest: StudioItem;
+  versions: StudioItem[];
+  dependencies: { uses: Record<string, any>; used_by: Record<string, any> };
+  audit: AuditEntry[];
+}
+
+export interface PlanStepRec {
+  id: number;
+  seq: number;
+  step_id: string;
+  kind: string;
+  title: string;
+  ref: Record<string, any>;
+  depends_on: string[];
+  condition: string | null;
+  status: string;
+  attempts: number;
+  output: Record<string, any>;
+  error: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  duration_ms: number;
+}
+
+export interface AnalysisPlan {
+  id: string;
+  investigation_id: string | null;
+  parent_id: string | null;
+  revision: number;
+  question: string;
+  category: string;
+  complexity: string;
+  status: string;
+  objective: string;
+  spec: Record<string, any>;
+  versions: Record<string, any>;
+  policy: Record<string, any>;
+  requires_approval: boolean;
+  approved_by: string | null;
+  history: { at: string; from: string | null; to: string; actor: string; note: string }[];
+  lineage: Record<string, any>;
+  created_at: string | null;
+  updated_at: string | null;
+  steps?: PlanStepRec[];
+  step_counts?: Record<string, number>;
+  revisions?: AnalysisPlan[];
+  investigation?: { id: string; status: string; question: string } | null;
+}
+
+export interface AnalysisSummary {
+  category: string;
+  subtype?: string | null;
+  complexity: string;
+  reasons: string[];
+  plan_id: string | null;
+  plan_status: string | null;
+  terms: { name: string; version: number; matched: string; definition: string }[];
+  metrics: { key: string; name: string; version: number }[];
+  views: any[];
+  diagnosis: any;
+  report: any;
+  gap: { id: number; missing: Record<string, any>; occurrences: number } | null;
+  versions: Record<string, any>;
+  output_conformance: { item: string; schema: string; version: number | null; ok: boolean; issues: string[] }[];
+  query?: string | null;
+  dimension?: string | null;
+  retrieval_rows?: number | null;
+  requires_approval?: boolean;
+  output_schemas?: string[];
+  python_used: boolean;
+  policy: Record<string, any>;
+}
+
+export interface EvalCheck {
+  check: string;
+  passed: boolean;
+  expected: any;
+  actual: any;
+  observation?: string | null;
+}
+
+export interface EvalRunRec {
+  id: string;
+  label: string;
+  case_keys: string[];
+  status: string;
+  summary: { cases?: number; passed?: number; pass_rate?: number | null; latency_ms?: { mean: number; p50: number; max: number }; queries?: number; llm_calls?: number; failed_checks?: number };
+  started_at: string | null;
+  finished_at: string | null;
+  results?: { case_key: string; case_version: number; investigation_id: string | null; passed: boolean; checks: EvalCheck[]; latency_ms: number; query_count: number; llm_calls: number; error: string | null }[];
+}
+
+export interface TrendPoint {
+  period: string;
+  value: number | null;
+  baseline?: number | null;
+  [k: string]: any;
+}
+
+export interface Insight {
+  id?: string;
+  investigation_id?: string;
+  capability_id: string | null;
+  capability_name: string;
+  domain: string;
+  domain_name?: string;
+  title: string;
+  summary: string;
+  severity: Severity;
+  entity_type?: string;
+  affected_entities: { type: string; id: string | null; name: string; metrics: Record<string, any> }[];
+  affected_count?: number;
+  metrics: { label: string; value: any; format?: string; baseline?: any; baseline_label?: string }[];
+  trend?: { points: TrendPoint[]; label: string; direction: string; change_pct?: number; deterioration_pct?: number; slope?: number; recent_mean?: number; baseline_mean?: number; series_keys?: string[] } | null;
+  evidence: { columns: string[]; rows: Record<string, any>[]; row_count: number; population?: number; calculations: string[] };
+  recommended_action: string;
+  time_period?: { start: string; end: string; lookback_days: number };
+  methodology: string;
+  detection_criteria?: string;
+  scores: Record<string, number>;
+  priority: number;
+  confidence: number;
+  confidence_label: string;
+  classification: Classification;
+  hypotheses: string[];
+  relationships: { key: string; name: string; source: string; target: string; rows_resolved?: number }[];
+  sql: { purpose: string; sql: string; tables: string[]; rows?: number; duration_ms?: number; status?: string; params?: Record<string, any> }[];
+  data_sources: string[];
+  how_discovered: string;
+  baseline_comparison?: string;
+  playbook?: { key: string; name: string; steps: { name: string; type: string; status: string }[] };
+  cross_domain?: boolean;
+  related_domains?: string[];
+  rank?: number;
+  as_of?: string;
+  created_at?: string;
+  feedback?: { rating: string; comment: string; created_at: string }[];
+}
+
+export interface AdhocResult {
+  kind: string;
+  sql?: string;
+  explanation?: string;
+  columns?: string[];
+  rows?: Record<string, any>[];
+  row_count?: number;
+  errors?: string[];
+  relationship?: { key: string; name: string; source: string; target: string; is_custom?: boolean };
+  aggregate?: { sql: string; columns: string[]; rows: Record<string, any>[] };
+}
+
+export interface MessageMeta {
+  investigation_id?: string;
+  status?: string;
+  insights?: Insight[];
+  follow_ups?: string[];
+  adhoc?: AdhocResult | null;
+  domains?: { key: string; name: string; color?: string }[];
+  entities?: { key: string; name: string; domain: string; matched_on: string; is_custom?: boolean }[];
+  relationships?: { key: string; name: string; source: string; target: string; cross_domain: boolean }[];
+  capabilities?: { id: string; name: string; domain: string; why?: string }[];
+  blocked_capabilities?: { id: string; name: string; reason: string }[];
+  data_sources?: string[];
+  plan?: any;
+  errors?: string[];
+  duration_ms?: number;
+  query_count?: number;
+  views?: ExplorationView[];
+  focus?: { entity_type: string; ids: string[]; names: string[]; view?: string } | null;
+  analysis?: AnalysisSummary | null;
+}
+
+/* ---------------------------------------------------------------- conversational exploration views */
+export interface ViewQuery { purpose: string; sql: string; rows?: number; status: string }
+export interface ViewStep { type: string; name: string; detail: string }
+export interface Driver { factor: string; label: string; value: number | null; median: number | null; contribution: number; text: string }
+export interface AppIdentity { id: string; name: string; business_unit: string; criticality: string; environment: string; internet_facing: boolean; owner?: string; team?: string }
+interface ViewBase { title: string; entity_type: string; as_of: string; queries?: ViewQuery[]; analysis_steps?: ViewStep[] }
+export interface RankedTableView extends ViewBase {
+  type: "ranked_table";
+  lens: "risk" | "remediation";
+  lens_label: string;
+  lens_description: string;
+  scope: string;
+  population: number;
+  columns: { key: string; label: string; short?: string; format: string }[];
+  factors: { key: string; label: string; weight: number }[];
+  groups: string[];
+  medians: Record<string, number | null>;
+  rows: (AppIdentity & { rank: number; score: number; metrics: Record<string, number | null>; groups: Record<string, number>; drivers: Driver[] })[];
+}
+export interface ProfileLens { label: string; score: number; rank: number; of: number; drivers: Driver[]; contributions: Record<string, number> }
+export interface EntityProfileView extends ViewBase {
+  type: "entity_profile";
+  entity: AppIdentity;
+  lenses: { risk: ProfileLens; remediation: ProfileLens };
+  kpis: { key: string; label: string; value: number | null; median: number | null; format: string; worse: boolean }[];
+  summary: { open_vulns: number; oldest_open_days: number | null; recurring: number; backlog_growth: number; incidents_90?: number; incidents_365?: number };
+  signals: { factor: string; label: string; level: string; value: number | null; median: number | null; text: string; classification: string; detection: string }[];
+  vulnerabilities: Record<string, any>[];
+  trend: { period: string; found: number; remediated: number; open_backlog: number }[];
+  aging: Record<string, any>[];
+  findings: Record<string, any>[];
+  incidents: Record<string, any>[];
+  servers: Record<string, any>[];
+  third_parties: Record<string, any>[];
+  exceptions: Record<string, any>[];
+}
+export interface ComparisonView extends ViewBase {
+  type: "comparison";
+  entities: (AppIdentity & { scores: { risk: number; remediation: number }; ranks: { risk: number; remediation: number }; metrics: Record<string, number | null>; why: Driver[]; why_remediation: Driver[] })[];
+  matrix: { factor: string; label: string; format: string; median: number | null; values: (number | null)[]; worst: number | null }[];
+  chart: Record<string, any>[];
+  chart_series: string[];
+  shared: { factor: string; label: string; text: string }[];
+  shared_summary: string;
+}
+export type ExplorationView = RankedTableView | EntityProfileView | ComparisonView;
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  investigation_id?: string | null;
+  meta: MessageMeta;
+  created_at: string;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  domain_hint: string | null;
+  created_at: string;
+  updated_at: string | null;
+  messages?: ChatMessage[];
+}
+
+export interface TraceStep {
+  seq?: number;
+  node: string;
+  title: string;
+  summary: string;
+  details: Record<string, any>;
+  status: string;
+  duration_ms: number;
+  queries?: number;
+}
+
+export interface Investigation {
+  id: string;
+  mode: string;
+  question: string;
+  initiated_by: string;
+  conversation_id: string | null;
+  job_id: number | null;
+  domains: string[];
+  capabilities: { id: string; name: string }[];
+  status: string;
+  llm_provider: string;
+  started_at: string;
+  finished_at: string | null;
+  duration_ms: number | null;
+  error_count: number;
+  query_count: number;
+  insight_count?: number;
+  entities?: { key: string; name: string }[];
+  relationships?: string[];
+  queries?: { purpose: string; sql: string; tables: string[]; status: string; rows?: number; duration_ms?: number; errors?: string[]; params?: any }[];
+  plan?: any;
+  summary?: string;
+  errors?: string[];
+  steps?: TraceStep[];
+  insights?: Insight[];
+}
+
+export interface JobRun {
+  id: number;
+  job_id: number;
+  trigger: string;
+  status: string;
+  investigation_id: string | null;
+  email_id: number | null;
+  signals_found: number;
+  logs: { at: string; message: string }[];
+  error: string | null;
+  retry_of: number | null;
+  started_at: string;
+  finished_at: string | null;
+  duration_ms: number | null;
+}
+
+export interface Job {
+  id: number;
+  name: string;
+  description: string;
+  domain: string;
+  capability_ids: string[];
+  scope: { entity_type?: string; entity_ids?: string[] };
+  lookback_days: number;
+  frequency: "once" | "hourly" | "daily" | "weekly" | "monthly";
+  schedule: { time?: string; day_of_week?: string; day_of_month?: number; minute?: number; run_at?: string };
+  timezone: string;
+  recipients: string[];
+  output_format: string;
+  enabled: boolean;
+  schedule_description: string;
+  next_run_at: string | null;
+  last_run_at: string | null;
+  last_status: string | null;
+  last_run: JobRun | null;
+  runs?: JobRun[];
+}
+
+export interface EmailMsg {
+  id: number;
+  subject: string;
+  recipients: string[];
+  mode: string;
+  status: string;
+  error: string | null;
+  job_id: number | null;
+  run_id: number | null;
+  investigation_id: string | null;
+  is_test: boolean;
+  created_at: string;
+  html_body?: string;
+}

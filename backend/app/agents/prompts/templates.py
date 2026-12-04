@@ -1,0 +1,175 @@
+"""Prompt templates. Internal prompts are never shown in the trace UI."""
+from __future__ import annotations
+
+from typing import Any
+
+UNDERSTAND_SYSTEM = (
+    "You are the planning component of an enterprise security intelligence platform. Classify the analyst's request. "
+    "Pick capability ids only from the catalog provided; pick none if nothing fits. Never invent ids. "
+    "The primary domain is the domain of the question's subject (what is being asked about), not of every entity mentioned: "
+    "'security incidents connected to vulnerable servers' is a SOC question that uses vulnerability data as context. "
+    "Prefer capabilities from the primary domain."
+)
+UNDERSTAND_USER = """Request: {question}
+
+Domains: {domains}
+Ontology entities: {entities}
+
+Analytical capability catalog:
+{catalog}
+
+Return the intent, relevant domains, the primary domain, entity terms mentioned, up to 3 capability ids (best first) and any explicit time window."""
+
+SQL_SYSTEM = (
+    "You write a single read-only PostgreSQL SELECT statement for a security analytics platform. Use only the tables and "
+    "columns listed, fully qualified (schema.table) with aliases. No DML, no DDL, no functions with side effects. "
+    "Prefer aggregates and include a LIMIT of at most 200. Report every duration or time difference in days, never seconds "
+    "or raw intervals: convert with EXTRACT(EPOCH FROM (end_ts - start_ts)) / 86400 and round to 1 decimal; when grouping, wrap "
+    "it in the aggregate, e.g. ROUND(CAST(AVG(EXTRACT(EPOCH FROM (v.remediated_at - v.detected_at)) / 86400) AS numeric), 1) "
+    "AS avg_days_to_fix. Put the unit in the column alias (avg_days_to_fix, median_days_open). Every selected column must be "
+    "in GROUP BY or inside an aggregate. PostgreSQL has no MEDIAN(): use percentile_cont(0.5) WITHIN GROUP (ORDER BY ...)."
+)
+SQL_USER = """Question: {question}
+
+Ontology (entities, tables, columns and relationship join keys):
+{schema}
+
+Write the query and explain it briefly."""
+
+HYPOTHESES_SYSTEM = (
+    "You are a security analyst. Given verified metrics, propose at most 3 short hypotheses that could explain them. "
+    "Each must be phrased as a hypothesis requiring validation; never state causation as fact."
+)
+HYPOTHESES_USER = """Capability: {name}
+Flagged entities (sample): {rows}
+Calculations:
+{calcs}"""
+
+NARRATIVE_SYSTEM = (
+    "You write concise executive security intelligence summaries in Markdown for a CISO audience. Use only the facts in "
+    "the brief. Keep confirmed findings, potential signals and hypotheses clearly distinct. Do not present correlation as "
+    "causation. 120-220 words. Start with a one-sentence bottom line, then a short bulleted list of the most important signals "
+    "(bold the entity names), then one line of recommended next steps. The brief lists results in order of relevance to the "
+    "request: lead with the first ones, which answer the question directly, and present results from other domains as context. "
+    "A hypothesis is never confirmed: if the link the question asks about is supported only by hypotheses, the bottom line must "
+    "say it is a possible link that needs validation."
+)
+NARRATIVE_USER = """Request: {question}
+Mode: {mode}
+
+Verified analytical results:
+{brief}"""
+
+
+def insight_brief(insights: list[dict[str, Any]]) -> str:
+    lines = []
+    for i, s in enumerate(insights[:10], 1):
+        lines.append(f"{i}. [{s.get('domain_name') or s.get('domain')}] [{s.get('classification')}] [{s.get('severity')}] [confidence {s.get('confidence')}] "
+                     f"{s.get('title')} — {s.get('summary')} Recommended: {s.get('recommended_action')}")
+    return "\n".join(lines)
+
+
+def template_narrative(question: str, insights: list[dict[str, Any]], mode: str) -> str:
+    if not insights:
+        return ("**No significant signals found.** The selected analytical capabilities ran successfully but no entity met "
+                "the detection criteria in the analysed window. See the investigation trace for the queries and thresholds used.")
+    crit = [i for i in insights if i.get("severity") in ("critical", "high")]
+    confirmed = [i for i in insights if i.get("classification") == "confirmed"]
+    head = (f"**Bottom line:** {len(insights)} signal{'s' if len(insights) != 1 else ''} identified"
+            f"{' across ' + ', '.join(sorted({i.get('domain_name', i.get('domain', '')) for i in insights})) if len({i.get('domain') for i in insights}) > 1 else ''}; "
+            f"{len(crit)} rated critical or high severity and {len(confirmed)} confirmed against historical baselines.")
+    bullets = []
+    for s in insights[:6]:
+        tag = {"confirmed": "Confirmed", "potential": "Potential signal", "hypothesis": "Hypothesis"}.get(s.get("classification"), "Signal")
+        bullets.append(f"- **{s.get('title')}** ({s.get('severity')}, {tag.lower()}, {s.get('confidence_label', '')} confidence). {s.get('summary')}")
+    nxt = insights[0].get("recommended_action") or "Review the flagged entities with their owners."
+    return head + "\n\n" + "\n".join(bullets) + f"\n\n**Next step:** {nxt}"
+
+
+VIEW_NARRATIVE_SYSTEM = (
+    "You summarise an interactive security analysis view for a CISO audience in Markdown. Use only the facts in the brief; never "
+    "invent numbers or names. 60-130 words: a one-sentence bottom line that answers the request, then 2-4 bullets with the "
+    "most important points (bold the application names). Explain *why* using the drivers given. The analyst can see the table, "
+    "charts and drill-downs below your summary, so do not repeat every row."
+)
+VIEW_NARRATIVE_USER = """Request: {question}
+
+View data:
+{brief}"""
+
+
+def _fmt(v: Any, f: str) -> str:
+    if v is None:
+        return "n/a"
+    if f == "pct":
+        return f"{float(v):.0%}"
+    if f == "days":
+        return f"{float(v):.0f} days"
+    if isinstance(v, float) and f in ("int",):
+        return f"{v:.0f}"
+    return str(v)
+
+
+def view_brief(view: dict[str, Any]) -> str:
+    t = view["type"]
+    if t == "ranked_table":
+        lines = [f"Ranking: {view['title']} (lens: {view['lens_label']}: {view['lens_description']}) out of {view['population']} applications, as of {view['as_of']}."]
+        for r in view["rows"]:
+            lines.append(f"{r['rank']}. {r['name']} ({r['business_unit']}, {r['criticality']} criticality) score {r['score']}/100; drivers: "
+                         + "; ".join(d["text"] for d in r["drivers"]))
+        return "\n".join(lines)
+    if t == "entity_profile":
+        e, L = view["entity"], view["lenses"]
+        lines = [f"Application {e['name']} ({e['business_unit']}, {e['criticality']} criticality, {'internet-facing' if e['internet_facing'] else 'internal'}, "
+                 f"owner {e.get('owner')}, team {e.get('team')}).",
+                 f"Security concern score {L['risk']['score']}/100, rank {L['risk']['rank']} of {L['risk']['of']}; drivers: " + "; ".join(d["text"] for d in L["risk"]["drivers"]),
+                 f"Remediation-failure score {L['remediation']['score']}/100, rank {L['remediation']['rank']} of {L['remediation']['of']}; drivers: "
+                 + "; ".join(d["text"] for d in L["remediation"]["drivers"]),
+                 "Stand-out signals: " + "; ".join(f"[{s['classification']}] {s['text']}" for s in view["signals"][:6]),
+                 f"Open vulnerabilities {view['summary']['open_vulns']}, oldest {view['summary']['oldest_open_days']} days; "
+                 f"{view['summary'].get('incidents_90', 0)} linked incidents in the last 90 days ({view['summary'].get('incidents_365', 0)} in the last year); "
+                 f"{len(view['third_parties'])} third parties support its services."]
+        if view["vulnerabilities"]:
+            v = view["vulnerabilities"][0]
+            lines.append(f"Worst open vulnerability: {v['cve'] or v['id']} {v['title']} ({v['severity']}, {v['age_days']} days old).")
+        return "\n".join(lines)
+    if t == "comparison":
+        lines = [view["title"] + "."]
+        for e in view["entities"]:
+            lines.append(f"- {e['name']} ({e['business_unit']}): security concern {e['scores']['risk']}/100 (rank {e['ranks']['risk']}), "
+                         f"remediation failure {e['scores']['remediation']}/100 (rank {e['ranks']['remediation']}). Why high risk: "
+                         + "; ".join(d["text"] for d in e["why"]))
+        if view.get("shared_summary"):
+            lines.append("Shared weaknesses: " + view["shared_summary"])
+        return "\n".join(lines)
+    return ""
+
+
+def template_view_narrative(view: dict[str, Any]) -> str:
+    t = view["type"]
+    if t == "ranked_table":
+        rows = view["rows"]
+        if not rows:
+            return "**No applications matched.** Try a wider scope."
+        top = rows[0]
+        bullets = [f"- **{r['name']}** ({r['business_unit']}), {r['score']}/100: {r['drivers'][0]['text'] if r['drivers'] else 'no stand-out driver'}."
+                   for r in rows[:4]]
+        return (f"**Bottom line:** of {view['population']} applications, **{top['name']}** ranks highest on "
+                f"{view['lens_label'].lower()} ({top['score']}/100).\n\n" + "\n".join(bullets)
+                + "\n\nSelect a row to drill in, or tick several to compare them.")
+    if t == "entity_profile":
+        e, L = view["entity"], view["lenses"]
+        d = L["risk"]["drivers"][:3]
+        return (f"**Bottom line:** **{e['name']}** ranks #{L['risk']['rank']} of {L['risk']['of']} for security concern "
+                f"({L['risk']['score']}/100) and #{L['remediation']['rank']} for remediation failure ({L['remediation']['score']}/100).\n\n"
+                + "\n".join(f"- {x['text'][0].upper() + x['text'][1:]}." for x in d)
+                + (f"\n- {view['summary']['incidents_90']} security incidents involved its servers in the last 90 days." if view["summary"].get("incidents_90") else "")
+                + "\n\nThe tabs below show the vulnerabilities, trend, findings, incidents and the evidence behind each number.")
+    if t == "comparison":
+        ents = sorted(view["entities"], key=lambda e: -e["scores"]["risk"])
+        bullets = [f"- **{e['name']}** ({e['scores']['risk']}/100): " + "; ".join(d["text"] for d in e["why"][:2]) + "." for e in ents]
+        shared = (" " + view["shared_summary"]) if view.get("shared_summary") else ""
+        return (f"**Bottom line:** of the {len(ents)} applications compared, **{ents[0]['name']}** scores highest for security concern "
+                f"({ents[0]['scores']['risk']}/100); each is driven by different factors.{shared}\n\n"
+                + "\n".join(bullets))
+    return ""

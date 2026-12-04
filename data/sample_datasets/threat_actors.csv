@@ -1,0 +1,13 @@
+actor_id,name,motivation,sophistication,first_observed
+TA01,Glass Heron,Espionage,high,2025-02-01 00:00:00+00:00
+TA02,Copper Wren,Financial,high,2025-09-20 00:00:00+00:00
+TA03,Silent Orchard,Hacktivism,medium,2024-10-23 00:00:00+00:00
+TA04,Basalt Fox,Hacktivism,high,2024-08-05 00:00:00+00:00
+TA05,Paper Lantern,Hacktivism,low,2025-01-19 00:00:00+00:00
+TA06,Iron Moth,Hacktivism,high,2024-07-10 00:00:00+00:00
+TA07,Velvet Tide,Hacktivism,medium,2024-08-26 00:00:00+00:00
+TA08,Quartz Jackal,Financial,medium,2026-04-16 00:00:00+00:00
+TA09,Amber Sleet,Espionage,high,2025-03-04 00:00:00+00:00
+TA10,Hollow Pike,Financial,medium,2025-02-07 00:00:00+00:00
+TA11,Cinder Lark,Financial,high,2025-02-06 00:00:00+00:00
+TA12,Mosaic Bear,Espionage,low,2024-09-16 00:00:00+00:00

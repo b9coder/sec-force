@@ -1,0 +1,158 @@
+# API reference
+
+FastAPI serves interactive documentation at **`/docs`** (Swagger UI) and the schema at **`/openapi.json`**. All endpoints are under `/api` and use JSON, except the streaming endpoints, which return `text/event-stream` (see agent-workflows.md for the event types).
+
+Conventions:
+
+* Validation errors return `422` with `detail` as either a list of field errors or `{message, errors[]}`. SQL validation failures use the second form.
+* `409` is returned for conflicts, such as a duplicate key, deleting an entity a capability requires, or resuming an investigation that is not awaiting approval.
+* Secrets are never returned. `GET /api/settings` reports only whether keys are configured, and database URLs have their passwords masked.
+
+## Key request bodies
+
+```jsonc
+// POST /api/ontology/entities
+{"name": "Risk Exception", "domain": "vulnerability", "source_table": "secdata.risk_exceptions",
+ "primary_key": "exception_id", "synonyms": ["exception", "waiver"], "attributes": null /* auto-discover */}
+
+// POST /api/ontology/relationships
+{"name": "HAS_EXCEPTION", "source_entity": "vulnerability", "target_entity": "risk_exception",
+ "cardinality": "one-to-many", "domain": "vulnerability", "active": true,
+ "implementation": {"provider": "postgres", "source_key": "vulnerability_id", "target_key": "exception_id",
+   "query_template": "SELECT x.vulnerability_id, x.exception_id FROM secdata.risk_exceptions x"}}
+
+// POST /api/chat/conversations/{id}/messages   → SSE
+{"content": "Which applications are not remediating vulnerabilities effectively?", "domain": "all"}
+
+// POST /api/investigations/discovery           → SSE
+{"domain": "vulnerability", "lookback_days": 90, "conversation_id": "conv_…" /* optional */}
+
+// POST /api/investigations/{id}/resume         → SSE
+{"approved": true}
+
+// POST /api/jobs
+{"name": "Weekly Vulnerability Intelligence Report", "domain": "vulnerability",
+ "capability_ids": ["VM-001", "VM-005"], "frequency": "weekly",
+ "schedule": {"day_of_week": "mon", "time": "08:00"}, "timezone": "America/New_York",
+ "recipients": ["ciso@example.com"], "lookback_days": 90, "enabled": true}
+
+// POST /api/insights/{id}/feedback
+{"rating": "useful" | "not_useful" | "incorrect" | "needs_investigation", "comment": ""}
+```
+
+### Chat answers with exploration views
+
+The `result` event of `POST /api/chat/conversations/{cid}/messages` (and each assistant message's `meta`) includes
+`views` (a list of `ranked_table`, `entity_profile` or `comparison` objects; empty for analytical answers) and `focus`
+(`{entity_type, ids, names, view}`), which the next message in the conversation uses to resolve "these", "it" and
+ordinals. See [conversational-exploration.md](conversational-exploration.md) for the view fields.
+
+## Endpoints
+
+### ontology
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/domains` | List Domains |
+| GET | `/api/ontology/entities` | List Entities |
+| POST | `/api/ontology/entities` | Create Entity |
+| GET | `/api/ontology/entities/{key}` | Get Entity |
+| PUT | `/api/ontology/entities/{key}` | Update Entity |
+| DELETE | `/api/ontology/entities/{key}` | Delete Entity |
+| GET | `/api/ontology/relationships` | List Relationships |
+| POST | `/api/ontology/relationships` | Create Relationship |
+| PUT | `/api/ontology/relationships/{rel_id}` | Update Relationship |
+| DELETE | `/api/ontology/relationships/{rel_id}` | Delete Relationship |
+| POST | `/api/ontology/relationships/{rel_id}/execute` | Execute Relationship |
+| POST | `/api/ontology/relationships/validate` | Validate Relationship Sql |
+| GET | `/api/ontology/graph` | Ontology Graph |
+| GET | `/api/ontology/tables` | Available Tables |
+| GET | `/api/ontology/providers` | Providers |
+| GET | `/api/ontology/allowlist` | Allowlist |
+
+### catalog
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/capabilities` | List Capabilities |
+| POST | `/api/capabilities` | Create Capability |
+| GET | `/api/capabilities/{cap_id}` | Get Capability |
+| PUT | `/api/capabilities/{cap_id}` | Update Capability |
+| DELETE | `/api/capabilities/{cap_id}` | Delete Capability |
+| POST | `/api/capabilities/{cap_id}/status/{status}` | Set Status |
+| POST | `/api/capabilities/{cap_id}/versions/{version}/restore` | Restore Version |
+| POST | `/api/capabilities/{cap_id}/test` | Test Capability |
+| GET | `/api/playbooks` | List Playbooks |
+| POST | `/api/playbooks` | Create Playbook |
+| GET | `/api/playbooks/meta` | Playbook Meta |
+| GET | `/api/playbooks/{key}` | Get Playbook |
+| PUT | `/api/playbooks/{key}` | Update Playbook |
+| DELETE | `/api/playbooks/{key}` | Delete Playbook |
+
+### agent
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/chat/conversations` | List Conversations |
+| POST | `/api/chat/conversations` | Create Conversation |
+| GET | `/api/chat/conversations/{cid}` | Get Conversation |
+| DELETE | `/api/chat/conversations/{cid}` | Delete Conversation |
+| POST | `/api/chat/conversations/{cid}/messages` | Send Message |
+| POST | `/api/investigations/discovery` | Run Discovery |
+| POST | `/api/investigations/{inv_id}/resume` | Resume |
+| GET | `/api/investigations` | List Investigations |
+| GET | `/api/investigations/graph` | Graph Definition |
+| GET | `/api/investigations/{inv_id}` | Get Investigation |
+| DELETE | `/api/investigations/{inv_id}` | Delete Investigation |
+| GET | `/api/insights` | List Insights |
+| GET | `/api/insights/{insight_id}` | Get Insight |
+| POST | `/api/insights/{insight_id}/feedback` | Add Feedback |
+| GET | `/api/feedback/summary` | Feedback Summary |
+
+### jobs
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/jobs` | List Jobs |
+| POST | `/api/jobs` | Create Job |
+| GET | `/api/jobs/{job_id}` | Get Job |
+| PUT | `/api/jobs/{job_id}` | Update Job |
+| DELETE | `/api/jobs/{job_id}` | Delete Job |
+| POST | `/api/jobs/{job_id}/toggle` | Toggle Job |
+| POST | `/api/jobs/{job_id}/run` | Run Job Now |
+| GET | `/api/jobs/runs/{run_id}` | Get Run |
+| POST | `/api/jobs/runs/{run_id}/retry` | Retry Run |
+| GET | `/api/email/outbox` | Outbox |
+| GET | `/api/email/{email_id}` | Get Email |
+| GET | `/api/email/{email_id}/preview` | Preview Email |
+| POST | `/api/email/test` | Send Test Email |
+| POST | `/api/jobs/{job_id}/preview-email` | Preview Job Email |
+
+### dashboard
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/dashboard` | Dashboard |
+
+### explorer
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/explorer/entities` | Entities |
+| GET | `/api/explorer/entities/{key}/records` | Records |
+| GET | `/api/explorer/entities/{key}/records/{record_id}/relationships` | Record Relationships |
+| POST | `/api/explorer/query` | Preview Query |
+| GET | `/api/explorer/coverage` | Coverage |
+
+### settings
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/settings` | Get Settings All |
+| PUT | `/api/settings/{section}` | Update Section |
+
+### misc
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/health` | Health |

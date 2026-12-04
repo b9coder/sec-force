@@ -1,0 +1,275 @@
+import * as React from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bot, MessageSquarePlus, Radar, Send, Square, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { api, streamPost } from "@/services/api";
+import { useConversations, useDomains } from "@/hooks/queries";
+import type { ChatMessage, Conversation, MessageMeta } from "@/types";
+import { Button, NativeSelect, Textarea, Tip } from "@/components/ui";
+import { cn, timeAgo } from "@/lib/utils";
+import { AssistantMessage, LiveProgress, type LiveState, emptyLive, reduceLive } from "./parts";
+
+const SUGGESTED: Record<string, string[]> = {
+  all: [
+    "Show me the top four applications with the highest security concerns",
+    "Show me the top applications across the enterprise that are not getting remediated",
+    "Are there security incidents connected to vulnerable servers?",
+    "Which vendors support critical business services and have deteriorating risk?",
+  ],
+  vulnerability: [
+    "Which applications are not remediating vulnerabilities effectively?",
+    "Which teams have the most overdue critical vulnerabilities?",
+    "Is our mean time to remediate getting worse?",
+    "Which servers are vulnerability hotspots?",
+  ],
+  soc: [
+    "Which detection rules generate the most false positives?",
+    "Is incident volume increasing?",
+    "Are there recurring campaigns from the same threat actor?",
+    "Is our response time slowing down?",
+  ],
+  third_party: [
+    "Which vendors have deteriorating risk scores?",
+    "Which vendors have repeated control deficiencies?",
+    "Which vendors have overdue remediation actions?",
+    "Which critical vendors have missing or expired assessments?",
+  ],
+};
+
+export default function ChatPage() {
+  const { conversationId } = useParams();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const convs = useConversations();
+  const domains = useDomains();
+  const [domain, setDomain] = React.useState("all");
+  const [input, setInput] = React.useState("");
+  const [pending, setPending] = React.useState<string | null>(null);
+  const [live, setLive] = React.useState<LiveState | null>(null);
+  const abortRef = React.useRef<AbortController | null>(null);
+  const bottomRef = React.useRef<HTMLDivElement>(null);
+
+  const conv = useQuery({
+    queryKey: ["conversation", conversationId],
+    queryFn: () => api.get<Conversation>(`/api/chat/conversations/${conversationId}`),
+    enabled: !!conversationId,
+  });
+  const messages: ChatMessage[] = conv.data?.messages ?? [];
+  const busy = !!live;
+
+  const lastMsgRef = React.useRef<HTMLDivElement>(null);
+  // While streaming, follow the progress; when an answer lands, show it from its start.
+  React.useEffect(() => {
+    if (live || pending) bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [live?.tokens.length, live?.nodes.length, pending]);
+  React.useEffect(() => {
+    if (!live) lastMsgRef.current?.scrollIntoView({ block: "start" });
+  }, [messages.length, conversationId]);
+
+  async function ensureConversation(): Promise<string> {
+    if (conversationId) return conversationId;
+    const c = await api.post<Conversation>("/api/chat/conversations", { domain_hint: domain === "all" ? null : domain });
+    qc.invalidateQueries({ queryKey: ["conversations"] });
+    nav(`/chat/${c.id}`, { replace: true });
+    return c.id;
+  }
+
+  async function runStream(path: string, body: unknown, userText: string | null, cid: string) {
+    setPending(userText);
+    setLive(emptyLive());
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    try {
+      await streamPost(
+        path,
+        body,
+        (event, data) => {
+          if (event === "error") toast.error(data?.message ?? "Investigation failed");
+          setLive((s) => (s ? reduceLive(s, event, data) : s));
+        },
+        ctrl.signal,
+      );
+    } catch (e: any) {
+      if (e?.name !== "AbortError") toast.error(e?.message ?? "Request failed");
+    } finally {
+      abortRef.current = null;
+      await qc.invalidateQueries({ queryKey: ["conversation", cid] });
+      qc.invalidateQueries({ queryKey: ["conversations"] });
+      qc.invalidateQueries({ queryKey: ["investigations"] });
+      setPending(null);
+      setLive(null);
+    }
+  }
+
+  async function send(text?: string) {
+    const content = (text ?? input).trim();
+    if (!content || busy) return;
+    setInput("");
+    const cid = await ensureConversation();
+    await runStream(`/api/chat/conversations/${cid}/messages`, { content, domain }, content, cid);
+  }
+
+  async function discovery() {
+    if (busy) return;
+    const cid = await ensureConversation();
+    const d = domain === "all" ? "all" : domain;
+    await runStream("/api/investigations/discovery", { domain: d, conversation_id: cid }, `[Autonomous discovery] ${d === "all" ? "all domains" : d.replace("_", " ")}`, cid);
+  }
+
+  async function approve(investigationId: string, approved: boolean) {
+    if (!conversationId) return;
+    await runStream(`/api/investigations/${investigationId}/resume`, { approved }, null, conversationId);
+  }
+
+  async function remove(id: string) {
+    await api.del(`/api/chat/conversations/${id}`);
+    qc.invalidateQueries({ queryKey: ["conversations"] });
+    if (id === conversationId) nav("/chat");
+  }
+
+  const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
+  const suggestions = SUGGESTED[domain] ?? SUGGESTED.all;
+
+  return (
+    <div className="flex h-full">
+      {/* conversation history */}
+      <div className="flex w-64 shrink-0 flex-col border-r bg-white">
+        <div className="p-3">
+          <Button className="w-full" onClick={() => nav("/chat")} variant="outline">
+            <MessageSquarePlus /> New conversation
+          </Button>
+        </div>
+        <div className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3">
+          {(convs.data ?? []).map((c) => (
+            <div
+              key={c.id}
+              className={cn(
+                "group flex cursor-pointer items-start gap-2 rounded-md px-2.5 py-2 text-[13px] hover:bg-slate-50",
+                c.id === conversationId && "bg-blue-50 hover:bg-blue-50",
+              )}
+              onClick={() => nav(`/chat/${c.id}`)}
+            >
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-slate-800">{c.title}</div>
+                <div className="text-[11px] text-muted-foreground">{timeAgo(c.updated_at ?? c.created_at)}</div>
+              </div>
+              <button
+                className="invisible rounded p-1 text-slate-400 hover:text-red-600 group-hover:visible"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  remove(c.id);
+                }}
+                aria-label="Delete conversation"
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+            </div>
+          ))}
+          {convs.data?.length === 0 && <p className="px-2 py-4 text-xs text-muted-foreground">No conversations yet.</p>}
+        </div>
+      </div>
+
+      {/* main */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center gap-3 border-b bg-white px-5 py-2.5">
+          <div className="min-w-0 flex-1 truncate text-[14px] font-semibold text-slate-800">{conv.data?.title ?? "Security intelligence chat"}</div>
+          <NativeSelect value={domain} onChange={(e) => setDomain(e.target.value)} className="w-56" aria-label="Domain">
+            <option value="all">All domains (auto-detect)</option>
+            {(domains.data ?? []).map((d) => (
+              <option key={d.key} value={d.key}>
+                {d.name}
+              </option>
+            ))}
+          </NativeSelect>
+          <Tip content="Let the agent analyse all data in the selected domain and surface the top signals">
+            <Button variant="secondary" onClick={discovery} disabled={busy}>
+              <Radar /> Autonomous discovery
+            </Button>
+          </Tip>
+        </div>
+
+        <div className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-4xl space-y-5 px-5 py-6">
+            {!conversationId && !pending && (
+              <div className="pt-10 text-center">
+                <div className="mx-auto grid size-12 place-items-center rounded-xl bg-blue-600 text-white">
+                  <Bot className="size-6" />
+                </div>
+                <h2 className="mt-3 text-lg font-semibold text-slate-900">Ask about your security posture</h2>
+                <p className="mx-auto mt-1 max-w-xl text-[13px] text-muted-foreground">
+                  The agent maps your question to the ontology, runs governed analytical capabilities and playbooks, compares against baselines and returns
+                  evidence-backed findings.
+                </p>
+                <div className="mx-auto mt-6 grid max-w-2xl gap-2 sm:grid-cols-2">
+                  {suggestions.map((q) => (
+                    <button key={q} onClick={() => send(q)} className="rounded-lg border bg-white px-3.5 py-3 text-left text-[13px] text-slate-700 shadow-[var(--shadow-card)] hover:border-blue-300 hover:bg-blue-50/40">
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {messages.map((m, idx) =>
+              m.role === "user" ? (
+                <div key={m.id} ref={idx === messages.length - 2 ? lastMsgRef : undefined}>
+                  <UserBubble text={m.content} />
+                </div>
+              ) : (
+                <AssistantMessage
+                  key={m.id}
+                  message={m}
+                  busy={busy}
+                  isLast={m.id === lastAssistant?.id}
+                  onFollowUp={(q) => send(q)}
+                  onApprove={(id, ok) => approve(id, ok)}
+                />
+              ),
+            )}
+            {pending && <UserBubble text={pending} />}
+            {live && <LiveProgress live={live} />}
+            <div ref={bottomRef} />
+          </div>
+        </div>
+
+        <div className="border-t bg-white px-5 py-3">
+          <div className="mx-auto flex max-w-4xl items-end gap-2">
+            <Textarea
+              rows={2}
+              value={input}
+              placeholder="Ask a security question, e.g. “Which vendors supporting critical services are deteriorating?”"
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  send();
+                }
+              }}
+              className="resize-none"
+            />
+            {busy ? (
+              <Button variant="outline" size="lg" onClick={() => abortRef.current?.abort()}>
+                <Square /> Stop
+              </Button>
+            ) : (
+              <Button size="lg" onClick={() => send()} disabled={!input.trim()}>
+                <Send /> Send
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function UserBubble({ text }: { text: string }) {
+  return (
+    <div className="flex justify-end">
+      <div className="max-w-[80%] rounded-2xl rounded-br-md bg-blue-600 px-4 py-2.5 text-[13.5px] text-white">{text}</div>
+    </div>
+  );
+}
+
+export type { MessageMeta };

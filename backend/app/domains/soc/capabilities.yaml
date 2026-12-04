@@ -1,0 +1,464 @@
+# SOC analytical capabilities. See vulnerability/capabilities.yaml for available SQL parameters.
+x-weeks: &weeks |
+  SELECT CAST(g.d AS date) AS period
+  FROM generate_series(date_trunc('week', CAST(:as_of AS timestamp)) - interval '25 weeks',
+                       date_trunc('week', CAST(:as_of AS timestamp)) - interval '1 week', interval '1 week') AS g(d)
+
+capabilities:
+  - id: SOC-001
+    name: Incident Volume Trend
+    description: Detects unusual increases in weekly security incident volume.
+    business_objective: Provide early warning of elevated threat activity or control failure.
+    required_entities: [security_incident]
+    required_relationships: [security_incident.involves.asset]
+    required_attributes: [security_incident.occurred_at]
+    methodology: Weekly incident counts for 25 weeks; last 6 weeks compared with the earlier baseline (change, slope, persistence, z-score).
+    time_windows: [42, 175]
+    dimensions: [week]
+    detection_criteria: Recent weekly average at least 20% above baseline.
+    playbook: trend_deterioration_analysis
+    priority: 85
+    default_severity: high
+    keywords: [incident volume, increase, increases, unusual, spike, surge, more incidents, incidents increasing, rise, rising, unusual increases]
+    example_questions: ["Are there unusual increases in security incidents?"]
+    recommended_actions: ["Brief the SOC lead on the {top.deterioration_pct:.0%} rise in incident volume; review staffing and the categories driving it."]
+    parameters:
+      entity: security_incident
+      scope_label: All security incidents
+      recent_periods: 6
+      threshold_pct: 0.2
+      trend_label: Incidents per week
+      title: "Security incident volume is {top.deterioration_pct:.0%} above baseline"
+      summary: "The SOC handled {top.recent_mean:.1f} incidents per week over the last 6 weeks versus {top.baseline_mean:.1f} per week in the preceding baseline (slope {top.slope:+.2f}/week)."
+      severity: {rules: [{when: "deterioration_pct >= 0.5", level: critical}, {when: "deterioration_pct >= 0.25", level: high}], default: medium}
+      business_impact: 0.7
+      metrics:
+        - {column: recent_mean, label: Incidents/week (recent), format: float}
+        - {column: baseline_mean, label: Incidents/week (baseline), format: float}
+      query: |
+        WITH w AS (
+          SELECT CAST(g.d AS date) AS period
+          FROM generate_series(date_trunc('week', CAST(:as_of AS timestamp)) - interval '25 weeks',
+                               date_trunc('week', CAST(:as_of AS timestamp)) - interval '1 week', interval '1 week') AS g(d))
+        SELECT w.period, COUNT(i.incident_id) AS value
+        FROM w LEFT JOIN secdata.security_incidents i ON i.occurred_at >= w.period AND i.occurred_at < w.period + 7
+        GROUP BY w.period ORDER BY w.period
+
+  - id: SOC-002
+    name: Incident Severity Distribution
+    description: Detects a shift toward higher-severity incidents.
+    business_objective: Recognise when the threat mix is getting more serious, even if volume is flat.
+    required_entities: [security_incident]
+    required_relationships: [security_incident.involves.asset]
+    required_attributes: [security_incident.severity]
+    methodology: Share of incidents by severity in the last 45 days vs the preceding 135 days; chi-square deviation and percentage-point shift for critical/high.
+    time_windows: [45, 180]
+    dimensions: [severity]
+    detection_criteria: Critical or high share up by at least 4 percentage points.
+    playbook: distribution_shift_analysis
+    priority: 80
+    default_severity: high
+    keywords: [severity, distribution, high severity, critical incidents, more severe, severity mix, high-severity]
+    example_questions: ["Is the share of high-severity incidents increasing?"]
+    recommended_actions: ["Review the drivers of the {top.severity} incident increase and validate escalation capacity."]
+    parameters:
+      entity: severity
+      id_column: severity
+      name_column: severity
+      focus: [critical, high]
+      threshold_pp: 0.04
+      trend_label: Critical + high incidents per week
+      title: "High-severity incidents are a growing share of SOC workload"
+      summary: "{top.severity} incidents made up {top.current_share:.0%} of incidents in the last 45 days versus {top.baseline_share:.0%} before (+{top.share_change_pp:.0%} pts, χ² {chi_square})."
+      severity: {rules: [{when: "share_change_pp >= 0.08", level: critical}], default: high}
+      business_impact: 0.75
+      metrics:
+        - {column: current_share, label: Share (last 45 days), format: pct}
+        - {column: baseline_share, label: Share (baseline), format: pct}
+        - {column: current_count, label: Incidents (last 45 days), format: int, aggregate: sum}
+      evidence_columns: [severity, current_count, baseline_count, current_share, baseline_share, share_change_pp, chi_component]
+      trend_query: |
+        WITH w AS (
+          SELECT CAST(g.d AS date) AS period
+          FROM generate_series(date_trunc('week', CAST(:as_of AS timestamp)) - interval '25 weeks',
+                               date_trunc('week', CAST(:as_of AS timestamp)) - interval '1 week', interval '1 week') AS g(d))
+        SELECT w.period, COUNT(i.incident_id) AS value
+        FROM w LEFT JOIN secdata.security_incidents i ON i.severity IN ('critical', 'high')
+          AND i.occurred_at >= w.period AND i.occurred_at < w.period + 7
+        GROUP BY w.period ORDER BY w.period
+      query: |
+        SELECT i.severity,
+          COUNT(*) FILTER (WHERE i.occurred_at >= CAST(:as_of AS date) - 45) AS current_count,
+          COUNT(*) FILTER (WHERE i.occurred_at < CAST(:as_of AS date) - 45 AND i.occurred_at >= CAST(:as_of AS date) - 180) AS baseline_count
+        FROM secdata.security_incidents i
+        GROUP BY i.severity
+
+  - id: SOC-003
+    name: Mean Time to Detect Analysis
+    description: Tracks mean time to detect (occurrence to detection) and flags deterioration.
+    business_objective: Ensure detection coverage keeps pace; longer MTTD means longer dwell time.
+    required_entities: [security_incident]
+    required_relationships: [security_incident.contains.security_alert]
+    required_attributes: [security_incident.occurred_at, security_incident.detected_at]
+    methodology: Weekly mean hours from occurrence to detection; recent 6 weeks vs baseline.
+    time_windows: [42, 175]
+    dimensions: [week]
+    detection_criteria: Recent MTTD at least 15% above baseline.
+    playbook: trend_deterioration_analysis
+    priority: 60
+    default_severity: medium
+    keywords: [mttd, time to detect, detection time, dwell time, detect, detection speed]
+    example_questions: ["Is our mean time to detect getting worse?"]
+    recommended_actions: ["Review detection coverage gaps for the categories with the longest detection times."]
+    parameters:
+      entity: security_incident
+      scope_label: Mean time to detect
+      recent_periods: 6
+      threshold_pct: 0.15
+      trend_label: Mean hours to detect
+      title: "Mean time to detect is {top.deterioration_pct:.0%} worse than baseline"
+      summary: "Incidents took {top.recent_mean:.1f} hours on average to detect over the last 6 weeks versus {top.baseline_mean:.1f} hours before."
+      business_impact: 0.6
+      metrics:
+        - {column: recent_mean, label: MTTD hours (recent), format: float}
+        - {column: baseline_mean, label: MTTD hours (baseline), format: float}
+      query: |
+        WITH w AS (
+          SELECT CAST(g.d AS date) AS period
+          FROM generate_series(date_trunc('week', CAST(:as_of AS timestamp)) - interval '25 weeks',
+                               date_trunc('week', CAST(:as_of AS timestamp)) - interval '1 week', interval '1 week') AS g(d))
+        SELECT w.period, ROUND(CAST(AVG(EXTRACT(EPOCH FROM (i.detected_at - i.occurred_at)) / 3600) AS numeric), 2) AS value
+        FROM w LEFT JOIN secdata.security_incidents i ON i.occurred_at >= w.period AND i.occurred_at < w.period + 7
+        GROUP BY w.period ORDER BY w.period
+
+  - id: SOC-004
+    name: Mean Time to Respond Analysis
+    description: Tracks mean time from detection to response and flags slowing response or unusually long handling times.
+    business_objective: Keep containment fast; slower response increases impact.
+    required_entities: [security_incident]
+    required_relationships: [security_incident.contains.security_alert]
+    required_attributes: [security_incident.detected_at, security_incident.responded_at]
+    methodology: Weekly mean hours from detection to first response for incidents detected that week; recent 6 weeks vs baseline with slope and persistence.
+    time_windows: [42, 175]
+    dimensions: [week]
+    detection_criteria: Recent MTTR at least 20% above baseline.
+    playbook: trend_deterioration_analysis
+    priority: 78
+    default_severity: high
+    keywords: [mttr, time to respond, response time, respond, response, resolution time, resolution times, long resolution, longer, slow response, unusually long]
+    example_questions: ["Which incidents have unusually long resolution times?", "Is incident response getting slower?"]
+    recommended_actions: ["Investigate SOC capacity and handoffs: response time is {top.deterioration_pct:.0%} above baseline."]
+    parameters:
+      entity: security_incident
+      scope_label: Mean time to respond
+      recent_periods: 6
+      threshold_pct: 0.2
+      trend_label: Mean hours to respond
+      title: "Incident response is slowing: MTTR is {top.deterioration_pct:.0%} above baseline"
+      summary: "Over the last 6 weeks the SOC took {top.recent_mean:.1f} hours on average to respond after detection versus {top.baseline_mean:.1f} hours in the baseline, rising {top.slope:+.2f} h/week."
+      severity: {rules: [{when: "deterioration_pct >= 0.5", level: high}], default: medium}
+      business_impact: 0.7
+      metrics:
+        - {column: recent_mean, label: MTTR hours (recent), format: float}
+        - {column: baseline_mean, label: MTTR hours (baseline), format: float}
+      query: |
+        WITH w AS (
+          SELECT CAST(g.d AS date) AS period
+          FROM generate_series(date_trunc('week', CAST(:as_of AS timestamp)) - interval '25 weeks',
+                               date_trunc('week', CAST(:as_of AS timestamp)) - interval '1 week', interval '1 week') AS g(d))
+        SELECT w.period, ROUND(CAST(AVG(EXTRACT(EPOCH FROM (i.responded_at - i.detected_at)) / 3600) AS numeric), 2) AS value
+        FROM w LEFT JOIN secdata.security_incidents i ON i.detected_at >= w.period AND i.detected_at < w.period + 7 AND i.responded_at IS NOT NULL
+        GROUP BY w.period ORDER BY w.period
+
+  - id: SOC-005
+    name: Detection Rule Effectiveness
+    description: Identifies detection rules generating excessive false positives relative to their true-positive yield.
+    business_objective: Reduce analyst fatigue and recover triage capacity by tuning noisy detections.
+    required_entities: [detection_rule, security_alert]
+    required_relationships: [security_alert.triggered_by.detection_rule]
+    required_attributes: [security_alert.is_false_positive]
+    methodology: Alert volume, false-positive rate and incidents produced per rule over 180 days; z-scored against all rules.
+    time_windows: [30, 180]
+    dimensions: [rule, source, tactic]
+    detection_criteria: At least 50 alerts and a false-positive rate of 60% or more.
+    playbook: ranked_entity_analysis
+    priority: 84
+    default_severity: medium
+    keywords: [detection rule, detection rules, rule, rules, false positive, false positives, noisy, noise, tuning, excessive, alert fatigue]
+    example_questions: ["Which detection rules are generating excessive false positives?"]
+    recommended_actions: ["Tune or suppress '{top.name}' ({top.rule_id}): {top.false_positives} false positives in {lookback_days} days (~{top.analyst_hours:.0f} analyst hours)."]
+    parameters:
+      lookback_days: 180
+      entity: detection_rule
+      id_column: rule_id
+      name_column: name
+      derived: {analyst_hours: "false_positives * 0.25"}
+      stats_columns: [fp_rate, alerts]
+      criteria: "alerts >= 50 and fp_rate >= 0.6"
+      sort_by: false_positives
+      ascending: false
+      deviation_column: alerts
+      business_impact: 0.5
+      title: "{count} detection rule(s) are generating excessive false positives"
+      summary: "'{top.name}' ({top.rule_id}, {top.source}) raised {top.alerts} alerts in {lookback_days} days, {top.fp_rate:.0%} of them false positives, yet linked to only {top.incidents_linked} incidents. Estimated wasted triage: {top.analyst_hours:.0f} analyst hours."
+      severity: {rules: [{when: "false_positives >= 400", level: high}], default: medium}
+      metrics:
+        - {column: fp_rate, label: False-positive rate, format: pct}
+        - {column: false_positives, label: False positives, format: int, aggregate: sum}
+        - {column: analyst_hours, label: Est. analyst hours wasted, format: int, aggregate: sum}
+        - {column: alerts_30d, label: Alerts (last 30d), format: int, aggregate: sum}
+      trend_label: False positives per week (flagged rules)
+      trend_query: |
+        SELECT CAST(date_trunc('week', al.created_at) AS date) AS period, COUNT(*) AS value
+        FROM secdata.security_alerts al
+        WHERE al.rule_id = ANY(:ids) AND al.is_false_positive AND al.created_at >= CAST(:as_of AS date) - 175
+          AND al.created_at < date_trunc('week', CAST(:as_of AS timestamp))
+        GROUP BY 1 ORDER BY 1
+      query: |
+        SELECT r.rule_id, r.name, r.source, r.severity AS rule_severity, r.tactic,
+          COUNT(al.alert_id) AS alerts,
+          COUNT(*) FILTER (WHERE al.is_false_positive) AS false_positives,
+          ROUND(AVG(CASE WHEN al.is_false_positive THEN 1.0 ELSE 0.0 END), 3) AS fp_rate,
+          COUNT(DISTINCT al.incident_id) AS incidents_linked,
+          COUNT(*) FILTER (WHERE al.created_at >= CAST(:as_of AS date) - 30) AS alerts_30d
+        FROM secdata.detection_rules r
+        JOIN secdata.security_alerts al ON al.rule_id = r.rule_id
+        WHERE al.created_at >= :since
+        GROUP BY r.rule_id, r.name, r.source, r.severity, r.tactic
+
+  - id: SOC-006
+    name: False Positive Trend
+    description: Detects detection rules whose weekly false-positive volume is growing.
+    business_objective: Catch detection drift before it overwhelms triage.
+    required_entities: [detection_rule, security_alert]
+    required_relationships: [security_alert.triggered_by.detection_rule]
+    required_attributes: [security_alert.is_false_positive, security_alert.created_at]
+    methodology: Weekly false positives for the 8 highest-volume rules; per-rule recent 6 weeks vs baseline.
+    time_windows: [42, 175]
+    dimensions: [rule, week]
+    detection_criteria: Recent weekly false positives at least 30% above the rule's baseline, with at least 3 per week.
+    playbook: trend_deterioration_analysis
+    priority: 66
+    default_severity: medium
+    keywords: [false positive trend, false positives increasing, growing noise, fp trend, more false positives]
+    example_questions: ["Are false positives increasing?"]
+    recommended_actions: ["Review recent changes to '{top.group}'; false positives are up {top.deterioration_pct:.0%}."]
+    parameters:
+      entity: detection_rule
+      group_column: series
+      recent_periods: 6
+      threshold_pct: 0.3
+      min_recent: 3
+      trend_label: False positives per week (top rules)
+      title: "False positives from '{top.group}' are up {top.deterioration_pct:.0%}"
+      summary: "{count} high-volume rule(s) show rising false positives. '{top.group}' averaged {top.recent_mean:.1f} false positives per week recently versus {top.baseline_mean:.1f} before."
+      business_impact: 0.45
+      metrics:
+        - {column: recent_mean, label: FP/week (recent), format: float}
+        - {column: baseline_mean, label: FP/week (baseline), format: float}
+        - {column: deterioration_pct, label: Change, format: pct_change}
+      query: |
+        WITH top_rules AS (
+          SELECT al.rule_id FROM secdata.security_alerts al GROUP BY al.rule_id ORDER BY COUNT(*) DESC LIMIT 8
+        ), w AS (
+          SELECT CAST(g.d AS date) AS period
+          FROM generate_series(date_trunc('week', CAST(:as_of AS timestamp)) - interval '25 weeks',
+                               date_trunc('week', CAST(:as_of AS timestamp)) - interval '1 week', interval '1 week') AS g(d))
+        SELECT w.period, r.name AS series, COUNT(al.alert_id) AS value
+        FROM w CROSS JOIN top_rules tr
+        JOIN secdata.detection_rules r ON r.rule_id = tr.rule_id
+        LEFT JOIN secdata.security_alerts al ON al.rule_id = tr.rule_id AND al.is_false_positive
+          AND al.created_at >= w.period AND al.created_at < w.period + 7
+        GROUP BY w.period, r.name ORDER BY w.period
+
+  - id: SOC-007
+    name: Recurring Incident Detection
+    description: Detects incident categories that keep recurring in the same business unit and are accelerating.
+    business_objective: Turn repeated incidents into root-cause remediation instead of repeated response.
+    required_entities: [security_incident]
+    required_relationships: [security_incident.involves.asset]
+    required_attributes: [security_incident.category, security_incident.business_unit]
+    methodology: For each category x business unit, count active weeks over 180 days and compare the last 45 days with the 45-day baseline rate.
+    time_windows: [45, 180]
+    dimensions: [category, business_unit]
+    detection_criteria: Active in 8+ weeks, at least 6 incidents in 45 days and 40% above baseline rate.
+    playbook: ranked_entity_analysis
+    priority: 70
+    default_severity: medium
+    keywords: [recurring, recurrence, repeat, repeated, keeps happening, categories increasing, incident categories, increasing over time, category]
+    example_questions: ["Which incident categories are increasing over time?"]
+    recommended_actions: ["Run a problem-management review for {top.category} incidents in {top.business_unit}."]
+    parameters:
+      entity: security_incident
+      id_column: pattern_id
+      name_column: pattern_id
+      derived: {recurrence_ratio: "last_45d / per_45d_baseline"}
+      stats_columns: [recurrence_ratio, incidents]
+      criteria: "active_weeks >= 8 and last_45d >= 6 and last_45d >= 1.4 * per_45d_baseline and recurrence_ratio_z >= 0.5"
+      sort_by: recurrence_ratio
+      ascending: false
+      business_impact: 0.6
+      title: "{count} incident patterns are recurring and accelerating"
+      summary: "{top.category} incidents in {top.business_unit} occurred in {top.active_weeks} different weeks; the last 45 days saw {top.last_45d} versus a baseline of {top.per_45d_baseline} per 45 days ({top.recurrence_ratio:.1f}x)."
+      severity: {rules: [{when: "category in ['Credential Compromise', 'Data Exfiltration', 'Unauthorized Access'] and recurrence_ratio >= 1.5", level: high}], default: medium}
+      metrics:
+        - {column: last_45d, label: Incidents (last 45d), format: int}
+        - {column: per_45d_baseline, label: Baseline per 45d, format: float}
+        - {column: recurrence_ratio, label: Acceleration, format: float}
+      query: |
+        SELECT i.category || ' / ' || i.business_unit AS pattern_id, i.category, i.business_unit,
+          COUNT(*) AS incidents,
+          COUNT(DISTINCT date_trunc('week', i.occurred_at)) AS active_weeks,
+          COUNT(*) FILTER (WHERE i.occurred_at >= CAST(:as_of AS date) - 45) AS last_45d,
+          ROUND(COUNT(*) FILTER (WHERE i.occurred_at < CAST(:as_of AS date) - 45) / 3.0, 2) AS per_45d_baseline,
+          COUNT(DISTINCT i.actor_id) AS actors
+        FROM secdata.security_incidents i
+        WHERE i.occurred_at >= CAST(:as_of AS date) - 180
+        GROUP BY i.category, i.business_unit
+
+  - id: SOC-008
+    name: Threat Pattern Correlation
+    description: Correlates incidents attributed to the same threat actor across business units to reveal recurring campaigns.
+    business_objective: Recognise coordinated campaigns that individual incident handling misses.
+    required_entities: [threat_actor, security_incident]
+    required_relationships: [security_incident.attributed_to.threat_actor, threat_actor.uses.ioc]
+    required_attributes: [security_incident.business_unit, security_incident.category]
+    methodology: Incidents per attributed actor, business units hit and categories, z-scored across actors.
+    time_windows: [180]
+    dimensions: [threat actor, business unit]
+    detection_criteria: Incident count at least 1.5 SD above other actors and at least 3 business units affected.
+    playbook: ranked_entity_analysis
+    priority: 82
+    default_severity: high
+    keywords: [attack pattern, attack patterns, campaign, threat actor, actor, across business units, coordinated, correlation, recurring attack]
+    example_questions: ["Are there recurring attack patterns across business units?"]
+    recommended_actions: ["Open a threat hunt for {top.name} IOCs across {top.units}; brief affected business units."]
+    parameters:
+      lookback_days: 180
+      entity: threat_actor
+      id_column: actor_id
+      name_column: name
+      stats_columns: [incidents]
+      criteria: "incidents_z >= 1.5 and business_units >= 3"
+      sort_by: incidents
+      ascending: false
+      business_impact: 0.8
+      title: "Recurring campaign: {top.name} is hitting {top.business_units} business units"
+      summary: "{top.name} ({top.motivation}) is linked to {top.incidents} incidents in {lookback_days} days across {top.units}, mainly {top.categories}; {top.last_45d} were in the last 45 days."
+      severity: {rules: [{when: "last_45d >= 8", level: critical}], default: high}
+      metrics:
+        - {column: incidents, label: Attributed incidents, format: int}
+        - {column: business_units, label: Business units, format: int}
+        - {column: last_45d, label: Incidents (last 45d), format: int}
+      trend_label: Attributed incidents per month
+      trend_recent_periods: 2
+      trend_query: |
+        SELECT CAST(date_trunc('month', i.occurred_at) AS date) AS period, COUNT(*) AS value
+        FROM secdata.security_incidents i
+        WHERE i.actor_id = ANY(:ids) AND i.occurred_at >= CAST(:as_of AS date) - 180
+        GROUP BY 1 ORDER BY 1
+      query: |
+        SELECT ta.actor_id, ta.name, ta.motivation,
+          COUNT(DISTINCT i.incident_id) AS incidents,
+          COUNT(DISTINCT i.business_unit) AS business_units,
+          STRING_AGG(DISTINCT i.business_unit, ', ') AS units,
+          STRING_AGG(DISTINCT i.category, ', ') AS categories,
+          COUNT(DISTINCT i.incident_id) FILTER (WHERE i.occurred_at >= CAST(:as_of AS date) - 45) AS last_45d
+        FROM secdata.threat_actors ta
+        JOIN secdata.security_incidents i ON i.actor_id = ta.actor_id
+        WHERE i.occurred_at >= :since
+        GROUP BY ta.actor_id, ta.name, ta.motivation
+
+  - id: SOC-009
+    name: Incident Escalation Analysis
+    description: Detects incident categories whose escalation rate has risen.
+    business_objective: Spot categories where frontline handling is failing or impact is increasing.
+    required_entities: [security_incident]
+    required_relationships: [security_incident.involves.asset]
+    required_attributes: [security_incident.escalated, security_incident.category]
+    methodology: Escalation rate per category in the last 45 days vs the preceding 135 days.
+    time_windows: [45, 180]
+    dimensions: [category]
+    detection_criteria: At least 10 recent incidents and escalation rate up 10+ percentage points.
+    playbook: ranked_entity_analysis
+    priority: 64
+    default_severity: medium
+    keywords: [escalation, escalations, escalated, escalating, tier 2, tier 3]
+    example_questions: ["Are incident escalations increasing?"]
+    recommended_actions: ["Review playbooks and tier-1 handling for {top.category} incidents."]
+    parameters:
+      entity: security_incident
+      id_column: category
+      name_column: category
+      derived: {escalation_change: "escalation_rate_recent - escalation_rate_baseline"}
+      stats_columns: [escalation_change]
+      criteria: "recent_incidents >= 10 and escalation_change >= 0.1"
+      sort_by: escalation_change
+      ascending: false
+      baseline_pairs: [[escalation_rate_recent, escalation_rate_baseline, higher_is_worse]]
+      business_impact: 0.55
+      title: "Escalation rates are rising for {count} incident categories"
+      summary: "{top.category} incidents were escalated {top.escalation_rate_recent:.0%} of the time in the last 45 days versus {top.escalation_rate_baseline:.0%} before."
+      metrics:
+        - {column: escalation_rate_recent, label: Escalation rate (recent), format: pct}
+        - {column: escalation_rate_baseline, label: Escalation rate (baseline), format: pct}
+        - {column: recent_incidents, label: Recent incidents, format: int, aggregate: sum}
+      query: |
+        SELECT i.category,
+          COUNT(*) FILTER (WHERE i.occurred_at >= CAST(:as_of AS date) - 45) AS recent_incidents,
+          ROUND(AVG(CASE WHEN i.escalated THEN 1.0 ELSE 0.0 END) FILTER (WHERE i.occurred_at >= CAST(:as_of AS date) - 45), 3) AS escalation_rate_recent,
+          ROUND(AVG(CASE WHEN i.escalated THEN 1.0 ELSE 0.0 END) FILTER (WHERE i.occurred_at < CAST(:as_of AS date) - 45 AND i.occurred_at >= CAST(:as_of AS date) - 180), 3) AS escalation_rate_baseline
+        FROM secdata.security_incidents i
+        GROUP BY i.category
+
+  - id: SOC-010
+    name: High-Risk Asset Exposure
+    description: Finds assets involved in an unusual cluster of incidents.
+    business_objective: Identify compromised or repeatedly targeted assets that need containment or rebuild.
+    required_entities: [asset, security_incident]
+    required_relationships: [security_incident.involves.asset, asset.corresponds_to.server]
+    required_attributes: [asset.criticality]
+    methodology: Incidents involving each asset over 180 days, z-scored across assets; server assets are linked to the vulnerability server inventory.
+    time_windows: [180]
+    dimensions: [asset, business unit]
+    detection_criteria: Six or more incidents and at least 2.5 SD above the asset mean.
+    playbook: ranked_entity_analysis
+    priority: 83
+    default_severity: high
+    keywords: [asset, assets, cluster, clusters, specific assets, targeted, compromised, repeatedly, hosts, high-risk asset]
+    example_questions: ["Which assets are involved in clusters of incidents?"]
+    recommended_actions: ["Isolate and forensically review {top.name}; check its vulnerability backlog via the linked server {top.server_id}."]
+    parameters:
+      lookback_days: 180
+      entity: asset
+      id_column: asset_id
+      name_column: name
+      stats_columns: [incidents]
+      criteria: "incidents >= 6 and incidents_z >= 2.5"
+      sort_by: incidents
+      ascending: false
+      title: "{count} assets are at the centre of incident clusters"
+      summary: "{top.name} ({top.asset_type}, {top.criticality}) was involved in {top.incidents} incidents in {lookback_days} days ({top.high_sev_incidents} high/critical) — the asset median is {pop.incidents.median:.0f}."
+      severity: {rules: [{when: "high_sev_incidents >= 4", level: critical}], default: high}
+      metrics:
+        - {column: incidents, label: Incidents, format: int}
+        - {column: high_sev_incidents, label: High/critical incidents, format: int}
+        - {column: open_incidents, label: Unresolved, format: int, aggregate: sum}
+      trend_label: Incidents per month (flagged assets)
+      trend_recent_periods: 2
+      trend_query: |
+        SELECT CAST(date_trunc('month', i.occurred_at) AS date) AS period, COUNT(DISTINCT i.incident_id) AS value
+        FROM secdata.security_incidents i
+        JOIN secdata.incident_assets ia ON ia.incident_id = i.incident_id
+        WHERE ia.asset_id = ANY(:ids) AND i.occurred_at >= CAST(:as_of AS date) - 180
+        GROUP BY 1 ORDER BY 1
+      query: |
+        SELECT a.asset_id, a.hostname AS name, a.asset_type, a.criticality, a.business_unit, a.server_id,
+          COUNT(DISTINCT ia.incident_id) AS incidents,
+          COUNT(DISTINCT ia.incident_id) FILTER (WHERE i.severity IN ('critical', 'high')) AS high_sev_incidents,
+          COUNT(DISTINCT ia.incident_id) FILTER (WHERE i.resolved_at IS NULL) AS open_incidents
+        FROM secdata.assets a
+        JOIN secdata.incident_assets ia ON ia.asset_id = a.asset_id
+        JOIN secdata.security_incidents i ON i.incident_id = ia.incident_id
+        WHERE i.occurred_at >= :since
+        GROUP BY a.asset_id, a.hostname, a.asset_type, a.criticality, a.business_unit, a.server_id

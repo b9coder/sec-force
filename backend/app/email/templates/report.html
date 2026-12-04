@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>{{ title }}</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#0f172a">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:24px 0">
+<tr><td align="center">
+<table role="presentation" width="680" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+  <tr><td style="background:#0b1220;padding:20px 28px">
+    <div style="color:#93c5fd;font-size:12px;letter-spacing:.08em;text-transform:uppercase">SecForce Security Intelligence</div>
+    <div style="color:#ffffff;font-size:20px;font-weight:600;margin-top:4px">{{ title }}</div>
+    <div style="color:#94a3b8;font-size:12px;margin-top:6px">
+      {% if job.name %}Job: {{ job.name }} · {% endif %}{% if job.lookback_days %}Lookback: {{ job.lookback_days }} days · {% endif %}{% if as_of %}Data as of {{ as_of }}{% endif %}
+    </div>
+  </td></tr>
+
+  <tr><td style="padding:20px 28px 4px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td style="padding:10px;border:1px solid #e2e8f0;border-radius:6px;text-align:center"><div style="font-size:22px;font-weight:700">{{ total }}</div><div style="font-size:11px;color:#64748b">Signals</div></td>
+      <td width="8"></td>
+      <td style="padding:10px;border:1px solid #fecaca;border-radius:6px;text-align:center"><div style="font-size:22px;font-weight:700;color:#b91c1c">{{ counts.critical }}</div><div style="font-size:11px;color:#64748b">Critical</div></td>
+      <td width="8"></td>
+      <td style="padding:10px;border:1px solid #fed7aa;border-radius:6px;text-align:center"><div style="font-size:22px;font-weight:700;color:#c2410c">{{ counts.high }}</div><div style="font-size:11px;color:#64748b">High</div></td>
+      <td width="8"></td>
+      <td style="padding:10px;border:1px solid #e2e8f0;border-radius:6px;text-align:center"><div style="font-size:22px;font-weight:700">{{ worsening|length }}</div><div style="font-size:11px;color:#64748b">Worsening trends</div></td>
+    </tr></table>
+  </td></tr>
+
+  <tr><td style="padding:12px 28px">
+    <div style="font-size:13px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.05em">Executive summary</div>
+    <div style="font-size:14px;line-height:1.55">{{ narrative_html|safe }}</div>
+  </td></tr>
+
+  {% if top_entities %}
+  <tr><td style="padding:4px 28px 12px">
+    <div style="font-size:13px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Top affected entities</div>
+    {% for e in top_entities %}<span style="display:inline-block;margin:0 6px 6px 0;padding:3px 8px;border:1px solid #cbd5e1;border-radius:12px;font-size:12px">{{ e.name }} <span style="color:#64748b">· {{ e.type }}</span></span>{% endfor %}
+  </td></tr>
+  {% endif %}
+
+  <tr><td style="padding:4px 28px">
+    <div style="font-size:13px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.05em;margin:8px 0">Findings</div>
+    {% for s in insights %}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e2e8f0;border-left:4px solid {{ s._color }};border-radius:6px;margin-bottom:12px">
+      <tr><td style="padding:12px 14px">
+        <div style="font-size:11px;color:#64748b">#{{ s.rank }} · {{ s.domain_name or s.domain }} · <span style="color:{{ s._color }};font-weight:600;text-transform:uppercase">{{ s.severity }}</span> · {{ s.classification }} · confidence {{ '%.0f'|format((s.confidence or 0) * 100) }}%</div>
+        <div style="font-size:15px;font-weight:600;margin:4px 0">{{ s.title }}</div>
+        <div style="font-size:13px;line-height:1.5;color:#334155">{{ s.summary }}</div>
+        {% if s._metrics %}
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px"><tr>
+          {% for label, value in s._metrics %}<td style="padding:4px 12px 4px 0"><div style="font-size:15px;font-weight:600">{{ value }}</div><div style="font-size:11px;color:#64748b">{{ label }}</div></td>{% endfor %}
+        </tr></table>
+        {% endif %}
+        {% if s._bars %}
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px;height:44px"><tr valign="bottom">
+          {% for b in s._bars %}<td style="padding-right:2px"><div style="width:10px;height:{{ b }}px;background:{{ s._color }};opacity:.75"></div></td>{% endfor %}
+          <td style="padding-left:8px;font-size:11px;color:#64748b">{{ s.trend.label }}</td>
+        </tr></table>
+        {% endif %}
+        {% if s._entities %}<div style="font-size:12px;color:#475569;margin-top:6px"><strong>Affected:</strong> {{ s._entities }}</div>{% endif %}
+        {% if s.recommended_action %}<div style="font-size:12px;margin-top:6px"><strong>Recommended action:</strong> {{ s.recommended_action }}</div>{% endif %}
+        <div style="font-size:11px;color:#94a3b8;margin-top:6px">Evidence: {{ s.evidence.row_count }} records · sources {{ (s.data_sources or [])|join(', ') }}</div>
+      </td></tr>
+    </table>
+    {% endfor %}
+  </td></tr>
+
+  {% if recommended %}
+  <tr><td style="padding:4px 28px 12px">
+    <div style="font-size:13px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.05em">Recommended actions</div>
+    <ol style="font-size:13px;line-height:1.5;padding-left:18px">{% for r in recommended %}<li>{{ r }}</li>{% endfor %}</ol>
+  </td></tr>
+  {% endif %}
+
+  <tr><td style="padding:8px 28px 24px">
+    <a href="{{ link }}" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:6px;font-size:13px;font-weight:600">View full findings and evidence</a>
+    <div style="font-size:11px;color:#94a3b8;margin-top:12px">Investigation {{ investigation_id }}. Confirmed findings, potential signals and hypotheses are labelled separately; correlations are not presented as causes. Generated by SecForce from synthetic sample data.</div>
+  </td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>

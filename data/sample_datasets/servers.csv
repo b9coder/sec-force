@@ -1,0 +1,301 @@
+server_id,hostname,os,environment,datacenter,criticality,ip_address
+SRV0001,pro-web-0001,RHEL 8,production,DC-East,high,10.0.0.1
+SRV0002,pro-app-0002,Ubuntu 22.04,production,DC-East,high,10.0.0.2
+SRV0003,pro-mq-0003,Windows Server 2022,production,Cloud-Region-2,medium,10.0.0.3
+SRV0004,pro-db-0004,Windows Server 2022,production,Cloud-Region-2,low,10.0.0.4
+SRV0005,pro-app-0005,Windows Server 2019,production,Cloud-Region-1,low,10.0.0.5
+SRV0006,pro-web-0006,Ubuntu 22.04,production,DC-East,high,10.0.0.6
+SRV0007,pro-web-0007,Windows Server 2019,production,Cloud-Region-2,medium,10.0.0.7
+SRV0008,pro-mq-0008,Windows Server 2022,production,DC-East,low,10.0.0.8
+SRV0009,pro-app-0009,Ubuntu 22.04,production,Cloud-Region-1,medium,10.0.0.9
+SRV0010,pro-app-0010,Windows Server 2019,production,DC-East,low,10.0.0.10
+SRV0011,pro-mq-0011,RHEL 8,production,DC-West,medium,10.0.1.11
+SRV0012,pro-mq-0012,Windows Server 2019,production,DC-East,high,10.0.1.12
+SRV0013,pro-web-0013,Windows Server 2022,production,DC-West,medium,10.0.1.13
+SRV0014,pro-mq-0014,Windows Server 2019,production,DC-East,critical,10.0.1.14
+SRV0015,pro-db-0015,RHEL 9,production,Cloud-Region-1,critical,10.0.1.15
+SRV0016,pro-mq-0016,RHEL 8,production,DC-West,critical,10.0.1.16
+SRV0017,pro-mq-0017,RHEL 8,production,DC-West,low,10.0.1.17
+SRV0018,pro-web-0018,Windows Server 2022,production,Cloud-Region-1,low,10.0.1.18
+SRV0019,pro-mq-0019,Windows Server 2019,production,DC-West,low,10.0.1.19
+SRV0020,pro-db-0020,Windows Server 2019,production,DC-West,high,10.0.1.20
+SRV0021,pro-app-0021,Ubuntu 22.04,production,Cloud-Region-2,medium,10.0.2.21
+SRV0022,pro-web-0022,RHEL 8,production,Cloud-Region-1,medium,10.0.2.22
+SRV0023,pro-mq-0023,RHEL 9,production,Cloud-Region-2,low,10.0.2.23
+SRV0024,pro-web-0024,Ubuntu 22.04,production,Cloud-Region-2,low,10.0.2.24
+SRV0025,pro-web-0025,RHEL 9,production,DC-West,low,10.0.2.25
+SRV0026,pro-db-0026,Windows Server 2019,production,DC-East,medium,10.0.2.26
+SRV0027,pro-mq-0027,Windows Server 2019,production,Cloud-Region-2,high,10.0.2.27
+SRV0028,pro-mq-0028,RHEL 8,production,DC-West,medium,10.0.2.28
+SRV0029,pro-app-0029,Windows Server 2019,production,DC-East,low,10.0.2.29
+SRV0030,pro-app-0030,RHEL 9,production,Cloud-Region-2,high,10.0.2.30
+SRV0031,pro-app-0031,Windows Server 2019,production,Cloud-Region-1,medium,10.0.3.31
+SRV0032,pro-mq-0032,RHEL 8,production,Cloud-Region-1,low,10.0.3.32
+SRV0033,pro-web-0033,Windows Server 2019,production,DC-East,critical,10.0.3.33
+SRV0034,pro-db-0034,Ubuntu 22.04,production,DC-West,critical,10.0.3.34
+SRV0035,pro-mq-0035,RHEL 8,production,DC-East,low,10.0.3.35
+SRV0036,pro-db-0036,Ubuntu 22.04,production,DC-East,critical,10.0.3.36
+SRV0037,pro-web-0037,RHEL 8,production,Cloud-Region-1,medium,10.0.3.37
+SRV0038,pro-web-0038,Windows Server 2019,production,DC-West,high,10.0.3.38
+SRV0039,pro-mq-0039,Windows Server 2022,production,DC-West,high,10.0.3.39
+SRV0040,pro-db-0040,RHEL 8,production,Cloud-Region-2,high,10.0.3.40
+SRV0041,pro-mq-0041,Windows Server 2022,production,DC-West,high,10.0.4.41
+SRV0042,pro-mq-0042,Ubuntu 22.04,production,Cloud-Region-2,medium,10.0.4.42
+SRV0043,pro-app-0043,Windows Server 2019,production,Cloud-Region-1,high,10.0.4.43
+SRV0044,pro-app-0044,Windows Server 2019,production,Cloud-Region-1,medium,10.0.4.44
+SRV0045,pro-mq-0045,Ubuntu 22.04,production,Cloud-Region-2,medium,10.0.4.45
+SRV0046,pro-db-0046,Windows Server 2019,production,Cloud-Region-2,critical,10.0.4.46
+SRV0047,pro-db-0047,Windows Server 2019,production,Cloud-Region-1,medium,10.0.4.47
+SRV0048,pro-web-0048,RHEL 8,production,Cloud-Region-2,medium,10.0.4.48
+SRV0049,pro-app-0049,Windows Server 2022,production,DC-East,low,10.0.4.49
+SRV0050,pro-web-0050,RHEL 9,production,Cloud-Region-1,high,10.0.4.50
+SRV0051,pro-db-0051,Windows Server 2022,production,Cloud-Region-1,high,10.0.5.51
+SRV0052,pro-app-0052,RHEL 8,production,Cloud-Region-1,low,10.0.5.52
+SRV0053,pro-app-0053,Windows Server 2022,production,Cloud-Region-1,high,10.0.5.53
+SRV0054,pro-app-0054,Ubuntu 22.04,production,Cloud-Region-1,low,10.0.5.54
+SRV0055,pro-db-0055,RHEL 9,production,DC-West,medium,10.0.5.55
+SRV0056,pro-web-0056,RHEL 9,production,Cloud-Region-1,low,10.0.5.56
+SRV0057,pro-web-0057,Ubuntu 22.04,production,DC-East,low,10.0.5.57
+SRV0058,pro-app-0058,RHEL 9,production,DC-West,low,10.0.5.58
+SRV0059,pro-web-0059,RHEL 8,production,Cloud-Region-2,critical,10.0.5.59
+SRV0060,pro-web-0060,Windows Server 2022,production,DC-East,low,10.0.5.60
+SRV0061,pro-web-0061,Ubuntu 22.04,production,Cloud-Region-2,medium,10.0.6.61
+SRV0062,pro-app-0062,RHEL 9,production,Cloud-Region-2,critical,10.0.6.62
+SRV0063,pro-web-0063,Windows Server 2022,production,DC-West,critical,10.0.6.63
+SRV0064,pro-mq-0064,Ubuntu 22.04,production,Cloud-Region-2,critical,10.0.6.64
+SRV0065,pro-db-0065,RHEL 8,production,DC-East,medium,10.0.6.65
+SRV0066,pro-mq-0066,RHEL 8,production,DC-East,high,10.0.6.66
+SRV0067,pro-db-0067,Windows Server 2019,production,Cloud-Region-2,medium,10.0.6.67
+SRV0068,pro-mq-0068,Windows Server 2022,production,DC-West,low,10.0.6.68
+SRV0069,pro-app-0069,Windows Server 2019,production,Cloud-Region-2,medium,10.0.6.69
+SRV0070,pro-app-0070,Ubuntu 22.04,production,DC-West,low,10.0.6.70
+SRV0071,pro-mq-0071,RHEL 9,production,Cloud-Region-1,critical,10.0.7.71
+SRV0072,pro-web-0072,Windows Server 2022,production,Cloud-Region-1,critical,10.0.7.72
+SRV0073,pro-mq-0073,Ubuntu 22.04,production,DC-West,critical,10.0.7.73
+SRV0074,pro-mq-0074,RHEL 8,production,DC-West,critical,10.0.7.74
+SRV0075,pro-app-0075,Ubuntu 22.04,production,DC-West,high,10.0.7.75
+SRV0076,pro-db-0076,RHEL 8,production,DC-West,high,10.0.7.76
+SRV0077,pro-db-0077,Ubuntu 22.04,production,DC-West,critical,10.0.7.77
+SRV0078,pro-web-0078,RHEL 9,production,DC-West,medium,10.0.7.78
+SRV0079,pro-db-0079,RHEL 8,production,DC-East,high,10.0.7.79
+SRV0080,pro-app-0080,Ubuntu 22.04,production,DC-West,medium,10.0.7.80
+SRV0081,pro-app-0081,RHEL 9,production,Cloud-Region-1,critical,10.0.8.81
+SRV0082,pro-db-0082,Windows Server 2019,production,DC-East,critical,10.0.8.82
+SRV0083,pro-mq-0083,Windows Server 2019,production,Cloud-Region-1,critical,10.0.8.83
+SRV0084,pro-mq-0084,Windows Server 2022,production,DC-West,critical,10.0.8.84
+SRV0085,pro-web-0085,Windows Server 2019,production,DC-East,critical,10.0.8.85
+SRV0086,pro-mq-0086,Windows Server 2019,production,Cloud-Region-2,critical,10.0.8.86
+SRV0087,pro-mq-0087,Windows Server 2019,production,DC-East,critical,10.0.8.87
+SRV0088,pro-web-0088,Windows Server 2022,production,DC-West,critical,10.0.8.88
+SRV0089,pro-db-0089,Ubuntu 22.04,production,Cloud-Region-1,low,10.0.8.89
+SRV0090,pro-web-0090,Windows Server 2019,production,Cloud-Region-2,critical,10.0.8.90
+SRV0091,pro-app-0091,Windows Server 2022,production,DC-West,low,10.0.9.91
+SRV0092,pro-mq-0092,RHEL 9,production,Cloud-Region-2,medium,10.0.9.92
+SRV0093,pro-mq-0093,Windows Server 2019,production,Cloud-Region-2,critical,10.0.9.93
+SRV0094,pro-web-0094,Windows Server 2019,production,Cloud-Region-1,medium,10.0.9.94
+SRV0095,pro-web-0095,RHEL 9,production,Cloud-Region-2,critical,10.0.9.95
+SRV0096,pro-app-0096,RHEL 8,production,DC-East,low,10.0.9.96
+SRV0097,pro-app-0097,Ubuntu 22.04,production,DC-West,critical,10.0.9.97
+SRV0098,pro-web-0098,RHEL 8,production,Cloud-Region-2,medium,10.0.9.98
+SRV0099,pro-mq-0099,RHEL 8,production,Cloud-Region-1,medium,10.0.9.99
+SRV0100,pro-web-0100,RHEL 8,production,DC-West,high,10.0.9.100
+SRV0101,pro-mq-0101,RHEL 9,production,DC-East,medium,10.0.10.101
+SRV0102,pro-web-0102,RHEL 8,production,Cloud-Region-1,high,10.0.10.102
+SRV0103,pro-mq-0103,Windows Server 2022,production,DC-East,medium,10.0.10.103
+SRV0104,pro-app-0104,RHEL 9,production,Cloud-Region-1,medium,10.0.10.104
+SRV0105,pro-web-0105,Ubuntu 22.04,production,DC-East,high,10.0.10.105
+SRV0106,pro-db-0106,Windows Server 2022,production,Cloud-Region-2,critical,10.0.10.106
+SRV0107,pro-db-0107,RHEL 8,production,DC-East,high,10.0.10.107
+SRV0108,pro-mq-0108,Windows Server 2019,production,Cloud-Region-2,medium,10.0.10.108
+SRV0109,pro-db-0109,Ubuntu 22.04,production,Cloud-Region-1,medium,10.0.10.109
+SRV0110,pro-app-0110,RHEL 8,production,DC-West,high,10.0.10.110
+SRV0111,pro-app-0111,RHEL 8,production,Cloud-Region-1,low,10.0.11.111
+SRV0112,pro-mq-0112,Windows Server 2019,production,Cloud-Region-2,low,10.0.11.112
+SRV0113,pro-web-0113,RHEL 9,production,DC-East,medium,10.0.11.113
+SRV0114,pro-mq-0114,RHEL 8,production,Cloud-Region-1,low,10.0.11.114
+SRV0115,pro-web-0115,RHEL 8,production,DC-West,low,10.0.11.115
+SRV0116,pro-app-0116,RHEL 8,production,DC-West,medium,10.0.11.116
+SRV0117,pro-db-0117,RHEL 9,production,Cloud-Region-1,medium,10.0.11.117
+SRV0118,pro-web-0118,RHEL 8,production,DC-East,low,10.0.11.118
+SRV0119,pro-mq-0119,RHEL 9,production,DC-West,low,10.0.11.119
+SRV0120,pro-db-0120,Windows Server 2022,production,Cloud-Region-1,critical,10.0.11.120
+SRV0121,pro-mq-0121,RHEL 8,production,Cloud-Region-2,critical,10.0.12.121
+SRV0122,pro-mq-0122,RHEL 8,production,Cloud-Region-1,low,10.0.12.122
+SRV0123,pro-mq-0123,Windows Server 2019,production,Cloud-Region-1,critical,10.0.12.123
+SRV0124,pro-mq-0124,RHEL 8,production,Cloud-Region-1,high,10.0.12.124
+SRV0125,pro-mq-0125,Ubuntu 22.04,production,DC-East,low,10.0.12.125
+SRV0126,pro-app-0126,RHEL 9,production,Cloud-Region-2,low,10.0.12.126
+SRV0127,pro-app-0127,Windows Server 2019,production,Cloud-Region-1,medium,10.0.12.127
+SRV0128,pro-db-0128,Ubuntu 22.04,production,DC-West,critical,10.0.12.128
+SRV0129,pro-app-0129,Windows Server 2022,production,DC-West,medium,10.0.12.129
+SRV0130,pro-web-0130,RHEL 9,production,DC-West,critical,10.0.12.130
+SRV0131,pro-db-0131,Ubuntu 22.04,production,DC-West,high,10.0.13.131
+SRV0132,pro-db-0132,RHEL 8,production,DC-West,low,10.0.13.132
+SRV0133,pro-mq-0133,Windows Server 2022,production,Cloud-Region-2,medium,10.0.13.133
+SRV0134,pro-web-0134,RHEL 9,production,Cloud-Region-2,critical,10.0.13.134
+SRV0135,pro-mq-0135,Windows Server 2019,production,Cloud-Region-1,medium,10.0.13.135
+SRV0136,pro-app-0136,Ubuntu 22.04,production,DC-East,medium,10.0.13.136
+SRV0137,pro-mq-0137,Windows Server 2019,production,DC-East,critical,10.0.13.137
+SRV0138,pro-web-0138,Ubuntu 22.04,production,DC-East,critical,10.0.13.138
+SRV0139,pro-mq-0139,Windows Server 2019,production,DC-East,low,10.0.13.139
+SRV0140,pro-db-0140,Ubuntu 22.04,production,Cloud-Region-2,high,10.0.13.140
+SRV0141,pro-app-0141,Windows Server 2019,production,DC-East,medium,10.0.14.141
+SRV0142,pro-app-0142,Windows Server 2022,production,DC-West,critical,10.0.14.142
+SRV0143,pro-db-0143,Windows Server 2019,production,Cloud-Region-2,high,10.0.14.143
+SRV0144,pro-web-0144,Ubuntu 22.04,production,Cloud-Region-1,low,10.0.14.144
+SRV0145,pro-mq-0145,Ubuntu 22.04,production,DC-East,medium,10.0.14.145
+SRV0146,pro-app-0146,Ubuntu 22.04,production,DC-East,low,10.0.14.146
+SRV0147,pro-web-0147,Ubuntu 22.04,production,DC-West,medium,10.0.14.147
+SRV0148,pro-app-0148,Windows Server 2022,production,DC-West,medium,10.0.14.148
+SRV0149,pro-web-0149,Windows Server 2019,production,DC-West,critical,10.0.14.149
+SRV0150,pro-web-0150,Windows Server 2022,production,Cloud-Region-2,medium,10.0.14.150
+SRV0151,pro-db-0151,Windows Server 2022,production,DC-East,low,10.0.15.151
+SRV0152,pro-web-0152,RHEL 8,production,Cloud-Region-1,medium,10.0.15.152
+SRV0153,pro-db-0153,RHEL 9,production,Cloud-Region-1,low,10.0.15.153
+SRV0154,pro-db-0154,RHEL 9,production,DC-West,high,10.0.15.154
+SRV0155,pro-app-0155,Ubuntu 22.04,production,DC-East,critical,10.0.15.155
+SRV0156,pro-web-0156,Windows Server 2022,production,DC-West,low,10.0.15.156
+SRV0157,pro-db-0157,RHEL 9,production,DC-West,high,10.0.15.157
+SRV0158,pro-mq-0158,RHEL 8,production,Cloud-Region-2,medium,10.0.15.158
+SRV0159,pro-db-0159,Windows Server 2019,production,Cloud-Region-1,low,10.0.15.159
+SRV0160,pro-db-0160,Windows Server 2022,production,DC-West,medium,10.0.15.160
+SRV0161,pro-mq-0161,RHEL 9,production,Cloud-Region-1,low,10.0.16.161
+SRV0162,pro-mq-0162,Ubuntu 22.04,production,Cloud-Region-2,low,10.0.16.162
+SRV0163,pro-db-0163,RHEL 9,production,DC-West,medium,10.0.16.163
+SRV0164,pro-app-0164,Windows Server 2019,production,Cloud-Region-1,critical,10.0.16.164
+SRV0165,pro-app-0165,Ubuntu 22.04,production,DC-East,high,10.0.16.165
+SRV0166,pro-web-0166,Windows Server 2019,production,DC-West,low,10.0.16.166
+SRV0167,pro-app-0167,RHEL 9,production,Cloud-Region-2,medium,10.0.16.167
+SRV0168,pro-app-0168,Windows Server 2019,production,DC-East,low,10.0.16.168
+SRV0169,pro-web-0169,RHEL 9,production,Cloud-Region-2,critical,10.0.16.169
+SRV0170,pro-web-0170,RHEL 9,production,DC-East,medium,10.0.16.170
+SRV0171,pro-app-0171,Ubuntu 22.04,production,DC-West,high,10.0.17.171
+SRV0172,pro-app-0172,Ubuntu 22.04,production,Cloud-Region-2,high,10.0.17.172
+SRV0173,pro-mq-0173,Windows Server 2019,production,DC-East,critical,10.0.17.173
+SRV0174,pro-app-0174,Ubuntu 22.04,production,DC-West,high,10.0.17.174
+SRV0175,pro-mq-0175,RHEL 8,production,Cloud-Region-1,high,10.0.17.175
+SRV0176,pro-web-0176,RHEL 8,production,DC-East,high,10.0.17.176
+SRV0177,pro-mq-0177,Windows Server 2022,production,Cloud-Region-2,critical,10.0.17.177
+SRV0178,pro-app-0178,Windows Server 2019,production,DC-East,high,10.0.17.178
+SRV0179,pro-db-0179,Ubuntu 22.04,production,Cloud-Region-2,critical,10.0.17.179
+SRV0180,pro-web-0180,RHEL 9,production,Cloud-Region-2,high,10.0.17.180
+SRV0181,pro-app-0181,Windows Server 2022,production,Cloud-Region-1,critical,10.0.18.181
+SRV0182,pro-app-0182,Windows Server 2019,production,Cloud-Region-2,critical,10.0.18.182
+SRV0183,pro-mq-0183,Ubuntu 22.04,production,Cloud-Region-1,critical,10.0.18.183
+SRV0184,pro-web-0184,RHEL 8,production,Cloud-Region-1,high,10.0.18.184
+SRV0185,pro-app-0185,Windows Server 2022,production,Cloud-Region-1,high,10.0.18.185
+SRV0186,pro-app-0186,Ubuntu 22.04,production,Cloud-Region-1,high,10.0.18.186
+SRV0187,pro-mq-0187,Windows Server 2019,production,DC-West,high,10.0.18.187
+SRV0188,pro-app-0188,Windows Server 2019,production,DC-East,medium,10.0.18.188
+SRV0189,pro-db-0189,RHEL 8,production,DC-West,critical,10.0.18.189
+SRV0190,pro-web-0190,Ubuntu 22.04,production,Cloud-Region-2,low,10.0.18.190
+SRV0191,pro-web-0191,RHEL 8,production,DC-West,medium,10.0.19.191
+SRV0192,pro-web-0192,RHEL 8,production,Cloud-Region-1,medium,10.0.19.192
+SRV0193,pro-app-0193,Ubuntu 22.04,production,Cloud-Region-2,low,10.0.19.193
+SRV0194,pro-mq-0194,Windows Server 2019,production,Cloud-Region-1,high,10.0.19.194
+SRV0195,pro-mq-0195,Windows Server 2019,production,Cloud-Region-1,medium,10.0.19.195
+SRV0196,pro-app-0196,Windows Server 2019,production,DC-East,low,10.0.19.196
+SRV0197,pro-db-0197,Windows Server 2022,production,Cloud-Region-1,medium,10.0.19.197
+SRV0198,pro-app-0198,RHEL 8,production,Cloud-Region-1,medium,10.0.19.198
+SRV0199,pro-web-0199,Windows Server 2019,production,Cloud-Region-2,high,10.0.19.199
+SRV0200,pro-mq-0200,Ubuntu 22.04,production,Cloud-Region-2,critical,10.0.19.200
+SRV0201,dr-web-0201,Windows Server 2022,dr,Cloud-Region-2,medium,10.0.20.201
+SRV0202,dr-app-0202,RHEL 8,dr,Cloud-Region-2,medium,10.0.20.202
+SRV0203,dr-db-0203,RHEL 8,dr,DC-West,low,10.0.20.203
+SRV0204,sta-db-0204,RHEL 8,staging,DC-West,medium,10.0.20.204
+SRV0205,dev-mq-0205,Windows Server 2022,development,DC-East,high,10.0.20.205
+SRV0206,dr-mq-0206,Ubuntu 22.04,dr,Cloud-Region-1,low,10.0.20.206
+SRV0207,sta-db-0207,Windows Server 2022,staging,Cloud-Region-1,low,10.0.20.207
+SRV0208,dev-web-0208,RHEL 9,development,DC-East,critical,10.0.20.208
+SRV0209,dr-db-0209,Windows Server 2019,dr,Cloud-Region-2,critical,10.0.20.209
+SRV0210,dev-web-0210,Windows Server 2019,development,DC-West,medium,10.0.20.210
+SRV0211,dr-mq-0211,RHEL 9,dr,DC-East,high,10.0.21.211
+SRV0212,sta-mq-0212,RHEL 9,staging,Cloud-Region-2,critical,10.0.21.212
+SRV0213,dr-web-0213,Ubuntu 22.04,dr,DC-East,medium,10.0.21.213
+SRV0214,dev-db-0214,RHEL 9,development,Cloud-Region-1,high,10.0.21.214
+SRV0215,sta-db-0215,RHEL 9,staging,DC-West,low,10.0.21.215
+SRV0216,sta-web-0216,Windows Server 2022,staging,Cloud-Region-1,low,10.0.21.216
+SRV0217,dr-db-0217,Windows Server 2022,dr,DC-East,critical,10.0.21.217
+SRV0218,dev-mq-0218,Windows Server 2019,development,Cloud-Region-2,low,10.0.21.218
+SRV0219,dr-app-0219,RHEL 9,dr,Cloud-Region-1,critical,10.0.21.219
+SRV0220,dev-mq-0220,Windows Server 2022,development,Cloud-Region-1,high,10.0.21.220
+SRV0221,dr-db-0221,RHEL 9,dr,Cloud-Region-2,critical,10.0.22.221
+SRV0222,sta-db-0222,Ubuntu 22.04,staging,DC-West,high,10.0.22.222
+SRV0223,dev-db-0223,Ubuntu 22.04,development,Cloud-Region-1,critical,10.0.22.223
+SRV0224,dev-db-0224,Windows Server 2022,development,Cloud-Region-1,high,10.0.22.224
+SRV0225,dr-web-0225,Windows Server 2022,dr,DC-East,high,10.0.22.225
+SRV0226,dr-db-0226,RHEL 9,dr,Cloud-Region-1,critical,10.0.22.226
+SRV0227,sta-app-0227,RHEL 8,staging,Cloud-Region-1,high,10.0.22.227
+SRV0228,dr-mq-0228,Windows Server 2022,dr,DC-East,low,10.0.22.228
+SRV0229,dr-web-0229,Ubuntu 22.04,dr,Cloud-Region-2,high,10.0.22.229
+SRV0230,dr-mq-0230,Ubuntu 22.04,dr,Cloud-Region-2,critical,10.0.22.230
+SRV0231,dr-app-0231,RHEL 9,dr,Cloud-Region-2,low,10.0.23.231
+SRV0232,dev-mq-0232,RHEL 9,development,Cloud-Region-1,high,10.0.23.232
+SRV0233,dev-web-0233,Ubuntu 22.04,development,Cloud-Region-2,high,10.0.23.233
+SRV0234,dev-app-0234,Ubuntu 22.04,development,DC-West,low,10.0.23.234
+SRV0235,sta-web-0235,Windows Server 2019,staging,DC-West,high,10.0.23.235
+SRV0236,sta-app-0236,Ubuntu 22.04,staging,Cloud-Region-2,low,10.0.23.236
+SRV0237,sta-db-0237,Ubuntu 22.04,staging,Cloud-Region-1,high,10.0.23.237
+SRV0238,sta-mq-0238,Windows Server 2022,staging,Cloud-Region-2,low,10.0.23.238
+SRV0239,dev-mq-0239,RHEL 8,development,DC-East,low,10.0.23.239
+SRV0240,dr-mq-0240,RHEL 9,dr,DC-West,medium,10.0.23.240
+SRV0241,sta-app-0241,Ubuntu 22.04,staging,Cloud-Region-2,low,10.0.24.241
+SRV0242,dev-app-0242,RHEL 8,development,Cloud-Region-2,high,10.0.24.242
+SRV0243,dev-web-0243,Windows Server 2019,development,Cloud-Region-1,critical,10.0.24.243
+SRV0244,dev-app-0244,Windows Server 2022,development,DC-West,medium,10.0.24.244
+SRV0245,dr-web-0245,RHEL 8,dr,Cloud-Region-2,low,10.0.24.245
+SRV0246,dr-web-0246,Windows Server 2022,dr,DC-East,high,10.0.24.246
+SRV0247,sta-mq-0247,Ubuntu 22.04,staging,Cloud-Region-1,medium,10.0.24.247
+SRV0248,sta-db-0248,Windows Server 2022,staging,Cloud-Region-2,critical,10.0.24.248
+SRV0249,sta-app-0249,RHEL 9,staging,Cloud-Region-1,low,10.0.24.249
+SRV0250,dr-mq-0250,RHEL 9,dr,DC-West,medium,10.0.24.250
+SRV0251,dr-web-0251,RHEL 9,dr,Cloud-Region-2,medium,10.1.0.1
+SRV0252,dr-web-0252,Windows Server 2022,dr,Cloud-Region-2,medium,10.1.0.2
+SRV0253,dev-app-0253,Ubuntu 22.04,development,Cloud-Region-1,critical,10.1.0.3
+SRV0254,dev-web-0254,RHEL 8,development,Cloud-Region-2,medium,10.1.0.4
+SRV0255,dr-db-0255,RHEL 8,dr,Cloud-Region-2,high,10.1.0.5
+SRV0256,dr-mq-0256,RHEL 9,dr,DC-West,critical,10.1.0.6
+SRV0257,dr-app-0257,RHEL 9,dr,DC-East,low,10.1.0.7
+SRV0258,dev-mq-0258,RHEL 9,development,Cloud-Region-2,high,10.1.0.8
+SRV0259,dev-mq-0259,RHEL 8,development,DC-West,high,10.1.0.9
+SRV0260,dr-web-0260,Windows Server 2019,dr,Cloud-Region-2,medium,10.1.0.10
+SRV0261,sta-mq-0261,Windows Server 2022,staging,Cloud-Region-1,medium,10.1.1.11
+SRV0262,dr-web-0262,Windows Server 2022,dr,Cloud-Region-2,high,10.1.1.12
+SRV0263,sta-web-0263,Windows Server 2022,staging,Cloud-Region-1,high,10.1.1.13
+SRV0264,dev-web-0264,RHEL 9,development,Cloud-Region-2,medium,10.1.1.14
+SRV0265,dev-web-0265,Windows Server 2022,development,Cloud-Region-1,medium,10.1.1.15
+SRV0266,sta-mq-0266,Windows Server 2019,staging,Cloud-Region-1,high,10.1.1.16
+SRV0267,dev-app-0267,Ubuntu 22.04,development,DC-East,medium,10.1.1.17
+SRV0268,dev-web-0268,Windows Server 2019,development,DC-West,high,10.1.1.18
+SRV0269,dr-web-0269,Windows Server 2022,dr,Cloud-Region-1,high,10.1.1.19
+SRV0270,sta-db-0270,RHEL 9,staging,DC-East,high,10.1.1.20
+SRV0271,dr-db-0271,RHEL 8,dr,DC-East,low,10.1.2.21
+SRV0272,dev-mq-0272,RHEL 8,development,DC-West,critical,10.1.2.22
+SRV0273,dr-db-0273,Windows Server 2019,dr,Cloud-Region-2,low,10.1.2.23
+SRV0274,dr-db-0274,Ubuntu 22.04,dr,Cloud-Region-1,medium,10.1.2.24
+SRV0275,dr-app-0275,RHEL 8,dr,DC-West,critical,10.1.2.25
+SRV0276,sta-mq-0276,RHEL 9,staging,DC-East,low,10.1.2.26
+SRV0277,dev-db-0277,Ubuntu 22.04,development,DC-East,critical,10.1.2.27
+SRV0278,dev-app-0278,Ubuntu 22.04,development,Cloud-Region-1,low,10.1.2.28
+SRV0279,dr-mq-0279,RHEL 9,dr,Cloud-Region-2,medium,10.1.2.29
+SRV0280,sta-app-0280,Ubuntu 22.04,staging,DC-West,low,10.1.2.30
+SRV0281,dr-web-0281,RHEL 9,dr,DC-East,medium,10.1.3.31
+SRV0282,dev-db-0282,RHEL 9,development,Cloud-Region-2,low,10.1.3.32
+SRV0283,dr-web-0283,RHEL 8,dr,Cloud-Region-2,critical,10.1.3.33
+SRV0284,sta-db-0284,Windows Server 2019,staging,Cloud-Region-1,high,10.1.3.34
+SRV0285,sta-web-0285,Windows Server 2019,staging,DC-West,low,10.1.3.35
+SRV0286,dev-web-0286,Ubuntu 22.04,development,DC-East,medium,10.1.3.36
+SRV0287,dr-web-0287,RHEL 9,dr,DC-East,critical,10.1.3.37
+SRV0288,dev-web-0288,RHEL 9,development,Cloud-Region-2,medium,10.1.3.38
+SRV0289,dr-app-0289,Ubuntu 22.04,dr,Cloud-Region-1,high,10.1.3.39
+SRV0290,sta-db-0290,Windows Server 2019,staging,DC-West,low,10.1.3.40
+SRV0291,dr-web-0291,Windows Server 2019,dr,Cloud-Region-2,high,10.1.4.41
+SRV0292,sta-app-0292,Windows Server 2022,staging,Cloud-Region-2,medium,10.1.4.42
+SRV0293,sta-app-0293,RHEL 8,staging,DC-West,high,10.1.4.43
+SRV0294,sta-web-0294,Windows Server 2022,staging,Cloud-Region-2,critical,10.1.4.44
+SRV0295,dr-db-0295,Windows Server 2022,dr,Cloud-Region-2,critical,10.1.4.45
+SRV0296,dr-mq-0296,RHEL 8,dr,Cloud-Region-2,high,10.1.4.46
+SRV0297,dr-mq-0297,Windows Server 2019,dr,DC-East,low,10.1.4.47
+SRV0298,dr-web-0298,RHEL 8,dr,Cloud-Region-2,medium,10.1.4.48
+SRV0299,sta-db-0299,Windows Server 2022,staging,DC-East,critical,10.1.4.49
+SRV0300,dev-web-0300,RHEL 8,development,DC-East,critical,10.1.4.50

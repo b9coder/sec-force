@@ -1,0 +1,141 @@
+company_id,legal_name,country,ownership
+VC001,Aurex Holdings 1,Ireland,private
+VC002,Brightline Group 1,Germany,public
+VC003,Calder Corp 1,Ireland,public
+VC004,Delmont Ltd 1,Germany,private
+VC005,Everwell Partners 1,Singapore,private
+VC006,Fenwick Holdings 1,United Kingdom,private
+VC007,Granite Group 1,Singapore,private
+VC008,Halcyon Corp 1,India,private
+VC009,Ivory Ltd 1,United States,private
+VC010,Juniper Partners 1,United States,public
+VC011,Kestrel Holdings 1,Singapore,private
+VC012,Lumen Group 1,Singapore,private
+VC013,Meridian Corp 1,United Kingdom,public
+VC014,Nimbus Ltd 1,Germany,public
+VC015,Orchard Partners 1,Canada,private
+VC016,Pinecrest Holdings 1,India,private
+VC017,Quillon Group 1,Ireland,public
+VC018,Redwood Corp 1,Germany,private
+VC019,Solace Ltd 1,India,public
+VC020,Tidewater Partners 1,Canada,private
+VC021,Upland Holdings 1,Canada,private
+VC022,Vantage Group 1,Singapore,pe-backed
+VC023,Westbrook Corp 1,United Kingdom,pe-backed
+VC024,Yarrow Ltd 1,India,private
+VC025,Zephyr Partners 1,Canada,public
+VC026,Ashford Holdings 1,Ireland,public
+VC027,Bramble Group 1,India,private
+VC028,Cobalt Corp 1,Canada,private
+VC029,Aurex Ltd 2,India,public
+VC030,Brightline Partners 2,Singapore,private
+VC031,Calder Holdings 2,Singapore,pe-backed
+VC032,Delmont Group 2,United Kingdom,private
+VC033,Everwell Corp 2,United Kingdom,private
+VC034,Fenwick Ltd 2,Canada,public
+VC035,Granite Partners 2,Ireland,public
+VC036,Halcyon Holdings 2,India,private
+VC037,Ivory Group 2,Canada,private
+VC038,Juniper Corp 2,Ireland,private
+VC039,Kestrel Ltd 2,United Kingdom,private
+VC040,Lumen Partners 2,Germany,private
+VC041,Meridian Holdings 2,Canada,public
+VC042,Nimbus Group 2,Germany,private
+VC043,Orchard Corp 2,Germany,pe-backed
+VC044,Pinecrest Ltd 2,United Kingdom,private
+VC045,Quillon Partners 2,United States,private
+VC046,Redwood Holdings 2,India,public
+VC047,Solace Group 2,United States,pe-backed
+VC048,Tidewater Corp 2,Singapore,private
+VC049,Upland Ltd 2,India,pe-backed
+VC050,Vantage Partners 2,United States,public
+VC051,Westbrook Holdings 2,Ireland,private
+VC052,Yarrow Group 2,Germany,pe-backed
+VC053,Zephyr Corp 2,India,public
+VC054,Ashford Ltd 2,Canada,pe-backed
+VC055,Bramble Partners 2,India,pe-backed
+VC056,Cobalt Holdings 2,Canada,private
+VC057,Aurex Group 3,Ireland,pe-backed
+VC058,Brightline Corp 3,India,private
+VC059,Calder Ltd 3,United Kingdom,private
+VC060,Delmont Partners 3,United Kingdom,private
+VC061,Everwell Holdings 3,Singapore,private
+VC062,Fenwick Group 3,Germany,public
+VC063,Granite Corp 3,Germany,pe-backed
+VC064,Halcyon Ltd 3,Canada,private
+VC065,Ivory Partners 3,Germany,private
+VC066,Juniper Holdings 3,Germany,private
+VC067,Kestrel Group 3,Ireland,public
+VC068,Lumen Corp 3,Singapore,private
+VC069,Meridian Ltd 3,Canada,public
+VC070,Nimbus Partners 3,Singapore,private
+VC071,Orchard Holdings 3,United Kingdom,private
+VC072,Pinecrest Group 3,Singapore,private
+VC073,Quillon Corp 3,United States,private
+VC074,Redwood Ltd 3,United States,private
+VC075,Solace Partners 3,Germany,private
+VC076,Tidewater Holdings 3,United States,private
+VC077,Upland Group 3,Canada,private
+VC078,Vantage Corp 3,Canada,pe-backed
+VC079,Westbrook Ltd 3,Germany,public
+VC080,Yarrow Partners 3,India,private
+VC081,Zephyr Holdings 3,United Kingdom,public
+VC082,Ashford Group 3,Ireland,private
+VC083,Bramble Corp 3,Canada,pe-backed
+VC084,Cobalt Ltd 3,United Kingdom,public
+VC085,Aurex Partners 4,Ireland,pe-backed
+VC086,Brightline Holdings 4,Singapore,private
+VC087,Calder Group 4,United States,private
+VC088,Delmont Corp 4,Germany,pe-backed
+VC089,Everwell Ltd 4,United Kingdom,pe-backed
+VC090,Fenwick Partners 4,Canada,private
+VC091,Granite Holdings 4,Germany,private
+VC092,Halcyon Group 4,Germany,pe-backed
+VC093,Ivory Corp 4,Canada,pe-backed
+VC094,Juniper Ltd 4,United States,public
+VC095,Kestrel Partners 4,Ireland,private
+VC096,Lumen Holdings 4,India,public
+VC097,Meridian Group 4,United States,pe-backed
+VC098,Nimbus Corp 4,United States,public
+VC099,Orchard Ltd 4,Singapore,public
+VC100,Pinecrest Partners 4,India,private
+VC101,Quillon Holdings 4,Canada,private
+VC102,Redwood Group 4,United Kingdom,private
+VC103,Solace Corp 4,Germany,pe-backed
+VC104,Tidewater Ltd 4,United States,private
+VC105,Upland Partners 4,United States,private
+VC106,Vantage Holdings 4,Germany,public
+VC107,Westbrook Group 4,United States,public
+VC108,Yarrow Corp 4,Singapore,public
+VC109,Zephyr Ltd 4,Singapore,private
+VC110,Ashford Partners 4,United States,pe-backed
+VC111,Bramble Holdings 4,Canada,public
+VC112,Cobalt Group 4,Germany,private
+VC113,Aurex Corp 5,India,public
+VC114,Brightline Ltd 5,United States,private
+VC115,Calder Partners 5,India,pe-backed
+VC116,Delmont Holdings 5,United States,private
+VC117,Everwell Group 5,Canada,pe-backed
+VC118,Fenwick Corp 5,United States,private
+VC119,Granite Ltd 5,Singapore,public
+VC120,Halcyon Partners 5,United States,private
+VC121,Ivory Holdings 5,Canada,private
+VC122,Juniper Group 5,Canada,pe-backed
+VC123,Kestrel Corp 5,United States,public
+VC124,Lumen Ltd 5,United States,private
+VC125,Meridian Partners 5,India,pe-backed
+VC126,Nimbus Holdings 5,India,public
+VC127,Orchard Group 5,India,private
+VC128,Pinecrest Corp 5,United Kingdom,pe-backed
+VC129,Quillon Ltd 5,Ireland,public
+VC130,Redwood Partners 5,Singapore,private
+VC131,Solace Holdings 5,Ireland,private
+VC132,Tidewater Group 5,Canada,private
+VC133,Upland Corp 5,India,public
+VC134,Vantage Ltd 5,India,private
+VC135,Westbrook Partners 5,Germany,public
+VC136,Yarrow Holdings 5,Germany,private
+VC137,Zephyr Group 5,Singapore,private
+VC138,Ashford Corp 5,United Kingdom,pe-backed
+VC139,Bramble Ltd 5,Canada,private
+VC140,Cobalt Partners 5,Canada,public

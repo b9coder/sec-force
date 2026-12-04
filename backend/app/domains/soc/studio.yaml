@@ -1,0 +1,114 @@
+# Agent Intelligence Studio content for Security Operations.
+x-soc-from: &soc_from "secdata.security_incidents i"
+x-soc-dims: &soc_dims
+  category: {label: Incident category, select: i.category}
+  severity: {label: Severity, select: i.severity}
+  business_unit: {label: Business unit, select: i.business_unit}
+  analyst: {label: Analyst, select: i.analyst}
+x-soc-filters: &soc_filters {category: i.category, severity: i.severity, business_unit: i.business_unit}
+
+glossary:
+  - key: mean_time_to_detect
+    name: Mean time to detect (MTTD)
+    definition: Average hours between when an incident occurred and when it was detected.
+    synonyms: [mttd, detection time, time to detect, dwell time]
+    related_metrics: [mean_time_to_detect]
+    related_entities: [security_incident]
+  - key: mean_time_to_respond
+    name: Mean time to respond
+    definition: Average hours between detection and the first response action on an incident.
+    synonyms: [time to respond, response time]
+    related_metrics: [mean_time_to_respond]
+    related_entities: [security_incident]
+  - key: false_positive_rate
+    name: False-positive rate
+    definition: Share of alerts closed as false positives.
+    synonyms: [false positives, fp rate, noisy rules, alert noise]
+    related_metrics: [false_positive_rate]
+    related_entities: [security_alert, detection_rule]
+
+metrics:
+  - key: mean_time_to_detect
+    name: Mean time to detect
+    definition: Average hours from occurrence to detection for incidents that occurred in the window.
+    methodology: Average of (detected_at - occurred_at) in hours over incidents occurring in the window.
+    unit: hours
+    format: number
+    higher_is_better: false
+    required_entities: [security_incident]
+    required_attributes: [security_incident.occurred_at, security_incident.detected_at]
+    time_window_days: 180
+    time_column: i.occurred_at
+    from: *soc_from
+    where: "i.detected_at IS NOT NULL"
+    value: "ROUND(CAST(AVG(EXTRACT(EPOCH FROM (i.detected_at - i.occurred_at)) / 3600) AS numeric), 1)"
+    min_sample: 3
+    dimensions: *soc_dims
+    filters: *soc_filters
+    validation_rules: [{check: range, min: 0, max: 100000}]
+  - key: mean_time_to_respond
+    name: Mean time to respond
+    definition: Average hours from detection to first response for incidents detected in the window.
+    methodology: Average of (responded_at - detected_at) in hours.
+    unit: hours
+    format: number
+    higher_is_better: false
+    required_entities: [security_incident]
+    time_window_days: 180
+    time_column: i.detected_at
+    from: *soc_from
+    where: "i.responded_at IS NOT NULL"
+    value: "ROUND(CAST(AVG(EXTRACT(EPOCH FROM (i.responded_at - i.detected_at)) / 3600) AS numeric), 1)"
+    min_sample: 3
+    dimensions: *soc_dims
+    filters: *soc_filters
+    validation_rules: [{check: range, min: 0, max: 100000}]
+  - key: false_positive_rate
+    name: False-positive rate
+    definition: Share of alerts created in the window that were dispositioned as false positives.
+    methodology: Among alerts created in the window, the share with is_false_positive = true.
+    unit: ratio
+    format: pct
+    higher_is_better: false
+    required_entities: [security_alert, detection_rule]
+    time_window_days: 90
+    time_column: al.created_at
+    from: "secdata.security_alerts al JOIN secdata.detection_rules r ON r.rule_id = al.rule_id"
+    value: "ROUND(AVG(CASE WHEN al.is_false_positive THEN 1.0 ELSE 0.0 END), 4)"
+    min_sample: 5
+    dimensions:
+      rule: {label: Detection rule, select: r.name}
+      source: {label: Rule source, select: r.source}
+      tactic: {label: MITRE tactic, select: r.tactic}
+      owner_team: {label: Rule owner team, select: r.owner_team}
+    filters: {severity: al.severity, source: r.source}
+    validation_rules: [{check: range, min: 0, max: 1}]
+
+queries:
+  - key: soc.open_incidents_by_severity
+    name: Open incidents by severity
+    sql: |
+      SELECT i.severity, COUNT(*) AS open_incidents, COUNT(*) FILTER (WHERE i.escalated) AS escalated
+      FROM secdata.security_incidents i
+      WHERE i.resolved_at IS NULL
+      GROUP BY i.severity ORDER BY open_incidents DESC
+    parameters: []
+    max_rows: 10
+    entities: [security_incident]
+    output_schema: data_table
+    presentation: {type: bar, x: severity, y: open_incidents, label: Open incidents}
+    intent:
+      patterns: ["\\b(open|unresolved)\\b.*\\bincidents?\\b.*\\bby severity\\b"]
+      keywords: [open incidents by severity]
+
+capability_annotations:
+  SOC-001: {category: descriptive, output_schema: trend_analysis}
+  SOC-002: {category: descriptive, output_schema: security_signal}
+  SOC-003: {category: comparative, required_metrics: [mean_time_to_detect], output_schema: security_signal}
+  SOC-004: {category: comparative, required_metrics: [mean_time_to_respond], output_schema: security_signal}
+  SOC-005: {category: comparative, required_metrics: [false_positive_rate], follow_ups: [SOC-006], output_schema: security_signal}
+  SOC-006: {category: descriptive, required_metrics: [false_positive_rate], output_schema: security_signal}
+  SOC-007: {category: diagnostic, output_schema: security_signal}
+  SOC-008: {category: discovery, output_schema: security_signal}
+  SOC-009: {category: diagnostic, output_schema: security_signal}
+  SOC-010: {category: discovery, output_schema: security_signal}

@@ -1,0 +1,40 @@
+# Identity & Access Management domain pack (extensibility example: reuses the workforce identity data).
+domain:
+  key: iam
+  name: Identity & Access Management
+  description: Workforce identities, privileged access and identity-driven alert exposure.
+  color: "#0d9488"
+  icon: key
+  sort_order: 4
+  keywords: [iam, identity, identities, privileged, privilege, admin accounts, access, account, accounts, entitlement]
+
+tables: []
+
+entities:
+  - key: privileged_identity
+    name: Privileged Identity
+    table: secdata.users
+    primary_key: user_id
+    display: username
+    description: A workforce identity holding privileged (administrative) access.
+    business_definition: Any user with privileged = true; subject to stronger monitoring and periodic access review.
+    synonyms: [privileged account, privileged accounts, admin account, admin accounts, privileged users]
+    attributes:
+      privileged: {important: true}
+      department: {important: true}
+
+relationships:
+  - name: RAISED_ALERT
+    source: privileged_identity
+    target: security_alert
+    cardinality: one-to-many
+    description: Alerts attributed to a privileged identity.
+    implementation:
+      source_key: user_id
+      target_key: alert_id
+      join_keys: [{source: u.user_id, target: al.user_id}]
+      sql: |
+        SELECT al.user_id, al.alert_id
+        FROM secdata.security_alerts al
+        JOIN secdata.users u ON u.user_id = al.user_id
+        WHERE u.privileged

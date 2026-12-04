@@ -1,0 +1,51 @@
+service_id,name,criticality,business_unit,description,rto_hours
+BS001,Online Banking,critical,Retail Banking,Online Banking business service,4
+BS002,Mobile Banking,critical,Corporate Banking,Mobile Banking business service,4
+BS003,Card Payments,critical,Wealth Management,Card Payments business service,4
+BS004,Wire Transfers,critical,Insurance,Wire Transfers business service,4
+BS005,Customer Onboarding,critical,Operations,Customer Onboarding business service,4
+BS006,Loan Origination,critical,Technology,Loan Origination business service,4
+BS007,Mortgage Servicing,critical,Retail Banking,Mortgage Servicing business service,4
+BS008,Claims Processing,critical,Corporate Banking,Claims Processing business service,4
+BS009,Policy Administration,critical,Wealth Management,Policy Administration business service,4
+BS010,Fraud Monitoring,critical,Insurance,Fraud Monitoring business service,4
+BS011,Treasury Operations,critical,Operations,Treasury Operations business service,4
+BS012,Trade Settlement,critical,Technology,Trade Settlement business service,4
+BS013,Wealth Advisory,high,Retail Banking,Wealth Advisory business service,8
+BS014,Customer Support,high,Corporate Banking,Customer Support business service,8
+BS015,Regulatory Reporting,high,Wealth Management,Regulatory Reporting business service,8
+BS016,General Ledger,high,Insurance,General Ledger business service,8
+BS017,Payroll,high,Operations,Payroll business service,8
+BS018,Identity & Access,high,Technology,Identity & Access business service,8
+BS019,Market Data,high,Retail Banking,Market Data business service,8
+BS020,Statement Generation,high,Corporate Banking,Statement Generation business service,8
+BS021,ATM Network,high,Wealth Management,ATM Network business service,8
+BS022,Merchant Acquiring,high,Insurance,Merchant Acquiring business service,8
+BS023,KYC Screening,high,Operations,KYC Screening business service,8
+BS024,Collections,high,Technology,Collections business service,8
+BS025,Pricing & Quotes,high,Retail Banking,Pricing & Quotes business service,8
+BS026,Investor Portal,high,Corporate Banking,Investor Portal business service,8
+BS027,Data Warehouse,medium,Wealth Management,Data Warehouse business service,24
+BS028,Email & Collaboration,medium,Insurance,Email & Collaboration business service,24
+BS029,Document Management,medium,Operations,Document Management business service,24
+BS030,Customer Analytics,medium,Technology,Customer Analytics business service,24
+BS031,Branch Operations,medium,Retail Banking,Branch Operations business service,24
+BS032,Contact Centre,medium,Corporate Banking,Contact Centre business service,24
+BS033,Insurance Underwriting,medium,Wealth Management,Insurance Underwriting business service,24
+BS034,Reinsurance,medium,Insurance,Reinsurance business service,24
+BS035,Cash Management,medium,Operations,Cash Management business service,24
+BS036,FX Trading,medium,Technology,FX Trading business service,24
+BS037,Securities Lending,medium,Retail Banking,Securities Lending business service,24
+BS038,Custody Services,medium,Corporate Banking,Custody Services business service,24
+BS039,Benefits Administration,medium,Wealth Management,Benefits Administration business service,24
+BS040,Procurement,medium,Insurance,Procurement business service,24
+BS041,HR Systems,low,Operations,HR Systems business service,72
+BS042,Expense Management,low,Technology,Expense Management business service,72
+BS043,Vendor Payments,low,Retail Banking,Vendor Payments business service,72
+BS044,Print & Mail,low,Corporate Banking,Print & Mail business service,72
+BS045,Backup & Recovery,low,Wealth Management,Backup & Recovery business service,72
+BS046,Network Services,low,Insurance,Network Services business service,72
+BS047,Cloud Hosting,low,Operations,Cloud Hosting business service,72
+BS048,Endpoint Management,low,Technology,Endpoint Management business service,72
+BS049,Security Monitoring,low,Retail Banking,Security Monitoring business service,72
+BS050,Legal Case Management,low,Corporate Banking,Legal Case Management business service,72

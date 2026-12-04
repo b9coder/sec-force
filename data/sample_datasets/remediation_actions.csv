@@ -1,0 +1,1001 @@
+action_id,finding_id,vendor_id,description,owner,due_at,completed_at,status
+RA00001,VF00001,VND001,Remediate third-party subcontractor oversight gap,0 security team,2025-06-16 17:19:52.708883+00:00,,overdue
+RA00002,VF00002,VND001,Remediate access reviews gap,0 security team,2025-07-17 22:49:18.229824+00:00,,overdue
+RA00003,VF00003,VND001,Remediate privileged access management gap,0 security team,2025-06-14 12:25:00.915168+00:00,2025-07-23 13:35:54.457051+00:00,completed
+RA00004,VF00004,VND001,Remediate asset inventory gap,0 security team,2026-05-18 23:16:20.682855+00:00,2026-08-31 19:29:52.154524+00:00,completed
+RA00005,VF00005,VND001,Remediate security awareness training gap,0 security team,2026-05-16 01:39:26.979967+00:00,2026-05-30 00:31:44.701772+00:00,completed
+RA00006,VF00006,VND001,Remediate security awareness training gap,0 security team,2026-04-20 13:46:03.309432+00:00,,overdue
+RA00007,VF00007,VND001,Remediate business continuity gap,0 security team,2026-04-04 06:36:15.461360+00:00,,overdue
+RA00008,VF00008,VND002,Remediate patch management gap,1 security team,2024-11-29 06:13:50.801174+00:00,,overdue
+RA00009,VF00009,VND002,Remediate incident response gap,1 security team,2024-12-26 08:03:37.488257+00:00,2025-03-08 13:23:47.460007+00:00,completed
+RA00010,VF00010,VND002,Remediate vulnerability management gap,1 security team,2024-12-03 21:50:26.392874+00:00,2024-11-30 12:41:08.673430+00:00,completed
+RA00011,VF00011,VND002,Remediate logging & monitoring gap,1 security team,2025-09-03 15:41:43.302652+00:00,,overdue
+RA00012,VF00012,VND002,Remediate multi-factor authentication gap,1 security team,2025-08-14 03:31:35.909071+00:00,2025-08-12 20:12:15.416657+00:00,completed
+RA00013,VF00013,VND002,Remediate third-party subcontractor oversight gap,1 security team,2025-08-18 05:09:39.832951+00:00,2025-10-30 15:38:42.574400+00:00,completed
+RA00014,VF00014,VND002,Remediate network segmentation gap,1 security team,2025-08-21 10:46:57.887132+00:00,,overdue
+RA00015,VF00015,VND002,Remediate asset inventory gap,1 security team,2026-08-22 17:50:59.228206+00:00,,overdue
+RA00016,VF00016,VND002,Remediate encryption in transit gap,1 security team,2026-08-29 14:49:55.529398+00:00,2026-08-19 18:27:13.670134+00:00,completed
+RA00017,VF00017,VND002,Remediate endpoint protection gap,1 security team,2026-08-10 12:12:56.588360+00:00,2026-10-24 21:31:45.196671+00:00,completed
+RA00018,VF00018,VND002,Remediate endpoint protection gap,1 security team,2026-08-04 11:11:35.685620+00:00,,overdue
+RA00019,VF00019,VND002,Remediate logging & monitoring gap,1 security team,2026-08-05 17:32:56.260945+00:00,,overdue
+RA00020,VF00020,VND003,Remediate penetration testing gap,2 security team,2025-04-15 03:52:30.416644+00:00,2025-09-03 21:23:36.026700+00:00,completed
+RA00021,VF00021,VND003,Remediate incident response gap,2 security team,2025-05-03 22:02:53.351872+00:00,2025-05-12 15:42:29.098688+00:00,completed
+RA00022,VF00022,VND003,Remediate secure sdlc gap,2 security team,2026-06-05 03:09:46.637141+00:00,,overdue
+RA00023,VF00023,VND003,Remediate logging & monitoring gap,2 security team,2026-05-10 12:38:17.454473+00:00,,overdue
+RA00024,VF00024,VND004,Remediate multi-factor authentication gap,3 security team,2025-05-13 15:36:47.193668+00:00,2025-06-13 10:36:00.118257+00:00,completed
+RA00025,VF00025,VND004,Remediate endpoint protection gap,3 security team,2025-03-24 10:30:45.309552+00:00,2025-05-27 09:11:23.264848+00:00,completed
+RA00026,VF00026,VND004,Remediate asset inventory gap,3 security team,2026-07-05 05:14:43.998024+00:00,2026-08-31 10:11:33.532403+00:00,completed
+RA00027,VF00027,VND004,Remediate vulnerability management gap,3 security team,2026-06-30 01:45:33.618697+00:00,2026-08-03 12:23:20.384487+00:00,completed
+RA00028,VF00028,VND005,Remediate vulnerability management gap,4 security team,2025-03-02 10:11:04.377038+00:00,,overdue
+RA00029,VF00029,VND005,Remediate security policy gap,4 security team,2025-03-07 20:07:37.140644+00:00,2025-03-06 18:36:44.348409+00:00,completed
+RA00030,VF00030,VND005,Remediate encryption at rest gap,4 security team,2026-08-12 02:34:30.061284+00:00,2026-12-02 02:10:04.036422+00:00,completed
+RA00031,VF00031,VND005,Remediate secure sdlc gap,4 security team,2026-09-15 18:00:03.053540+00:00,2026-08-12 04:48:18.265381+00:00,completed
+RA00032,VF00032,VND006,Remediate vulnerability management gap,5 security team,2025-02-24 10:48:06.476919+00:00,2025-06-30 08:31:20.030965+00:00,completed
+RA00033,VF00033,VND006,Remediate multi-factor authentication gap,5 security team,2025-03-16 17:20:04.274402+00:00,,overdue
+RA00034,VF00034,VND006,Remediate third-party subcontractor oversight gap,5 security team,2026-09-24 17:05:18.465331+00:00,,overdue
+RA00035,VF00035,VND006,Remediate encryption in transit gap,5 security team,2026-07-18 02:50:50.240743+00:00,2026-11-15 01:49:46.138897+00:00,completed
+RA00036,VF00036,VND007,Remediate patch management gap,6 security team,2025-08-31 10:29:19.836558+00:00,2025-09-05 18:11:50.747634+00:00,completed
+RA00037,VF00037,VND007,Remediate patch management gap,6 security team,2025-09-14 01:19:49.223223+00:00,2025-07-09 14:59:37.695843+00:00,completed
+RA00038,VF00038,VND007,Remediate backup & recovery gap,6 security team,2026-07-30 08:45:35.986179+00:00,2026-10-26 08:14:40.573033+00:00,completed
+RA00039,VF00039,VND007,Remediate asset inventory gap,6 security team,2026-07-05 22:02:38.887615+00:00,2026-08-30 01:53:49.523047+00:00,completed
+RA00040,VF00040,VND008,Remediate encryption at rest gap,7 security team,2024-10-20 03:13:01.193591+00:00,,overdue
+RA00041,VF00041,VND008,Remediate vulnerability management gap,7 security team,2024-10-26 00:01:49.421541+00:00,2024-10-14 09:51:32.470987+00:00,completed
+RA00042,VF00042,VND008,Remediate data retention gap,7 security team,2024-11-29 17:06:21.038656+00:00,,overdue
+RA00043,VF00043,VND008,Remediate business continuity gap,7 security team,2025-09-03 22:25:34.382927+00:00,,overdue
+RA00044,VF00044,VND008,Remediate encryption in transit gap,7 security team,2025-09-07 18:00:44.379610+00:00,2025-12-24 06:28:18.566359+00:00,completed
+RA00045,VF00045,VND008,Remediate encryption at rest gap,7 security team,2025-10-24 05:14:54.083126+00:00,,overdue
+RA00046,VF00046,VND008,Remediate logging & monitoring gap,7 security team,2025-10-30 11:28:32.789606+00:00,,overdue
+RA00047,VF00047,VND008,Remediate secure sdlc gap,7 security team,2026-11-07 18:13:50.856117+00:00,,overdue
+RA00048,VF00048,VND008,Remediate network segmentation gap,7 security team,2026-10-12 13:16:47.609806+00:00,,overdue
+RA00049,VF00049,VND008,Remediate business continuity gap,7 security team,2026-10-08 09:25:39.738980+00:00,,overdue
+RA00050,VF00050,VND008,Remediate asset inventory gap,7 security team,2026-09-10 16:04:21.782136+00:00,,overdue
+RA00051,VF00051,VND008,Remediate encryption at rest gap,7 security team,2026-09-02 00:13:19.422399+00:00,2026-08-16 13:03:25.084078+00:00,completed
+RA00052,VF00052,VND009,Remediate business continuity gap,8 security team,2025-06-09 20:19:36.680030+00:00,2025-10-02 01:55:49.094688+00:00,completed
+RA00053,VF00053,VND009,Remediate encryption at rest gap,8 security team,2025-05-28 00:48:34.183474+00:00,2025-07-19 16:20:01.066728+00:00,completed
+RA00054,VF00054,VND009,Remediate security awareness training gap,8 security team,2026-05-26 18:34:27.424529+00:00,2026-11-01 04:17:44.733755+00:00,completed
+RA00055,VF00055,VND009,Remediate penetration testing gap,8 security team,2026-05-15 13:53:25.916285+00:00,2026-06-08 03:49:04.622472+00:00,completed
+RA00056,VF00056,VND010,Remediate network segmentation gap,9 security team,2024-08-30 18:07:50.633435+00:00,2024-08-12 20:43:42.119234+00:00,completed
+RA00057,VF00057,VND010,Remediate network segmentation gap,9 security team,2024-09-09 18:15:49.612915+00:00,2024-09-18 20:29:10.841352+00:00,completed
+RA00058,VF00058,VND010,Remediate logging & monitoring gap,9 security team,2025-09-17 17:14:09.201966+00:00,2025-10-14 03:48:01.955173+00:00,completed
+RA00059,VF00059,VND010,Remediate data retention gap,9 security team,2025-07-29 10:38:03.576186+00:00,2025-07-05 10:46:40.818376+00:00,completed
+RA00060,VF00060,VND010,Remediate multi-factor authentication gap,9 security team,2026-08-20 09:05:10.512002+00:00,,overdue
+RA00061,VF00061,VND010,Remediate business continuity gap,9 security team,2026-10-15 12:05:23.262403+00:00,2026-11-10 07:15:44.079809+00:00,completed
+RA00062,VF00062,VND011,Remediate security policy gap,10 security team,2024-10-01 13:53:03.795503+00:00,2025-02-15 09:46:20.472546+00:00,completed
+RA00063,VF00063,VND011,Remediate data retention gap,10 security team,2024-10-15 01:48:17.793914+00:00,2025-01-14 14:03:00.570491+00:00,completed
+RA00064,VF00064,VND011,Remediate encryption at rest gap,10 security team,2024-09-12 11:31:02.123476+00:00,2024-12-09 00:29:36.053689+00:00,completed
+RA00065,VF00065,VND011,Remediate logging & monitoring gap,10 security team,2025-08-30 11:27:14.582558+00:00,2025-08-02 07:03:33.206201+00:00,completed
+RA00066,VF00066,VND011,Remediate secure sdlc gap,10 security team,2025-08-16 03:25:53.838480+00:00,2025-11-02 12:58:25.220098+00:00,completed
+RA00067,VF00067,VND011,Remediate multi-factor authentication gap,10 security team,2025-09-07 17:20:21.438350+00:00,2025-10-22 07:27:39.593694+00:00,completed
+RA00068,VF00068,VND011,Remediate multi-factor authentication gap,10 security team,2025-07-17 02:00:16.284308+00:00,2025-11-03 21:21:25.306086+00:00,completed
+RA00069,VF00069,VND011,Remediate incident response gap,10 security team,2026-08-03 01:19:30.475274+00:00,,overdue
+RA00070,VF00070,VND011,Remediate multi-factor authentication gap,10 security team,2026-07-14 19:20:53.219394+00:00,2026-09-11 06:48:59.095689+00:00,completed
+RA00071,VF00071,VND011,Remediate penetration testing gap,10 security team,2026-08-14 16:33:57.678703+00:00,2026-06-20 22:46:09.290020+00:00,completed
+RA00072,VF00072,VND011,Remediate penetration testing gap,10 security team,2026-06-18 18:32:22.064755+00:00,,overdue
+RA00073,VF00073,VND011,Remediate network segmentation gap,10 security team,2026-07-02 04:02:39.408716+00:00,2026-11-11 13:36:24.065355+00:00,completed
+RA00074,VF00074,VND012,Remediate secure sdlc gap,11 security team,2024-11-23 21:16:05.606483+00:00,,overdue
+RA00075,VF00075,VND012,Remediate vulnerability management gap,11 security team,2024-11-07 18:38:58.487029+00:00,2024-09-30 08:36:28.575903+00:00,completed
+RA00076,VF00076,VND012,Remediate backup & recovery gap,11 security team,2025-11-12 12:31:54.075417+00:00,2026-03-04 10:00:09.643502+00:00,completed
+RA00077,VF00077,VND012,Remediate asset inventory gap,11 security team,2025-10-25 05:55:35.962679+00:00,2025-10-18 16:29:34.639071+00:00,completed
+RA00078,VF00078,VND012,Remediate privileged access management gap,11 security team,2026-09-13 09:35:11.663946+00:00,,overdue
+RA00079,VF00079,VND012,Remediate secure sdlc gap,11 security team,2026-09-22 16:09:35.998446+00:00,,overdue
+RA00080,VF00080,VND013,Remediate data retention gap,12 security team,2024-10-05 11:26:32.325250+00:00,2024-12-29 14:00:37.691332+00:00,completed
+RA00081,VF00081,VND013,Remediate asset inventory gap,12 security team,2024-10-04 15:33:01.129350+00:00,,overdue
+RA00082,VF00082,VND013,Remediate asset inventory gap,12 security team,2025-07-19 12:29:26.452580+00:00,2025-10-04 14:15:51.743896+00:00,completed
+RA00083,VF00083,VND013,Remediate endpoint protection gap,12 security team,2025-09-14 08:36:28.926595+00:00,2025-11-27 03:23:58.351999+00:00,completed
+RA00084,VF00084,VND013,Remediate business continuity gap,12 security team,2026-09-17 16:50:44.377560+00:00,2026-09-28 18:06:18.440672+00:00,completed
+RA00085,VF00085,VND013,Remediate endpoint protection gap,12 security team,2026-09-20 02:27:29.882546+00:00,,overdue
+RA00086,VF00086,VND014,Remediate secure sdlc gap,13 security team,2025-06-29 15:50:43.469912+00:00,2025-07-08 10:35:47.541991+00:00,completed
+RA00087,VF00087,VND014,Remediate penetration testing gap,13 security team,2025-06-01 02:10:34.621265+00:00,2025-11-22 12:28:23.671334+00:00,completed
+RA00088,VF00088,VND014,Remediate security policy gap,13 security team,2025-05-28 16:45:46.036627+00:00,2025-07-16 00:39:52.994063+00:00,completed
+RA00089,VF00089,VND014,Remediate secure sdlc gap,13 security team,2026-08-15 23:17:56.414814+00:00,2026-10-11 19:34:46.348651+00:00,completed
+RA00090,VF00090,VND014,Remediate secure sdlc gap,13 security team,2026-07-17 06:09:11.944586+00:00,,overdue
+RA00091,VF00091,VND014,Remediate privileged access management gap,13 security team,2026-07-26 17:52:32.609140+00:00,,overdue
+RA00092,VF00092,VND014,Remediate incident response gap,13 security team,2026-08-18 20:25:37.124168+00:00,,overdue
+RA00093,VF00093,VND015,Remediate network segmentation gap,14 security team,2024-11-28 01:18:54.471008+00:00,2024-11-20 21:18:28.294313+00:00,completed
+RA00094,VF00094,VND015,Remediate privileged access management gap,14 security team,2024-10-17 11:13:14.189262+00:00,2024-11-23 08:14:54.334544+00:00,completed
+RA00095,VF00095,VND015,Remediate network segmentation gap,14 security team,2025-10-01 03:51:51.762009+00:00,2025-10-14 07:11:03.997311+00:00,completed
+RA00096,VF00096,VND015,Remediate patch management gap,14 security team,2025-10-05 14:48:18.659972+00:00,2025-12-19 15:17:31.977532+00:00,completed
+RA00097,VF00097,VND015,Remediate endpoint protection gap,14 security team,2026-06-04 03:16:23.905925+00:00,2026-09-28 08:27:20.427166+00:00,completed
+RA00098,VF00098,VND015,Remediate encryption in transit gap,14 security team,2026-07-25 00:39:13.295015+00:00,2026-07-12 03:12:07.061524+00:00,completed
+RA00099,VF00099,VND016,Remediate multi-factor authentication gap,15 security team,2025-05-14 03:44:02.518839+00:00,2025-08-28 11:44:53.159682+00:00,completed
+RA00100,VF00100,VND016,Remediate multi-factor authentication gap,15 security team,2025-04-21 02:20:36.962729+00:00,2025-07-05 12:19:52.428801+00:00,completed
+RA00101,VF00101,VND016,Remediate network segmentation gap,15 security team,2026-05-21 10:48:57.921505+00:00,2026-08-15 11:59:16.582274+00:00,completed
+RA00102,VF00102,VND016,Remediate backup & recovery gap,15 security team,2026-06-04 06:35:36.133998+00:00,2026-10-06 01:47:04.555769+00:00,completed
+RA00103,VF00103,VND017,Remediate privileged access management gap,16 security team,2025-06-27 23:57:56.325976+00:00,2025-10-12 03:44:59.089101+00:00,completed
+RA00104,VF00104,VND017,Remediate encryption in transit gap,16 security team,2025-07-01 15:10:27.502998+00:00,,overdue
+RA00105,VF00105,VND017,Remediate patch management gap,16 security team,2026-05-28 06:34:55.483493+00:00,2026-07-11 23:29:52.177631+00:00,completed
+RA00106,VF00106,VND017,Remediate backup & recovery gap,16 security team,2026-06-15 16:43:58.457236+00:00,2026-04-15 08:58:08.899747+00:00,completed
+RA00107,VF00107,VND018,Remediate access reviews gap,17 security team,2024-11-15 23:37:23.983754+00:00,,overdue
+RA00108,VF00108,VND018,Remediate network segmentation gap,17 security team,2024-12-11 05:35:36.913962+00:00,2024-11-09 03:21:44.839247+00:00,completed
+RA00109,VF00109,VND018,Remediate security awareness training gap,17 security team,2025-09-03 23:15:32.025549+00:00,2026-02-05 15:29:19.393456+00:00,completed
+RA00110,VF00110,VND018,Remediate backup & recovery gap,17 security team,2025-10-21 16:37:15.257058+00:00,,overdue
+RA00111,VF00111,VND018,Remediate endpoint protection gap,17 security team,2026-07-29 00:11:12.112047+00:00,2026-08-03 03:05:00.654829+00:00,completed
+RA00112,VF00112,VND018,Remediate endpoint protection gap,17 security team,2026-09-01 16:38:00.349744+00:00,,overdue
+RA00113,VF00113,VND019,Remediate multi-factor authentication gap,18 security team,2025-08-14 10:35:56.092401+00:00,2025-10-02 19:13:05.586611+00:00,completed
+RA00114,VF00114,VND019,Remediate security awareness training gap,18 security team,2025-08-04 00:38:52.583884+00:00,,overdue
+RA00115,VF00115,VND019,Remediate encryption in transit gap,18 security team,2025-09-07 14:34:36.599847+00:00,2025-07-05 22:41:30.220391+00:00,completed
+RA00116,VF00116,VND019,Remediate asset inventory gap,18 security team,2026-06-15 08:19:45.937903+00:00,2026-07-30 14:14:03.215234+00:00,completed
+RA00117,VF00117,VND019,Remediate vulnerability management gap,18 security team,2026-06-05 10:48:52.948784+00:00,2026-08-30 23:27:37.232850+00:00,completed
+RA00118,VF00118,VND019,Remediate patch management gap,18 security team,2026-05-09 10:20:33.944734+00:00,,overdue
+RA00119,VF00119,VND019,Remediate network segmentation gap,18 security team,2026-05-11 20:43:33.798001+00:00,2026-06-12 09:14:30.908613+00:00,completed
+RA00120,VF00120,VND020,Remediate endpoint protection gap,19 security team,2025-05-21 07:06:01.094658+00:00,2025-08-13 16:31:40.542756+00:00,completed
+RA00121,VF00121,VND020,Remediate endpoint protection gap,19 security team,2025-05-06 21:35:34.080844+00:00,,overdue
+RA00122,VF00122,VND020,Remediate privileged access management gap,19 security team,2026-06-28 17:51:59.633693+00:00,2026-06-05 13:16:07.258894+00:00,completed
+RA00123,VF00123,VND020,Remediate backup & recovery gap,19 security team,2026-08-12 07:08:23.847949+00:00,,overdue
+RA00124,VF00124,VND021,Remediate multi-factor authentication gap,20 security team,2025-05-10 13:06:08.489944+00:00,2025-10-03 18:36:18.775232+00:00,completed
+RA00125,VF00125,VND021,Remediate encryption at rest gap,20 security team,2025-05-16 20:07:32.151575+00:00,2025-05-31 16:45:08.981637+00:00,completed
+RA00126,VF00126,VND021,Remediate logging & monitoring gap,20 security team,2025-06-24 19:39:28.807758+00:00,,overdue
+RA00127,VF00127,VND021,Remediate multi-factor authentication gap,20 security team,2026-06-25 03:43:47.691448+00:00,2026-10-11 06:19:41.913283+00:00,completed
+RA00128,VF00128,VND021,Remediate encryption in transit gap,20 security team,2026-06-28 12:29:18.262813+00:00,2026-09-29 20:56:04.844438+00:00,completed
+RA00129,VF00129,VND021,Remediate data retention gap,20 security team,2026-06-30 06:16:12.524252+00:00,2026-07-30 18:53:17.576688+00:00,completed
+RA00130,VF00130,VND022,Remediate privileged access management gap,21 security team,2025-07-08 09:36:06.804920+00:00,2025-07-09 21:33:11.879958+00:00,completed
+RA00131,VF00131,VND022,Remediate encryption at rest gap,21 security team,2025-08-17 14:26:06.064389+00:00,2025-08-16 12:09:51.235519+00:00,completed
+RA00132,VF00132,VND022,Remediate backup & recovery gap,21 security team,2025-08-06 16:32:56.621912+00:00,2025-08-01 08:41:18.426072+00:00,completed
+RA00133,VF00133,VND022,Remediate privileged access management gap,21 security team,2026-10-06 01:29:19.923993+00:00,2026-11-07 15:53:57.007245+00:00,completed
+RA00134,VF00134,VND022,Remediate privileged access management gap,21 security team,2026-08-26 17:30:43.885290+00:00,,overdue
+RA00135,VF00135,VND022,Remediate logging & monitoring gap,21 security team,2026-09-23 21:03:44.384206+00:00,2026-10-06 08:35:12.597548+00:00,completed
+RA00136,VF00136,VND023,Remediate access reviews gap,22 security team,2025-06-23 05:55:35.181795+00:00,2025-10-17 07:04:48.196537+00:00,completed
+RA00137,VF00137,VND023,Remediate business continuity gap,22 security team,2025-05-17 09:03:03.250866+00:00,,overdue
+RA00138,VF00138,VND023,Remediate privileged access management gap,22 security team,2025-06-09 21:47:15.272598+00:00,2025-09-07 12:33:46.044035+00:00,completed
+RA00139,VF00139,VND023,Remediate access reviews gap,22 security team,2026-08-28 13:05:35.915475+00:00,,overdue
+RA00140,VF00140,VND023,Remediate encryption in transit gap,22 security team,2026-09-19 17:00:05.040234+00:00,2026-09-05 16:34:56.195272+00:00,completed
+RA00141,VF00141,VND023,Remediate penetration testing gap,22 security team,2026-08-01 00:00:57.616645+00:00,2026-09-16 00:03:03.638160+00:00,completed
+RA00142,VF00142,VND024,Remediate encryption at rest gap,23 security team,2024-11-13 03:44:30.163608+00:00,2025-03-02 02:02:16.479317+00:00,completed
+RA00143,VF00143,VND024,Remediate logging & monitoring gap,23 security team,2024-11-30 20:56:42.614788+00:00,2025-02-01 17:14:52.881463+00:00,completed
+RA00144,VF00144,VND024,Remediate patch management gap,23 security team,2024-10-22 22:04:53.341813+00:00,2024-10-17 06:00:03.042797+00:00,completed
+RA00145,VF00145,VND024,Remediate encryption at rest gap,23 security team,2025-08-25 00:14:17.592799+00:00,2026-01-06 03:53:36.749699+00:00,completed
+RA00146,VF00146,VND024,Remediate third-party subcontractor oversight gap,23 security team,2025-10-02 21:59:07.691935+00:00,2025-12-06 13:28:01.009301+00:00,completed
+RA00147,VF00147,VND024,Remediate network segmentation gap,23 security team,2025-08-22 08:30:59.253909+00:00,2025-12-15 00:42:48.734152+00:00,completed
+RA00148,VF00148,VND024,Remediate encryption at rest gap,23 security team,2026-07-18 19:32:13.436098+00:00,2026-11-24 01:21:37.102425+00:00,completed
+RA00149,VF00149,VND024,Remediate backup & recovery gap,23 security team,2026-07-15 19:58:18.825069+00:00,2026-07-21 20:16:22.403893+00:00,completed
+RA00150,VF00150,VND024,Remediate secure sdlc gap,23 security team,2026-07-03 04:05:02.435141+00:00,,overdue
+RA00151,VF00151,VND025,Remediate encryption in transit gap,24 security team,2024-11-07 08:29:05.521558+00:00,,overdue
+RA00152,VF00152,VND025,Remediate asset inventory gap,24 security team,2024-09-18 20:18:18.562127+00:00,2024-11-23 18:47:55.335330+00:00,completed
+RA00153,VF00153,VND025,Remediate data retention gap,24 security team,2024-10-09 23:42:37.595366+00:00,2025-02-04 12:18:10.917824+00:00,completed
+RA00154,VF00154,VND025,Remediate encryption in transit gap,24 security team,2025-10-24 02:37:35.861773+00:00,2026-01-24 10:56:30.023884+00:00,completed
+RA00155,VF00155,VND025,Remediate third-party subcontractor oversight gap,24 security team,2025-10-15 10:23:18.609055+00:00,2025-12-10 19:46:20.020512+00:00,completed
+RA00156,VF00156,VND025,Remediate vulnerability management gap,24 security team,2025-11-24 20:26:57.806256+00:00,2026-03-12 03:26:53.105116+00:00,completed
+RA00157,VF00157,VND025,Remediate encryption in transit gap,24 security team,2026-10-15 10:33:10.832330+00:00,,overdue
+RA00158,VF00158,VND025,Remediate network segmentation gap,24 security team,2026-09-04 21:34:28.338028+00:00,,overdue
+RA00159,VF00159,VND025,Remediate vulnerability management gap,24 security team,2026-08-20 17:07:25.739018+00:00,2026-09-21 17:24:33.475928+00:00,completed
+RA00160,VF00160,VND026,Remediate multi-factor authentication gap,25 security team,2025-07-12 14:50:16.270113+00:00,,overdue
+RA00161,VF00161,VND026,Remediate asset inventory gap,25 security team,2025-07-29 15:36:15.549670+00:00,,overdue
+RA00162,VF00162,VND026,Remediate security policy gap,25 security team,2025-06-13 14:12:20.649023+00:00,2025-09-30 08:17:37.716513+00:00,completed
+RA00163,VF00163,VND026,Remediate multi-factor authentication gap,25 security team,2026-06-08 07:35:36.557252+00:00,2026-06-25 11:34:24.160680+00:00,completed
+RA00164,VF00164,VND026,Remediate data retention gap,25 security team,2026-06-16 04:59:44.777908+00:00,2026-11-06 01:23:12.442021+00:00,completed
+RA00165,VF00165,VND026,Remediate backup & recovery gap,25 security team,2026-06-09 14:11:39.187735+00:00,2026-09-23 20:51:21.311474+00:00,completed
+RA00166,VF00166,VND027,Remediate privileged access management gap,26 security team,2024-10-02 00:50:18.519365+00:00,2024-12-28 01:45:19.755276+00:00,completed
+RA00167,VF00167,VND027,Remediate privileged access management gap,26 security team,2024-09-25 05:30:52.587620+00:00,,overdue
+RA00168,VF00168,VND027,Remediate third-party subcontractor oversight gap,26 security team,2024-09-09 13:42:20.374237+00:00,2025-01-19 05:20:49.288760+00:00,completed
+RA00169,VF00169,VND027,Remediate privileged access management gap,26 security team,2025-10-26 16:41:19.307682+00:00,2025-12-24 11:34:43.231304+00:00,completed
+RA00170,VF00170,VND027,Remediate encryption in transit gap,26 security team,2025-11-28 20:36:51.888417+00:00,2025-11-30 20:42:30.320818+00:00,completed
+RA00171,VF00171,VND027,Remediate incident response gap,26 security team,2025-10-11 19:25:34.656074+00:00,,overdue
+RA00172,VF00172,VND027,Remediate privileged access management gap,26 security team,2026-08-15 02:58:30.542045+00:00,2026-08-24 07:00:09.036854+00:00,completed
+RA00173,VF00173,VND027,Remediate patch management gap,26 security team,2026-08-25 17:36:48.710392+00:00,2026-09-21 01:23:53.272690+00:00,completed
+RA00174,VF00174,VND027,Remediate logging & monitoring gap,26 security team,2026-08-19 02:34:23.946654+00:00,,overdue
+RA00175,VF00175,VND028,Remediate access reviews gap,27 security team,2025-06-02 04:15:58.946584+00:00,2025-07-31 14:09:25.848352+00:00,completed
+RA00176,VF00176,VND028,Remediate multi-factor authentication gap,27 security team,2025-06-19 05:01:17.248037+00:00,2025-08-05 22:40:49.044228+00:00,completed
+RA00177,VF00177,VND028,Remediate security awareness training gap,27 security team,2025-04-23 13:15:57.713447+00:00,2025-06-27 20:32:13.542049+00:00,completed
+RA00178,VF00178,VND028,Remediate access reviews gap,27 security team,2026-08-10 21:49:14.184812+00:00,2026-07-25 07:04:34.386385+00:00,completed
+RA00179,VF00179,VND028,Remediate privileged access management gap,27 security team,2026-07-27 11:37:53.686349+00:00,2026-09-11 02:59:10.066224+00:00,completed
+RA00180,VF00180,VND028,Remediate backup & recovery gap,27 security team,2026-07-27 04:09:03.836754+00:00,2026-08-18 06:13:14.519871+00:00,completed
+RA00181,VF00181,VND029,Remediate encryption at rest gap,28 security team,2025-05-21 14:19:06.482246+00:00,2025-09-03 20:11:08.971600+00:00,completed
+RA00182,VF00182,VND029,Remediate incident response gap,28 security team,2025-06-03 13:23:06.577850+00:00,2025-07-11 07:34:52.072262+00:00,completed
+RA00183,VF00183,VND029,Remediate encryption at rest gap,28 security team,2025-04-02 07:34:15.820609+00:00,2025-03-26 16:53:51.380720+00:00,completed
+RA00184,VF00184,VND029,Remediate encryption at rest gap,28 security team,2026-07-19 12:37:35.030608+00:00,,overdue
+RA00185,VF00185,VND029,Remediate security awareness training gap,28 security team,2026-08-15 11:51:17.723776+00:00,2026-10-28 00:15:59.876313+00:00,completed
+RA00186,VF00186,VND029,Remediate secure sdlc gap,28 security team,2026-07-19 17:48:37.274565+00:00,,overdue
+RA00187,VF00187,VND030,Remediate encryption in transit gap,29 security team,2024-09-30 11:46:32.950341+00:00,,overdue
+RA00188,VF00188,VND030,Remediate security policy gap,29 security team,2024-09-01 06:51:50.201390+00:00,2024-09-23 19:24:00.183185+00:00,completed
+RA00189,VF00189,VND030,Remediate access reviews gap,29 security team,2024-09-03 10:25:33.942691+00:00,2024-08-12 20:18:06.843155+00:00,completed
+RA00190,VF00190,VND030,Remediate encryption in transit gap,29 security team,2025-08-25 18:12:02.191677+00:00,2025-12-12 10:58:18.290784+00:00,completed
+RA00191,VF00191,VND030,Remediate multi-factor authentication gap,29 security team,2025-09-11 08:50:55.912181+00:00,,overdue
+RA00192,VF00192,VND030,Remediate endpoint protection gap,29 security team,2025-08-29 04:02:25.100245+00:00,,overdue
+RA00193,VF00193,VND030,Remediate encryption in transit gap,29 security team,2026-07-11 17:09:44.638490+00:00,2026-07-17 21:18:01.509780+00:00,completed
+RA00194,VF00194,VND030,Remediate security policy gap,29 security team,2026-07-23 08:21:28.668230+00:00,,overdue
+RA00195,VF00195,VND030,Remediate vulnerability management gap,29 security team,2026-06-23 16:40:38.508163+00:00,2026-07-28 12:34:44.137544+00:00,completed
+RA00196,VF00196,VND031,Remediate multi-factor authentication gap,30 security team,2025-08-07 17:47:39.145300+00:00,,overdue
+RA00197,VF00197,VND031,Remediate data retention gap,30 security team,2025-08-24 10:54:54.378824+00:00,,overdue
+RA00198,VF00198,VND031,Remediate encryption in transit gap,30 security team,2025-08-01 15:11:13.155162+00:00,,overdue
+RA00199,VF00199,VND031,Remediate multi-factor authentication gap,30 security team,2026-08-20 03:06:59.108760+00:00,,overdue
+RA00200,VF00200,VND031,Remediate incident response gap,30 security team,2026-09-26 12:53:13.154745+00:00,,overdue
+RA00201,VF00201,VND031,Remediate multi-factor authentication gap,30 security team,2026-09-29 16:03:15.608810+00:00,,overdue
+RA00202,VF00202,VND032,Remediate privileged access management gap,31 security team,2025-08-04 22:26:39.701767+00:00,,overdue
+RA00203,VF00203,VND032,Remediate vulnerability management gap,31 security team,2025-07-17 05:08:58.245120+00:00,,overdue
+RA00204,VF00204,VND032,Remediate security awareness training gap,31 security team,2025-08-19 06:26:51.014556+00:00,2025-12-19 10:59:10.829662+00:00,completed
+RA00205,VF00205,VND032,Remediate privileged access management gap,31 security team,2026-08-14 01:09:02.502516+00:00,,overdue
+RA00206,VF00206,VND032,Remediate incident response gap,31 security team,2026-08-31 10:16:37.426245+00:00,2026-07-11 04:40:39.090011+00:00,completed
+RA00207,VF00207,VND032,Remediate endpoint protection gap,31 security team,2026-07-23 21:46:31.425695+00:00,,overdue
+RA00208,VF00208,VND033,Remediate access reviews gap,32 security team,2025-08-20 23:51:55.362641+00:00,2025-10-08 23:13:55.979476+00:00,completed
+RA00209,VF00209,VND033,Remediate endpoint protection gap,32 security team,2025-08-13 03:17:24.090631+00:00,2025-06-09 08:30:37.407416+00:00,completed
+RA00210,VF00210,VND033,Remediate secure sdlc gap,32 security team,2025-08-04 15:13:19.028391+00:00,2025-06-21 21:54:19.859827+00:00,completed
+RA00211,VF00211,VND033,Remediate access reviews gap,32 security team,2026-06-08 14:33:07.861409+00:00,2026-10-06 03:22:49.716263+00:00,completed
+RA00212,VF00212,VND033,Remediate access reviews gap,32 security team,2026-06-02 01:44:49.649669+00:00,2026-10-09 13:03:12.859237+00:00,completed
+RA00213,VF00213,VND033,Remediate privileged access management gap,32 security team,2026-07-15 21:48:32.283230+00:00,2026-07-23 14:10:02.253015+00:00,completed
+RA00214,VF00214,VND034,Remediate encryption at rest gap,33 security team,2024-11-30 04:29:50.988946+00:00,,overdue
+RA00215,VF00215,VND034,Remediate encryption in transit gap,33 security team,2024-12-30 04:02:39.620617+00:00,,overdue
+RA00216,VF00216,VND034,Remediate third-party subcontractor oversight gap,33 security team,2024-11-12 22:16:02.469871+00:00,2025-04-14 21:40:00.631642+00:00,completed
+RA00217,VF00217,VND034,Remediate encryption at rest gap,33 security team,2025-09-16 16:39:34.226353+00:00,2025-09-10 18:03:31.909467+00:00,completed
+RA00218,VF00218,VND034,Remediate data retention gap,33 security team,2025-09-09 16:20:02.024981+00:00,2025-08-06 00:29:56.631829+00:00,completed
+RA00219,VF00219,VND034,Remediate encryption at rest gap,33 security team,2025-09-19 12:40:29.458292+00:00,2025-12-08 06:16:19.708932+00:00,completed
+RA00220,VF00220,VND034,Remediate encryption at rest gap,33 security team,2026-08-08 23:20:18.994926+00:00,,overdue
+RA00221,VF00221,VND034,Remediate privileged access management gap,33 security team,2026-07-12 01:42:49.269768+00:00,2026-07-20 15:19:40.599298+00:00,completed
+RA00222,VF00222,VND034,Remediate incident response gap,33 security team,2026-08-16 13:05:55.342406+00:00,,overdue
+RA00223,VF00223,VND035,Remediate encryption in transit gap,34 security team,2025-03-09 04:15:43.616106+00:00,2025-06-10 09:44:59.953108+00:00,completed
+RA00224,VF00224,VND035,Remediate privileged access management gap,34 security team,2025-02-20 09:20:24.631922+00:00,2025-07-23 07:44:23.071576+00:00,completed
+RA00225,VF00225,VND035,Remediate privileged access management gap,34 security team,2025-02-28 06:22:47.969887+00:00,2025-04-05 14:42:13.064737+00:00,completed
+RA00226,VF00226,VND035,Remediate encryption in transit gap,34 security team,2026-05-22 01:10:45.136786+00:00,2026-07-09 12:41:44.900744+00:00,completed
+RA00227,VF00227,VND035,Remediate multi-factor authentication gap,34 security team,2026-06-17 10:39:54.655546+00:00,2026-09-30 02:58:02.857545+00:00,completed
+RA00228,VF00228,VND035,Remediate backup & recovery gap,34 security team,2026-06-12 23:04:27.141971+00:00,2026-07-19 20:59:36.155872+00:00,completed
+RA00229,VF00229,VND036,Remediate penetration testing gap,35 security team,2024-09-23 16:18:45.067708+00:00,,overdue
+RA00230,VF00230,VND036,Remediate secure sdlc gap,35 security team,2024-11-09 06:52:13.671860+00:00,,overdue
+RA00231,VF00231,VND036,Remediate secure sdlc gap,35 security team,2025-10-07 05:21:03.307010+00:00,2025-10-01 07:31:00.603613+00:00,completed
+RA00232,VF00232,VND036,Remediate encryption in transit gap,35 security team,2025-09-11 04:14:44.668596+00:00,2026-02-17 12:24:26.202327+00:00,completed
+RA00233,VF00233,VND036,Remediate backup & recovery gap,35 security team,2026-06-20 09:57:31.806586+00:00,2026-10-23 07:50:42.054382+00:00,completed
+RA00234,VF00234,VND036,Remediate asset inventory gap,35 security team,2026-05-28 13:48:51.203500+00:00,,overdue
+RA00235,VF00235,VND037,Remediate secure sdlc gap,36 security team,2024-08-10 04:57:37.378828+00:00,2025-01-10 12:45:20.361034+00:00,completed
+RA00236,VF00236,VND037,Remediate encryption at rest gap,36 security team,2024-08-26 17:26:29.385837+00:00,2024-10-16 21:49:14.380255+00:00,completed
+RA00237,VF00237,VND037,Remediate security awareness training gap,36 security team,2025-09-24 23:34:04.363316+00:00,2025-12-29 20:35:17.723456+00:00,completed
+RA00238,VF00238,VND037,Remediate asset inventory gap,36 security team,2025-07-16 14:30:55.004912+00:00,2025-08-31 11:27:26.983665+00:00,completed
+RA00239,VF00239,VND037,Remediate incident response gap,36 security team,2026-09-21 06:18:47.581454+00:00,2026-07-12 06:17:45.577074+00:00,completed
+RA00240,VF00240,VND037,Remediate patch management gap,36 security team,2026-09-24 15:17:08.021928+00:00,,overdue
+RA00241,VF00241,VND038,Remediate network segmentation gap,37 security team,2024-10-25 03:19:12.185592+00:00,2025-01-31 13:03:57.232025+00:00,completed
+RA00242,VF00242,VND038,Remediate vulnerability management gap,37 security team,2024-10-18 08:21:22.120694+00:00,2024-10-05 19:37:03.022066+00:00,completed
+RA00243,VF00243,VND038,Remediate incident response gap,37 security team,2025-08-28 08:31:52.119266+00:00,2025-12-05 05:13:50.978873+00:00,completed
+RA00244,VF00244,VND038,Remediate access reviews gap,37 security team,2025-08-25 06:28:28.524628+00:00,2025-08-03 21:57:53.165720+00:00,completed
+RA00245,VF00245,VND038,Remediate secure sdlc gap,37 security team,2026-08-26 16:02:25.289694+00:00,,overdue
+RA00246,VF00246,VND038,Remediate incident response gap,37 security team,2026-10-03 12:08:35.147067+00:00,2026-08-20 18:57:21.012652+00:00,completed
+RA00247,VF00247,VND039,Remediate vulnerability management gap,38 security team,2025-04-02 19:13:17.340673+00:00,,overdue
+RA00248,VF00248,VND039,Remediate penetration testing gap,38 security team,2025-03-26 07:21:07.761648+00:00,2025-03-19 23:30:27.566335+00:00,completed
+RA00249,VF00249,VND039,Remediate network segmentation gap,38 security team,2026-10-26 02:47:11.736801+00:00,,overdue
+RA00250,VF00250,VND039,Remediate penetration testing gap,38 security team,2026-09-29 08:05:49.680116+00:00,,overdue
+RA00251,VF00251,VND040,Remediate asset inventory gap,39 security team,2024-10-23 18:55:34.216538+00:00,,overdue
+RA00252,VF00252,VND040,Remediate access reviews gap,39 security team,2024-09-17 03:30:38.502698+00:00,,overdue
+RA00253,VF00253,VND040,Remediate access reviews gap,39 security team,2025-09-22 16:42:31.063450+00:00,,overdue
+RA00254,VF00254,VND040,Remediate vulnerability management gap,39 security team,2025-08-13 10:54:25.928742+00:00,2025-07-20 15:28:29.327771+00:00,completed
+RA00255,VF00255,VND040,Remediate network segmentation gap,39 security team,2026-07-31 10:31:36.307535+00:00,,overdue
+RA00256,VF00256,VND040,Remediate security awareness training gap,39 security team,2026-08-05 21:13:15.104798+00:00,,overdue
+RA00257,VF00257,VND041,Remediate endpoint protection gap,40 security team,2025-08-20 05:10:39.681749+00:00,,overdue
+RA00258,VF00258,VND041,Remediate endpoint protection gap,40 security team,2025-06-23 04:14:27.434237+00:00,2025-06-22 03:54:59.816892+00:00,completed
+RA00259,VF00259,VND041,Remediate encryption at rest gap,40 security team,2026-09-12 04:11:35.963719+00:00,,overdue
+RA00260,VF00260,VND041,Remediate patch management gap,40 security team,2026-08-03 08:27:18.445004+00:00,,overdue
+RA00261,VF00261,VND042,Remediate incident response gap,41 security team,2024-10-01 23:23:35.883824+00:00,2024-10-03 17:36:38.039813+00:00,completed
+RA00262,VF00262,VND042,Remediate encryption at rest gap,41 security team,2024-11-17 04:43:35.514347+00:00,,overdue
+RA00263,VF00263,VND042,Remediate third-party subcontractor oversight gap,41 security team,2025-09-02 13:28:18.184535+00:00,,overdue
+RA00264,VF00264,VND042,Remediate vulnerability management gap,41 security team,2025-08-30 01:33:05.916608+00:00,,overdue
+RA00265,VF00265,VND042,Remediate vulnerability management gap,41 security team,2026-09-25 10:21:04.900231+00:00,,overdue
+RA00266,VF00266,VND042,Remediate endpoint protection gap,41 security team,2026-09-16 00:12:17.849055+00:00,,overdue
+RA00267,VF00267,VND043,Remediate security awareness training gap,42 security team,2024-09-04 06:02:24.346788+00:00,,overdue
+RA00268,VF00268,VND043,Remediate third-party subcontractor oversight gap,42 security team,2024-09-22 06:25:26.223160+00:00,2025-02-19 07:14:49.794780+00:00,completed
+RA00269,VF00269,VND043,Remediate asset inventory gap,42 security team,2025-09-08 20:27:06.437384+00:00,,overdue
+RA00270,VF00270,VND043,Remediate privileged access management gap,42 security team,2025-08-30 05:49:31.081619+00:00,2026-01-18 23:26:44.720483+00:00,completed
+RA00271,VF00271,VND043,Remediate access reviews gap,42 security team,2026-08-21 17:46:52.206250+00:00,2026-08-10 10:45:38.534561+00:00,completed
+RA00272,VF00272,VND043,Remediate penetration testing gap,42 security team,2026-08-13 20:22:01.701415+00:00,,overdue
+RA00273,VF00273,VND044,Remediate third-party subcontractor oversight gap,43 security team,2024-12-08 23:18:18.640145+00:00,,overdue
+RA00274,VF00274,VND044,Remediate security policy gap,43 security team,2024-12-20 20:33:32.601598+00:00,,overdue
+RA00275,VF00275,VND044,Remediate patch management gap,43 security team,2025-10-22 23:07:25.887898+00:00,,overdue
+RA00276,VF00276,VND044,Remediate multi-factor authentication gap,43 security team,2025-11-20 12:55:35.237882+00:00,,overdue
+RA00277,VF00277,VND044,Remediate patch management gap,43 security team,2026-08-12 14:18:37.229792+00:00,2026-08-29 18:30:06.819441+00:00,completed
+RA00278,VF00278,VND044,Remediate encryption at rest gap,43 security team,2026-09-24 00:58:01.463456+00:00,,overdue
+RA00279,VF00279,VND045,Remediate encryption in transit gap,44 security team,2025-06-14 15:22:20.160984+00:00,2025-11-09 02:49:44.329237+00:00,completed
+RA00280,VF00280,VND045,Remediate network segmentation gap,44 security team,2025-08-09 19:58:22.159377+00:00,,overdue
+RA00281,VF00281,VND045,Remediate backup & recovery gap,44 security team,2026-05-28 00:16:43.204377+00:00,2026-09-30 01:22:50.306872+00:00,completed
+RA00282,VF00282,VND045,Remediate business continuity gap,44 security team,2026-06-03 02:05:39.834888+00:00,2026-08-07 11:31:25.373336+00:00,completed
+RA00283,VF00283,VND046,Remediate vulnerability management gap,45 security team,2024-09-29 00:59:18.006638+00:00,2025-02-05 06:37:53.038725+00:00,completed
+RA00284,VF00284,VND046,Remediate encryption at rest gap,45 security team,2024-10-02 09:40:24.236579+00:00,2024-10-07 00:53:54.383627+00:00,completed
+RA00285,VF00285,VND046,Remediate penetration testing gap,45 security team,2025-11-05 03:58:54.814037+00:00,2026-02-20 17:21:11.108443+00:00,completed
+RA00286,VF00286,VND046,Remediate security awareness training gap,45 security team,2025-09-29 07:59:05.270905+00:00,,overdue
+RA00287,VF00287,VND046,Remediate third-party subcontractor oversight gap,45 security team,2026-10-08 21:44:05.712165+00:00,,overdue
+RA00288,VF00288,VND046,Remediate penetration testing gap,45 security team,2026-09-24 21:23:03.619459+00:00,2026-08-31 21:52:30.131111+00:00,completed
+RA00289,VF00289,VND047,Remediate logging & monitoring gap,46 security team,2025-04-22 15:02:45.027879+00:00,2025-07-29 06:44:57.234936+00:00,completed
+RA00290,VF00290,VND047,Remediate network segmentation gap,46 security team,2025-05-29 22:11:29.073708+00:00,2025-04-30 15:55:50.152141+00:00,completed
+RA00291,VF00291,VND047,Remediate data retention gap,46 security team,2026-07-21 09:52:40.586843+00:00,2026-08-31 18:51:10.158920+00:00,completed
+RA00292,VF00292,VND047,Remediate access reviews gap,46 security team,2026-08-03 08:54:16.087803+00:00,,overdue
+RA00293,VF00293,VND048,Remediate asset inventory gap,47 security team,2025-08-15 19:08:02.465102+00:00,,overdue
+RA00294,VF00294,VND048,Remediate logging & monitoring gap,47 security team,2025-08-04 17:00:08.313130+00:00,2025-08-24 22:56:50.873546+00:00,completed
+RA00295,VF00295,VND048,Remediate logging & monitoring gap,47 security team,2026-09-18 12:04:20.893468+00:00,,overdue
+RA00296,VF00296,VND048,Remediate security policy gap,47 security team,2026-10-31 12:59:54.131098+00:00,2026-11-07 02:58:55.618200+00:00,completed
+RA00297,VF00297,VND049,Remediate security awareness training gap,48 security team,2025-04-25 09:10:43.494754+00:00,2025-10-05 10:45:49.794689+00:00,completed
+RA00298,VF00298,VND049,Remediate vulnerability management gap,48 security team,2025-05-18 16:52:46.239167+00:00,2025-08-03 04:30:30.695941+00:00,completed
+RA00299,VF00299,VND049,Remediate access reviews gap,48 security team,2026-06-20 23:35:24.349570+00:00,,overdue
+RA00300,VF00300,VND049,Remediate data retention gap,48 security team,2026-05-09 16:11:19.972669+00:00,2026-07-16 00:23:29.749856+00:00,completed
+RA00301,VF00301,VND050,Remediate multi-factor authentication gap,49 security team,2025-06-15 04:52:00.383508+00:00,2025-09-21 00:11:31.789154+00:00,completed
+RA00302,VF00302,VND050,Remediate incident response gap,49 security team,2025-07-13 17:52:43.373501+00:00,2025-09-10 03:38:08.019290+00:00,completed
+RA00303,VF00303,VND050,Remediate encryption in transit gap,49 security team,2026-08-11 19:40:08.246725+00:00,,overdue
+RA00304,VF00304,VND050,Remediate patch management gap,49 security team,2026-10-09 02:44:44.872564+00:00,,overdue
+RA00305,VF00305,VND051,Remediate privileged access management gap,50 security team,2025-03-17 22:05:08.604054+00:00,,overdue
+RA00306,VF00306,VND051,Remediate asset inventory gap,50 security team,2025-04-10 18:06:40.429687+00:00,2025-05-09 18:59:40.956950+00:00,completed
+RA00307,VF00307,VND051,Remediate access reviews gap,50 security team,2026-09-13 01:20:24.874492+00:00,,overdue
+RA00308,VF00308,VND051,Remediate encryption in transit gap,50 security team,2026-08-11 07:15:11.773344+00:00,2026-09-02 12:10:43.431015+00:00,completed
+RA00309,VF00309,VND052,Remediate penetration testing gap,51 security team,2025-04-21 01:06:33.428975+00:00,2025-04-27 18:05:17.965325+00:00,completed
+RA00310,VF00310,VND052,Remediate backup & recovery gap,51 security team,2025-03-30 13:13:06.087674+00:00,2025-05-02 13:09:48.705231+00:00,completed
+RA00311,VF00311,VND052,Remediate data retention gap,51 security team,2026-05-23 00:45:57.728272+00:00,2026-09-15 15:18:37.207962+00:00,completed
+RA00312,VF00312,VND052,Remediate encryption at rest gap,51 security team,2026-05-22 06:45:25.501826+00:00,2026-07-02 04:06:21.158658+00:00,completed
+RA00313,VF00313,VND053,Remediate data retention gap,52 security team,2024-08-15 15:30:29.970908+00:00,,overdue
+RA00314,VF00314,VND053,Remediate penetration testing gap,52 security team,2024-09-06 01:24:49.788469+00:00,2024-09-02 20:11:34.747686+00:00,completed
+RA00315,VF00315,VND053,Remediate multi-factor authentication gap,52 security team,2025-12-26 05:47:43.843680+00:00,,overdue
+RA00316,VF00316,VND053,Remediate secure sdlc gap,52 security team,2025-10-15 18:06:05.395525+00:00,2026-01-29 02:44:19.999228+00:00,completed
+RA00317,VF00317,VND053,Remediate privileged access management gap,52 security team,2026-07-25 01:42:56.344369+00:00,,overdue
+RA00318,VF00318,VND053,Remediate endpoint protection gap,52 security team,2026-08-09 22:09:52.243265+00:00,,overdue
+RA00319,VF00319,VND054,Remediate asset inventory gap,53 security team,2024-11-04 22:26:26.967080+00:00,2024-11-18 06:28:02.071153+00:00,completed
+RA00320,VF00320,VND054,Remediate penetration testing gap,53 security team,2024-12-15 06:30:19.535868+00:00,,overdue
+RA00321,VF00321,VND054,Remediate privileged access management gap,53 security team,2025-06-21 20:35:52.193267+00:00,,overdue
+RA00322,VF00322,VND054,Remediate endpoint protection gap,53 security team,2025-08-28 20:19:36.518319+00:00,2025-07-28 14:13:24.658340+00:00,completed
+RA00323,VF00323,VND054,Remediate incident response gap,53 security team,2026-07-21 23:43:30.367365+00:00,2026-11-04 10:49:52.308327+00:00,completed
+RA00324,VF00324,VND054,Remediate business continuity gap,53 security team,2026-07-31 16:15:40.997866+00:00,2026-09-30 00:24:43.870842+00:00,completed
+RA00325,VF00325,VND055,Remediate access reviews gap,54 security team,2025-08-09 19:45:43.558973+00:00,,overdue
+RA00326,VF00326,VND055,Remediate third-party subcontractor oversight gap,54 security team,2025-07-22 00:50:27.706270+00:00,2025-08-09 09:15:18.624127+00:00,completed
+RA00327,VF00327,VND055,Remediate data retention gap,54 security team,2026-07-05 06:55:55.142392+00:00,,overdue
+RA00328,VF00328,VND055,Remediate logging & monitoring gap,54 security team,2026-06-15 10:59:31.737982+00:00,2026-10-08 16:11:34.529680+00:00,completed
+RA00329,VF00329,VND056,Remediate business continuity gap,55 security team,2025-04-14 19:35:21.829227+00:00,,overdue
+RA00330,VF00330,VND056,Remediate network segmentation gap,55 security team,2025-04-26 04:53:42.578103+00:00,2025-06-30 08:44:10.292104+00:00,completed
+RA00331,VF00331,VND056,Remediate network segmentation gap,55 security team,2026-05-08 16:33:32.534682+00:00,2026-07-10 21:24:16.173648+00:00,completed
+RA00332,VF00332,VND056,Remediate penetration testing gap,55 security team,2026-05-06 01:59:23.337964+00:00,2026-05-03 20:19:24.524232+00:00,completed
+RA00333,VF00333,VND057,Remediate patch management gap,56 security team,2025-06-17 14:22:13.133139+00:00,2025-07-31 07:39:05.611366+00:00,completed
+RA00334,VF00334,VND057,Remediate security policy gap,56 security team,2025-05-30 05:29:29.595470+00:00,2025-06-24 05:23:57.801038+00:00,completed
+RA00335,VF00335,VND057,Remediate security policy gap,56 security team,2026-07-26 11:20:58.910683+00:00,2026-10-26 09:37:17.780002+00:00,completed
+RA00336,VF00336,VND057,Remediate access reviews gap,56 security team,2026-07-26 00:53:32.753820+00:00,2026-11-19 00:30:03.220571+00:00,completed
+RA00337,VF00337,VND058,Remediate logging & monitoring gap,57 security team,2025-08-03 16:47:32.518622+00:00,,overdue
+RA00338,VF00338,VND058,Remediate encryption in transit gap,57 security team,2025-07-27 07:31:09.355250+00:00,2025-08-15 12:18:03.563927+00:00,completed
+RA00339,VF00339,VND058,Remediate logging & monitoring gap,57 security team,2026-08-01 21:10:42.185319+00:00,,overdue
+RA00340,VF00340,VND058,Remediate encryption at rest gap,57 security team,2026-08-03 08:53:21.574568+00:00,,overdue
+RA00341,VF00341,VND059,Remediate security policy gap,58 security team,2024-12-29 23:28:19.286642+00:00,2025-01-08 15:29:06.435412+00:00,completed
+RA00342,VF00342,VND059,Remediate security policy gap,58 security team,2025-01-23 12:10:56.450287+00:00,2025-01-21 00:50:39.652767+00:00,completed
+RA00343,VF00343,VND059,Remediate security awareness training gap,58 security team,2025-08-04 06:54:18.236065+00:00,2026-01-01 09:07:50.361868+00:00,completed
+RA00344,VF00344,VND059,Remediate security awareness training gap,58 security team,2025-09-22 07:28:52.681069+00:00,,overdue
+RA00345,VF00345,VND059,Remediate security policy gap,58 security team,2026-08-07 14:45:11.765644+00:00,2026-11-25 01:34:49.893906+00:00,completed
+RA00346,VF00346,VND059,Remediate security policy gap,58 security team,2026-08-19 08:35:39.405230+00:00,,overdue
+RA00347,VF00347,VND060,Remediate third-party subcontractor oversight gap,59 security team,2024-12-07 14:50:32.885201+00:00,2024-11-27 04:46:50.039041+00:00,completed
+RA00348,VF00348,VND060,Remediate penetration testing gap,59 security team,2024-12-18 14:00:45.265312+00:00,2025-03-13 13:38:20.552027+00:00,completed
+RA00349,VF00349,VND060,Remediate logging & monitoring gap,59 security team,2025-09-26 18:58:31.181068+00:00,,overdue
+RA00350,VF00350,VND060,Remediate privileged access management gap,59 security team,2025-10-02 01:28:02.164642+00:00,2025-12-04 09:28:36.951837+00:00,completed
+RA00351,VF00351,VND060,Remediate network segmentation gap,59 security team,2026-05-28 07:55:05.865372+00:00,2026-08-27 21:04:05.212510+00:00,completed
+RA00352,VF00352,VND060,Remediate asset inventory gap,59 security team,2026-06-18 01:27:01.105555+00:00,2026-08-20 03:02:26.848354+00:00,completed
+RA00353,VF00353,VND061,Remediate patch management gap,60 security team,2025-01-12 06:46:54.044811+00:00,,overdue
+RA00354,VF00354,VND061,Remediate encryption in transit gap,60 security team,2024-11-16 14:12:39.020970+00:00,,overdue
+RA00355,VF00355,VND061,Remediate security awareness training gap,60 security team,2025-09-18 06:23:09.591670+00:00,2025-10-25 10:59:43.894999+00:00,completed
+RA00356,VF00356,VND061,Remediate logging & monitoring gap,60 security team,2025-09-21 22:37:12.270939+00:00,,overdue
+RA00357,VF00357,VND061,Remediate incident response gap,60 security team,2026-09-07 15:06:42.245813+00:00,2026-10-12 06:36:05.243660+00:00,completed
+RA00358,VF00358,VND061,Remediate penetration testing gap,60 security team,2026-07-19 03:36:03.813603+00:00,2026-11-02 19:21:59.464893+00:00,completed
+RA00359,VF00359,VND062,Remediate asset inventory gap,61 security team,2025-08-24 08:49:16.454304+00:00,2025-08-03 19:24:25.087030+00:00,completed
+RA00360,VF00360,VND062,Remediate secure sdlc gap,61 security team,2025-07-11 22:40:13.396751+00:00,2025-09-14 08:23:19.000848+00:00,completed
+RA00361,VF00361,VND062,Remediate access reviews gap,61 security team,2026-09-16 14:42:31.904510+00:00,,overdue
+RA00362,VF00362,VND062,Remediate endpoint protection gap,61 security team,2026-09-04 20:03:11.459711+00:00,,overdue
+RA00363,VF00363,VND063,Remediate patch management gap,62 security team,2024-09-29 05:29:28.264892+00:00,2024-09-27 18:18:39.067311+00:00,completed
+RA00364,VF00364,VND063,Remediate encryption in transit gap,62 security team,2024-09-09 17:45:24.161191+00:00,2024-12-30 03:37:23.434954+00:00,completed
+RA00365,VF00365,VND063,Remediate security policy gap,62 security team,2025-08-15 13:16:15.338117+00:00,2025-07-18 14:52:04.897002+00:00,completed
+RA00366,VF00366,VND063,Remediate endpoint protection gap,62 security team,2025-08-25 13:15:05.150857+00:00,2025-11-14 04:01:28.976546+00:00,completed
+RA00367,VF00367,VND063,Remediate multi-factor authentication gap,62 security team,2026-09-07 08:38:17.045680+00:00,,overdue
+RA00368,VF00368,VND063,Remediate business continuity gap,62 security team,2026-11-08 11:34:23.705403+00:00,2026-10-29 14:34:13.013556+00:00,completed
+RA00369,VF00369,VND064,Remediate privileged access management gap,63 security team,2025-06-26 23:45:34.039579+00:00,,overdue
+RA00370,VF00370,VND064,Remediate access reviews gap,63 security team,2025-06-15 09:43:45.982196+00:00,,overdue
+RA00371,VF00371,VND064,Remediate penetration testing gap,63 security team,2026-05-30 20:30:17.415973+00:00,2026-08-28 03:47:08.676449+00:00,completed
+RA00372,VF00372,VND064,Remediate third-party subcontractor oversight gap,63 security team,2026-07-08 08:58:14.607985+00:00,,overdue
+RA00373,VF00373,VND065,Remediate secure sdlc gap,64 security team,2024-12-07 00:52:16.325163+00:00,2024-12-20 06:01:30.017237+00:00,completed
+RA00374,VF00374,VND065,Remediate vulnerability management gap,64 security team,2024-10-14 16:51:59.893340+00:00,2024-11-22 21:48:32.751031+00:00,completed
+RA00375,VF00375,VND065,Remediate network segmentation gap,64 security team,2025-09-22 06:45:26.091595+00:00,,overdue
+RA00376,VF00376,VND065,Remediate encryption at rest gap,64 security team,2025-09-20 18:25:07.911977+00:00,2026-02-11 04:31:51.358394+00:00,completed
+RA00377,VF00377,VND065,Remediate business continuity gap,64 security team,2026-08-23 13:41:35.262327+00:00,,overdue
+RA00378,VF00378,VND065,Remediate access reviews gap,64 security team,2026-08-30 07:09:49.909052+00:00,2026-08-20 01:54:02.264453+00:00,completed
+RA00379,VF00379,VND066,Remediate incident response gap,65 security team,2025-05-25 15:49:02.700201+00:00,2025-05-15 05:54:08.067310+00:00,completed
+RA00380,VF00380,VND066,Remediate backup & recovery gap,65 security team,2025-06-28 00:44:43.830453+00:00,2025-04-20 12:24:18.975672+00:00,completed
+RA00381,VF00381,VND066,Remediate encryption at rest gap,65 security team,2026-05-29 19:43:39.307934+00:00,2026-08-27 23:17:10.668001+00:00,completed
+RA00382,VF00382,VND066,Remediate vulnerability management gap,65 security team,2026-05-16 07:02:22.607286+00:00,2026-10-08 14:57:09.029132+00:00,completed
+RA00383,VF00383,VND067,Remediate network segmentation gap,66 security team,2025-04-10 11:04:39.853957+00:00,2025-06-07 07:58:22.987560+00:00,completed
+RA00384,VF00384,VND067,Remediate network segmentation gap,66 security team,2025-04-06 16:29:24.285812+00:00,,overdue
+RA00385,VF00385,VND067,Remediate asset inventory gap,66 security team,2026-06-03 09:02:53.125256+00:00,2026-07-09 03:48:59.728581+00:00,completed
+RA00386,VF00386,VND067,Remediate privileged access management gap,66 security team,2026-07-22 01:03:10.736298+00:00,2026-11-07 01:14:17.460421+00:00,completed
+RA00387,VF00387,VND068,Remediate vulnerability management gap,67 security team,2025-03-06 16:52:25.514755+00:00,2025-07-17 07:34:52.767521+00:00,completed
+RA00388,VF00388,VND068,Remediate encryption at rest gap,67 security team,2025-04-22 01:02:14.366189+00:00,2025-02-19 07:24:28.059824+00:00,completed
+RA00389,VF00389,VND068,Remediate encryption in transit gap,67 security team,2026-10-12 07:30:27.346962+00:00,2026-09-15 12:54:10.113264+00:00,completed
+RA00390,VF00390,VND068,Remediate logging & monitoring gap,67 security team,2026-08-19 05:03:10.004121+00:00,,overdue
+RA00391,VF00391,VND069,Remediate backup & recovery gap,68 security team,2025-07-07 16:19:34.551487+00:00,2025-06-05 12:14:19.750404+00:00,completed
+RA00392,VF00392,VND069,Remediate patch management gap,68 security team,2025-06-11 04:57:28.945183+00:00,,overdue
+RA00393,VF00393,VND069,Remediate backup & recovery gap,68 security team,2026-05-20 07:31:51.976161+00:00,2026-06-22 23:57:17.508504+00:00,completed
+RA00394,VF00394,VND069,Remediate logging & monitoring gap,68 security team,2026-05-06 00:52:04.920762+00:00,2026-07-31 11:27:01.181442+00:00,completed
+RA00395,VF00395,VND070,Remediate backup & recovery gap,69 security team,2025-07-14 08:28:55.733627+00:00,2025-05-18 18:42:08.076466+00:00,completed
+RA00396,VF00396,VND070,Remediate backup & recovery gap,69 security team,2025-06-14 05:24:58.694083+00:00,2025-07-09 21:56:57.804983+00:00,completed
+RA00397,VF00397,VND070,Remediate secure sdlc gap,69 security team,2026-06-01 14:48:25.251787+00:00,2026-09-29 01:43:55.282389+00:00,completed
+RA00398,VF00398,VND070,Remediate patch management gap,69 security team,2026-07-19 07:05:08.364492+00:00,2026-07-23 09:19:44.093005+00:00,completed
+RA00399,VF00399,VND071,Remediate security policy gap,70 security team,2025-08-12 05:34:42.145533+00:00,2025-12-07 22:44:55.210133+00:00,completed
+RA00400,VF00400,VND071,Remediate patch management gap,70 security team,2025-08-27 05:46:33.131838+00:00,2025-11-26 16:24:48.344052+00:00,completed
+RA00401,VF00401,VND071,Remediate security policy gap,70 security team,2026-06-15 16:44:33.162705+00:00,,overdue
+RA00402,VF00402,VND071,Remediate patch management gap,70 security team,2026-07-19 19:41:54.006698+00:00,2026-06-03 16:39:15.713245+00:00,completed
+RA00403,VF00403,VND072,Remediate multi-factor authentication gap,71 security team,2024-08-16 23:54:13.016495+00:00,2024-09-29 03:47:05.466733+00:00,completed
+RA00404,VF00404,VND072,Remediate vulnerability management gap,71 security team,2024-10-04 08:57:43.253436+00:00,2024-08-10 13:01:58.354054+00:00,completed
+RA00405,VF00405,VND072,Remediate encryption at rest gap,71 security team,2025-10-24 20:55:10.941150+00:00,2025-10-21 23:21:53.076015+00:00,completed
+RA00406,VF00406,VND072,Remediate privileged access management gap,71 security team,2025-12-04 15:26:08.387666+00:00,2025-09-24 11:15:24.932969+00:00,completed
+RA00407,VF00407,VND072,Remediate network segmentation gap,71 security team,2026-10-22 07:32:42.340345+00:00,2026-11-20 21:57:19.036164+00:00,completed
+RA00408,VF00408,VND072,Remediate access reviews gap,71 security team,2026-10-14 13:06:22.768160+00:00,2026-10-04 18:13:59.021081+00:00,completed
+RA00409,VF00409,VND073,Remediate logging & monitoring gap,72 security team,2025-08-09 10:40:05.179335+00:00,,overdue
+RA00410,VF00410,VND073,Remediate business continuity gap,72 security team,2025-07-20 02:47:30.507947+00:00,2025-07-10 06:43:51.087266+00:00,completed
+RA00411,VF00411,VND073,Remediate backup & recovery gap,72 security team,2026-08-01 03:21:14.313580+00:00,2026-10-26 15:21:55.195394+00:00,completed
+RA00412,VF00412,VND073,Remediate endpoint protection gap,72 security team,2026-10-08 07:13:05.877093+00:00,,overdue
+RA00413,VF00413,VND074,Remediate logging & monitoring gap,73 security team,2024-09-20 09:05:57.380638+00:00,,overdue
+RA00414,VF00414,VND074,Remediate security policy gap,73 security team,2024-09-03 15:25:01.628419+00:00,2024-10-12 18:35:42.951762+00:00,completed
+RA00415,VF00415,VND074,Remediate privileged access management gap,73 security team,2025-09-13 18:56:57.377069+00:00,2025-12-01 16:13:33.508022+00:00,completed
+RA00416,VF00416,VND074,Remediate secure sdlc gap,73 security team,2025-09-21 13:44:58.172052+00:00,2025-08-22 08:23:48.154195+00:00,completed
+RA00417,VF00417,VND074,Remediate encryption at rest gap,73 security team,2026-09-20 23:35:45.886775+00:00,,overdue
+RA00418,VF00418,VND074,Remediate security policy gap,73 security team,2026-11-05 16:30:20.297201+00:00,,overdue
+RA00419,VF00419,VND075,Remediate encryption at rest gap,74 security team,2025-06-19 21:55:28.191110+00:00,2025-09-15 11:43:36.419490+00:00,completed
+RA00420,VF00420,VND075,Remediate access reviews gap,74 security team,2025-08-10 14:04:29.813626+00:00,2025-11-16 12:16:31.732032+00:00,completed
+RA00421,VF00421,VND075,Remediate backup & recovery gap,74 security team,2026-06-03 03:57:57.215235+00:00,2026-09-10 21:39:39.243677+00:00,completed
+RA00422,VF00422,VND075,Remediate asset inventory gap,74 security team,2026-05-13 21:46:14.065984+00:00,2026-06-06 18:11:11.217714+00:00,completed
+RA00423,VF00423,VND076,Remediate penetration testing gap,75 security team,2024-12-10 05:06:22.264731+00:00,2025-01-02 17:22:59.179176+00:00,completed
+RA00424,VF00424,VND076,Remediate access reviews gap,75 security team,2025-02-05 22:23:18.818660+00:00,,overdue
+RA00425,VF00425,VND076,Remediate asset inventory gap,75 security team,2025-08-31 09:46:29.227283+00:00,2025-09-26 10:35:33.448626+00:00,completed
+RA00426,VF00426,VND076,Remediate network segmentation gap,75 security team,2025-08-28 18:28:16.748819+00:00,2025-12-14 16:30:29.610199+00:00,completed
+RA00427,VF00427,VND076,Remediate security awareness training gap,75 security team,2026-06-01 19:15:19.536923+00:00,2026-09-18 23:56:22.869264+00:00,completed
+RA00428,VF00428,VND076,Remediate encryption at rest gap,75 security team,2026-05-25 11:04:15.518764+00:00,2026-07-02 07:36:36.413169+00:00,completed
+RA00429,VF00429,VND077,Remediate penetration testing gap,76 security team,2024-11-22 20:44:44.392730+00:00,2025-02-19 04:52:17.481592+00:00,completed
+RA00430,VF00430,VND077,Remediate security awareness training gap,76 security team,2024-12-12 04:23:26.435223+00:00,,overdue
+RA00431,VF00431,VND077,Remediate logging & monitoring gap,76 security team,2025-10-26 23:37:40.240052+00:00,,overdue
+RA00432,VF00432,VND077,Remediate backup & recovery gap,76 security team,2025-09-11 22:56:12.211299+00:00,2025-11-26 22:13:49.327907+00:00,completed
+RA00433,VF00433,VND077,Remediate encryption in transit gap,76 security team,2026-06-17 11:55:49.597140+00:00,,overdue
+RA00434,VF00434,VND077,Remediate encryption at rest gap,76 security team,2026-07-31 10:18:23.923367+00:00,2026-10-19 11:57:08.870674+00:00,completed
+RA00435,VF00435,VND078,Remediate asset inventory gap,77 security team,2024-12-24 10:00:58.522000+00:00,2024-12-19 08:10:24.939238+00:00,completed
+RA00436,VF00436,VND078,Remediate incident response gap,77 security team,2024-11-29 21:00:10.788688+00:00,2025-03-26 13:38:41.344631+00:00,completed
+RA00437,VF00437,VND078,Remediate endpoint protection gap,77 security team,2025-08-18 22:15:41.131629+00:00,2025-11-05 03:13:36.245073+00:00,completed
+RA00438,VF00438,VND078,Remediate data retention gap,77 security team,2025-09-10 08:58:54.242790+00:00,,overdue
+RA00439,VF00439,VND078,Remediate access reviews gap,77 security team,2026-07-21 19:23:57.713371+00:00,2026-08-27 13:03:56.824459+00:00,completed
+RA00440,VF00440,VND078,Remediate patch management gap,77 security team,2026-08-01 20:21:24.369241+00:00,,overdue
+RA00441,VF00441,VND079,Remediate asset inventory gap,78 security team,2024-10-06 04:55:41.354962+00:00,2025-01-06 02:05:46.518910+00:00,completed
+RA00442,VF00442,VND079,Remediate incident response gap,78 security team,2024-10-01 22:43:38.243876+00:00,2025-02-01 01:30:19.778041+00:00,completed
+RA00443,VF00443,VND079,Remediate data retention gap,78 security team,2025-08-31 10:15:54.818556+00:00,2026-01-30 23:43:53.701398+00:00,completed
+RA00444,VF00444,VND079,Remediate incident response gap,78 security team,2025-11-04 03:41:18.115939+00:00,2025-09-03 02:32:28.222427+00:00,completed
+RA00445,VF00445,VND079,Remediate secure sdlc gap,78 security team,2026-08-29 07:59:42.123753+00:00,,overdue
+RA00446,VF00446,VND079,Remediate encryption in transit gap,78 security team,2026-06-30 01:00:42.269154+00:00,,overdue
+RA00447,VF00447,VND080,Remediate penetration testing gap,79 security team,2025-05-15 22:22:24.836091+00:00,2025-04-28 11:44:43.873731+00:00,completed
+RA00448,VF00448,VND080,Remediate asset inventory gap,79 security team,2025-06-12 18:41:42.720327+00:00,2025-10-14 08:46:40.085281+00:00,completed
+RA00449,VF00449,VND080,Remediate third-party subcontractor oversight gap,79 security team,2026-07-29 03:48:31.202668+00:00,,overdue
+RA00450,VF00450,VND080,Remediate secure sdlc gap,79 security team,2026-08-15 14:44:22.402327+00:00,2026-06-18 07:43:53.794353+00:00,completed
+RA00451,VF00451,VND081,Remediate access reviews gap,80 security team,2024-10-19 02:01:46.921196+00:00,2024-10-22 14:32:35.549492+00:00,completed
+RA00452,VF00452,VND081,Remediate network segmentation gap,80 security team,2024-10-23 04:42:50.975832+00:00,2025-01-06 02:35:13.247416+00:00,completed
+RA00453,VF00453,VND081,Remediate backup & recovery gap,80 security team,2025-08-20 09:24:53.353564+00:00,2025-08-28 10:15:04.103953+00:00,completed
+RA00454,VF00454,VND081,Remediate asset inventory gap,80 security team,2025-08-11 16:42:16.266192+00:00,2025-07-27 16:07:12.722912+00:00,completed
+RA00455,VF00455,VND081,Remediate patch management gap,80 security team,2026-07-13 18:57:33.599782+00:00,2026-08-04 17:34:46.422122+00:00,completed
+RA00456,VF00456,VND081,Remediate endpoint protection gap,80 security team,2026-06-30 10:09:12.043171+00:00,2026-10-07 23:11:11.428143+00:00,completed
+RA00457,VF00457,VND082,Remediate penetration testing gap,81 security team,2025-06-20 19:13:03.574311+00:00,2025-06-21 09:39:51.327768+00:00,completed
+RA00458,VF00458,VND082,Remediate incident response gap,81 security team,2025-06-14 02:50:27.931202+00:00,,overdue
+RA00459,VF00459,VND082,Remediate business continuity gap,81 security team,2026-07-07 17:21:18.175375+00:00,2026-11-29 21:28:24.643902+00:00,completed
+RA00460,VF00460,VND082,Remediate vulnerability management gap,81 security team,2026-08-22 00:09:05.264610+00:00,2026-10-03 03:50:29.970500+00:00,completed
+RA00461,VF00461,VND083,Remediate encryption in transit gap,82 security team,2024-09-09 04:31:52.390083+00:00,2024-10-02 20:24:11.680311+00:00,completed
+RA00462,VF00462,VND083,Remediate security awareness training gap,82 security team,2024-09-20 05:57:17.795581+00:00,2024-12-05 09:35:06.552441+00:00,completed
+RA00463,VF00463,VND083,Remediate business continuity gap,82 security team,2025-11-27 15:24:58.712902+00:00,,overdue
+RA00464,VF00464,VND083,Remediate security awareness training gap,82 security team,2025-11-20 19:33:51.883177+00:00,2026-01-02 09:15:28.955257+00:00,completed
+RA00465,VF00465,VND083,Remediate security policy gap,82 security team,2026-08-24 18:39:29.029110+00:00,2026-10-10 22:06:58.784778+00:00,completed
+RA00466,VF00466,VND083,Remediate security policy gap,82 security team,2026-09-20 04:13:31.073525+00:00,2026-08-25 08:20:35.223845+00:00,completed
+RA00467,VF00467,VND084,Remediate patch management gap,83 security team,2025-05-18 17:41:37.829005+00:00,2025-07-29 05:14:18.288086+00:00,completed
+RA00468,VF00468,VND084,Remediate third-party subcontractor oversight gap,83 security team,2025-05-10 11:52:04.990631+00:00,2025-05-09 12:28:37.167159+00:00,completed
+RA00469,VF00469,VND084,Remediate secure sdlc gap,83 security team,2026-09-04 01:15:59.504175+00:00,,overdue
+RA00470,VF00470,VND084,Remediate security policy gap,83 security team,2026-10-17 12:04:03.968657+00:00,2026-11-16 08:18:36.363721+00:00,completed
+RA00471,VF00471,VND085,Remediate privileged access management gap,84 security team,2024-11-07 07:28:07.143447+00:00,2025-03-11 11:21:12.846954+00:00,completed
+RA00472,VF00472,VND085,Remediate penetration testing gap,84 security team,2024-12-11 09:58:43.161652+00:00,2024-11-18 16:48:31.782365+00:00,completed
+RA00473,VF00473,VND085,Remediate asset inventory gap,84 security team,2025-09-14 00:38:03.550041+00:00,2025-10-15 12:34:06.063322+00:00,completed
+RA00474,VF00474,VND085,Remediate logging & monitoring gap,84 security team,2025-08-26 02:18:39.095549+00:00,2025-09-06 19:32:42.139711+00:00,completed
+RA00475,VF00475,VND085,Remediate logging & monitoring gap,84 security team,2026-09-15 00:50:04.841635+00:00,2026-07-07 17:57:13.509540+00:00,completed
+RA00476,VF00476,VND085,Remediate endpoint protection gap,84 security team,2026-09-06 04:07:27.802897+00:00,2026-08-25 13:35:49.123101+00:00,completed
+RA00477,VF00477,VND086,Remediate encryption at rest gap,85 security team,2025-08-01 18:36:10.985533+00:00,2025-09-27 21:06:09.126925+00:00,completed
+RA00478,VF00478,VND086,Remediate encryption at rest gap,85 security team,2025-07-23 01:15:05.970517+00:00,,overdue
+RA00479,VF00479,VND086,Remediate security policy gap,85 security team,2026-06-16 22:50:58.242402+00:00,2026-06-17 02:20:04.368195+00:00,completed
+RA00480,VF00480,VND086,Remediate security policy gap,85 security team,2026-06-15 20:34:51.900584+00:00,2026-05-31 13:52:08.876163+00:00,completed
+RA00481,VF00481,VND087,Remediate multi-factor authentication gap,86 security team,2025-05-16 11:04:08.845671+00:00,,overdue
+RA00482,VF00482,VND087,Remediate encryption at rest gap,86 security team,2025-05-24 15:29:29.726012+00:00,2025-08-03 16:11:36.269237+00:00,completed
+RA00483,VF00483,VND087,Remediate network segmentation gap,86 security team,2026-05-22 00:43:55.974291+00:00,2026-08-25 21:27:39.446432+00:00,completed
+RA00484,VF00484,VND087,Remediate privileged access management gap,86 security team,2026-06-06 13:47:48.435238+00:00,2026-09-21 14:07:46.535258+00:00,completed
+RA00485,VF00485,VND088,Remediate business continuity gap,87 security team,2024-12-08 08:29:21.621213+00:00,2025-02-14 12:08:53.122018+00:00,completed
+RA00486,VF00486,VND088,Remediate secure sdlc gap,87 security team,2024-11-12 19:52:23.848738+00:00,2024-11-19 17:30:28.147670+00:00,completed
+RA00487,VF00487,VND088,Remediate multi-factor authentication gap,87 security team,2025-11-06 00:57:45.438030+00:00,2026-03-04 10:03:21.351468+00:00,completed
+RA00488,VF00488,VND088,Remediate secure sdlc gap,87 security team,2025-12-21 16:22:21.526455+00:00,2026-01-20 18:40:50.358981+00:00,completed
+RA00489,VF00489,VND088,Remediate encryption in transit gap,87 security team,2026-10-28 16:19:47.218454+00:00,,overdue
+RA00490,VF00490,VND088,Remediate endpoint protection gap,87 security team,2026-11-23 00:39:23.163808+00:00,,overdue
+RA00491,VF00491,VND089,Remediate vulnerability management gap,88 security team,2024-10-29 13:32:02.618036+00:00,2025-01-28 18:14:19.065403+00:00,completed
+RA00492,VF00492,VND089,Remediate backup & recovery gap,88 security team,2024-11-29 14:36:32.608297+00:00,,overdue
+RA00493,VF00493,VND089,Remediate business continuity gap,88 security team,2025-11-29 23:37:44.321446+00:00,2025-11-30 00:57:05.042529+00:00,completed
+RA00494,VF00494,VND089,Remediate incident response gap,88 security team,2025-11-29 15:21:21.708835+00:00,2025-11-18 09:10:58.622616+00:00,completed
+RA00495,VF00495,VND089,Remediate incident response gap,88 security team,2026-10-13 13:32:29.649080+00:00,2026-08-20 02:13:58.454934+00:00,completed
+RA00496,VF00496,VND089,Remediate security policy gap,88 security team,2026-10-13 18:47:50.402132+00:00,2026-09-17 01:45:25.290996+00:00,completed
+RA00497,VF00497,VND090,Remediate patch management gap,89 security team,2025-04-03 14:34:08.211851+00:00,,overdue
+RA00498,VF00498,VND090,Remediate multi-factor authentication gap,89 security team,2025-04-09 09:04:30.161765+00:00,,overdue
+RA00499,VF00499,VND090,Remediate backup & recovery gap,89 security team,2026-07-19 19:34:35.438108+00:00,,overdue
+RA00500,VF00500,VND090,Remediate logging & monitoring gap,89 security team,2026-07-21 05:14:03.772588+00:00,,overdue
+RA00501,VF00501,VND091,Remediate asset inventory gap,90 security team,2025-07-18 22:51:42.249857+00:00,,overdue
+RA00502,VF00502,VND091,Remediate privileged access management gap,90 security team,2025-07-11 12:48:45.488542+00:00,2025-08-23 16:09:28.637566+00:00,completed
+RA00503,VF00503,VND091,Remediate logging & monitoring gap,90 security team,2026-04-30 18:15:24.977397+00:00,2026-06-14 20:10:36.430541+00:00,completed
+RA00504,VF00504,VND091,Remediate endpoint protection gap,90 security team,2026-05-09 21:02:20.256555+00:00,2026-05-21 04:29:40.783880+00:00,completed
+RA00505,VF00505,VND092,Remediate penetration testing gap,91 security team,2025-07-19 04:25:44.849139+00:00,2025-12-04 14:02:16.321870+00:00,completed
+RA00506,VF00506,VND092,Remediate data retention gap,91 security team,2025-07-17 16:07:06.312059+00:00,2025-08-14 00:41:52.640047+00:00,completed
+RA00507,VF00507,VND092,Remediate encryption in transit gap,91 security team,2026-08-31 22:56:56.855880+00:00,,overdue
+RA00508,VF00508,VND092,Remediate business continuity gap,91 security team,2026-08-17 07:04:08.790096+00:00,2026-07-21 06:13:32.748662+00:00,completed
+RA00509,VF00509,VND093,Remediate encryption at rest gap,92 security team,2024-11-27 13:25:41.286016+00:00,,overdue
+RA00510,VF00510,VND093,Remediate backup & recovery gap,92 security team,2024-10-18 02:01:27.919045+00:00,2024-11-18 08:29:59.437204+00:00,completed
+RA00511,VF00511,VND093,Remediate network segmentation gap,92 security team,2025-10-01 19:13:50.326378+00:00,,overdue
+RA00512,VF00512,VND093,Remediate third-party subcontractor oversight gap,92 security team,2025-11-15 03:46:54.052528+00:00,2025-12-27 17:53:31.493658+00:00,completed
+RA00513,VF00513,VND093,Remediate business continuity gap,92 security team,2026-07-25 17:57:38.489317+00:00,,overdue
+RA00514,VF00514,VND093,Remediate encryption in transit gap,92 security team,2026-08-19 14:21:22.110556+00:00,2026-07-30 10:27:00.226749+00:00,completed
+RA00515,VF00515,VND094,Remediate secure sdlc gap,93 security team,2024-11-30 16:47:08.353126+00:00,2025-04-20 20:20:06.891909+00:00,completed
+RA00516,VF00516,VND094,Remediate encryption at rest gap,93 security team,2024-11-12 18:29:58.900817+00:00,2024-11-19 11:59:50.840068+00:00,completed
+RA00517,VF00517,VND094,Remediate logging & monitoring gap,93 security team,2025-08-07 08:26:56.992720+00:00,2025-11-05 13:24:39.300397+00:00,completed
+RA00518,VF00518,VND094,Remediate asset inventory gap,93 security team,2025-09-27 22:47:34.546517+00:00,2025-09-26 10:02:18.926411+00:00,completed
+RA00519,VF00519,VND094,Remediate multi-factor authentication gap,93 security team,2026-08-14 12:29:29.149011+00:00,2026-09-17 01:35:44.972193+00:00,completed
+RA00520,VF00520,VND094,Remediate security policy gap,93 security team,2026-08-04 01:35:03.388974+00:00,,overdue
+RA00521,VF00521,VND095,Remediate incident response gap,94 security team,2025-05-11 23:23:12.434990+00:00,2025-09-07 08:14:26.975488+00:00,completed
+RA00522,VF00522,VND095,Remediate security policy gap,94 security team,2025-05-29 17:30:38.915360+00:00,2025-10-13 19:46:27.960318+00:00,completed
+RA00523,VF00523,VND095,Remediate multi-factor authentication gap,94 security team,2026-09-05 20:40:33.319126+00:00,2026-08-13 10:14:16.587619+00:00,completed
+RA00524,VF00524,VND095,Remediate asset inventory gap,94 security team,2026-09-04 23:21:31.823413+00:00,2026-08-05 00:42:49.057183+00:00,completed
+RA00525,VF00525,VND096,Remediate incident response gap,95 security team,2025-05-20 03:54:41.210920+00:00,2025-07-09 16:05:14.963630+00:00,completed
+RA00526,VF00526,VND096,Remediate encryption at rest gap,95 security team,2025-03-26 22:22:26.602768+00:00,,overdue
+RA00527,VF00527,VND096,Remediate third-party subcontractor oversight gap,95 security team,2026-06-01 15:10:25.546978+00:00,2026-05-03 05:53:08.497827+00:00,completed
+RA00528,VF00528,VND096,Remediate privileged access management gap,95 security team,2026-06-24 02:48:53.297751+00:00,,overdue
+RA00529,VF00529,VND097,Remediate security policy gap,96 security team,2024-11-26 17:18:09.630037+00:00,2025-04-12 18:19:57.185979+00:00,completed
+RA00530,VF00530,VND097,Remediate logging & monitoring gap,96 security team,2024-11-13 08:50:12.712267+00:00,,overdue
+RA00531,VF00531,VND097,Remediate vulnerability management gap,96 security team,2025-11-06 03:37:32.689597+00:00,2025-10-14 08:38:19.275924+00:00,completed
+RA00532,VF00532,VND097,Remediate encryption at rest gap,96 security team,2025-11-10 06:35:03.182244+00:00,2025-09-30 04:42:28.059903+00:00,completed
+RA00533,VF00533,VND097,Remediate patch management gap,96 security team,2026-09-30 06:06:02.577535+00:00,,overdue
+RA00534,VF00534,VND097,Remediate backup & recovery gap,96 security team,2026-08-31 22:17:25.241828+00:00,,overdue
+RA00535,VF00535,VND098,Remediate logging & monitoring gap,97 security team,2024-11-03 09:53:24.518378+00:00,,overdue
+RA00536,VF00536,VND098,Remediate network segmentation gap,97 security team,2024-09-20 10:58:02.363668+00:00,2024-10-21 15:36:50.263749+00:00,completed
+RA00537,VF00537,VND098,Remediate logging & monitoring gap,97 security team,2025-09-17 23:50:24.602820+00:00,2025-12-05 12:46:08.831471+00:00,completed
+RA00538,VF00538,VND098,Remediate business continuity gap,97 security team,2025-07-30 08:23:38.843011+00:00,,overdue
+RA00539,VF00539,VND098,Remediate security policy gap,97 security team,2026-08-08 21:55:17.956171+00:00,2026-07-30 01:40:30.667756+00:00,completed
+RA00540,VF00540,VND098,Remediate asset inventory gap,97 security team,2026-07-12 16:22:42.969098+00:00,2026-05-29 16:14:29.247277+00:00,completed
+RA00541,VF00541,VND099,Remediate privileged access management gap,98 security team,2025-07-26 05:06:33.744074+00:00,2025-07-04 05:52:25.797149+00:00,completed
+RA00542,VF00542,VND099,Remediate secure sdlc gap,98 security team,2025-07-17 19:26:08.651790+00:00,,overdue
+RA00543,VF00543,VND099,Remediate encryption at rest gap,98 security team,2026-07-06 23:03:30.925501+00:00,2026-10-03 21:11:50.822296+00:00,completed
+RA00544,VF00544,VND099,Remediate penetration testing gap,98 security team,2026-07-06 18:43:07.153311+00:00,,overdue
+RA00545,VF00545,VND100,Remediate multi-factor authentication gap,99 security team,2024-08-28 02:09:12.043983+00:00,,overdue
+RA00546,VF00546,VND100,Remediate business continuity gap,99 security team,2024-09-21 12:45:03.687843+00:00,2024-09-04 05:46:37.961144+00:00,completed
+RA00547,VF00547,VND100,Remediate security awareness training gap,99 security team,2025-10-05 11:55:03.669688+00:00,2026-02-07 18:00:55.176498+00:00,completed
+RA00548,VF00548,VND100,Remediate network segmentation gap,99 security team,2025-11-05 13:42:39.688023+00:00,,overdue
+RA00549,VF00549,VND100,Remediate data retention gap,99 security team,2026-07-29 21:17:36.732046+00:00,2026-09-23 13:27:56.396711+00:00,completed
+RA00550,VF00550,VND100,Remediate endpoint protection gap,99 security team,2026-08-05 03:48:25.785469+00:00,,overdue
+RA00551,VF00551,VND101,Remediate network segmentation gap,100 security team,2025-06-11 09:58:19.566210+00:00,2025-10-07 13:42:47.999846+00:00,completed
+RA00552,VF00552,VND101,Remediate security policy gap,100 security team,2025-05-14 14:32:35.755843+00:00,,overdue
+RA00553,VF00553,VND101,Remediate encryption in transit gap,100 security team,2026-04-30 19:04:42.561848+00:00,,overdue
+RA00554,VF00554,VND101,Remediate multi-factor authentication gap,100 security team,2026-04-30 15:38:36.179983+00:00,,overdue
+RA00555,VF00555,VND102,Remediate security policy gap,101 security team,2024-11-21 16:16:22.897836+00:00,,overdue
+RA00556,VF00556,VND102,Remediate business continuity gap,101 security team,2024-11-09 14:45:02.234144+00:00,,overdue
+RA00557,VF00557,VND102,Remediate vulnerability management gap,101 security team,2025-09-19 16:14:19.838593+00:00,,overdue
+RA00558,VF00558,VND102,Remediate security policy gap,101 security team,2025-08-13 11:34:15.313591+00:00,2025-07-10 00:39:06.028519+00:00,completed
+RA00559,VF00559,VND102,Remediate third-party subcontractor oversight gap,101 security team,2026-06-25 10:10:03.077666+00:00,,overdue
+RA00560,VF00560,VND102,Remediate encryption at rest gap,101 security team,2026-07-23 23:45:42.653397+00:00,,overdue
+RA00561,VF00561,VND103,Remediate security policy gap,102 security team,2025-03-11 22:21:06.056295+00:00,,overdue
+RA00562,VF00562,VND103,Remediate asset inventory gap,102 security team,2025-03-18 13:25:18.080252+00:00,,overdue
+RA00563,VF00563,VND103,Remediate network segmentation gap,102 security team,2026-07-15 14:13:36.088188+00:00,,overdue
+RA00564,VF00564,VND103,Remediate encryption at rest gap,102 security team,2026-08-17 04:59:40.760560+00:00,,overdue
+RA00565,VF00565,VND104,Remediate endpoint protection gap,103 security team,2025-05-22 01:43:03.554828+00:00,,overdue
+RA00566,VF00566,VND104,Remediate privileged access management gap,103 security team,2025-04-16 09:42:04.582465+00:00,,overdue
+RA00567,VF00567,VND104,Remediate backup & recovery gap,103 security team,2026-05-16 13:42:40.362292+00:00,2026-08-06 01:06:37.977073+00:00,completed
+RA00568,VF00568,VND104,Remediate security awareness training gap,103 security team,2026-04-26 03:30:44.017490+00:00,2026-08-03 08:23:01.039731+00:00,completed
+RA00569,VF00569,VND105,Remediate security policy gap,104 security team,2025-05-29 23:07:14.619150+00:00,2025-09-17 19:29:03.601098+00:00,completed
+RA00570,VF00570,VND105,Remediate incident response gap,104 security team,2025-07-05 03:43:54.771499+00:00,2025-09-01 20:16:40.591666+00:00,completed
+RA00571,VF00571,VND105,Remediate endpoint protection gap,104 security team,2026-07-11 20:03:43.873125+00:00,2026-10-11 15:19:46.864110+00:00,completed
+RA00572,VF00572,VND105,Remediate security policy gap,104 security team,2026-07-22 21:13:34.850029+00:00,2026-08-18 18:17:22.361727+00:00,completed
+RA00573,VF00573,VND106,Remediate security policy gap,105 security team,2024-12-28 09:24:10.363730+00:00,,overdue
+RA00574,VF00574,VND106,Remediate incident response gap,105 security team,2024-12-30 19:08:14.832384+00:00,2025-03-28 19:09:08.270670+00:00,completed
+RA00575,VF00575,VND106,Remediate backup & recovery gap,105 security team,2025-08-21 19:01:46.054542+00:00,,overdue
+RA00576,VF00576,VND106,Remediate access reviews gap,105 security team,2025-07-24 09:48:24.262787+00:00,,overdue
+RA00577,VF00577,VND106,Remediate business continuity gap,105 security team,2026-07-27 16:51:59.340307+00:00,2026-06-05 05:24:48.649055+00:00,completed
+RA00578,VF00578,VND106,Remediate network segmentation gap,105 security team,2026-09-09 20:55:06.146771+00:00,2026-10-03 23:59:02.494659+00:00,completed
+RA00579,VF00579,VND107,Remediate vulnerability management gap,106 security team,2024-12-02 16:45:54.330841+00:00,2024-11-04 02:29:57.537781+00:00,completed
+RA00580,VF00580,VND107,Remediate incident response gap,106 security team,2024-11-07 20:49:25.174690+00:00,,overdue
+RA00581,VF00581,VND107,Remediate patch management gap,106 security team,2025-08-11 04:37:28.915342+00:00,2025-07-17 05:28:34.053732+00:00,completed
+RA00582,VF00582,VND107,Remediate security awareness training gap,106 security team,2025-08-17 08:51:26.348109+00:00,2025-08-11 13:43:30.437256+00:00,completed
+RA00583,VF00583,VND107,Remediate multi-factor authentication gap,106 security team,2026-09-07 21:15:12.601570+00:00,2026-11-28 00:29:28.253746+00:00,completed
+RA00584,VF00584,VND107,Remediate security policy gap,106 security team,2026-08-04 16:53:27.139389+00:00,,overdue
+RA00585,VF00585,VND108,Remediate secure sdlc gap,107 security team,2025-04-24 22:59:27.751707+00:00,2025-05-10 07:54:26.596711+00:00,completed
+RA00586,VF00586,VND108,Remediate logging & monitoring gap,107 security team,2025-05-18 07:34:14.235333+00:00,2025-07-03 06:54:09.454077+00:00,completed
+RA00587,VF00587,VND108,Remediate encryption at rest gap,107 security team,2026-08-06 16:20:41.726472+00:00,2026-09-06 01:07:25.624854+00:00,completed
+RA00588,VF00588,VND108,Remediate encryption in transit gap,107 security team,2026-08-22 17:03:56.912524+00:00,2026-11-05 20:27:51.399639+00:00,completed
+RA00589,VF00589,VND109,Remediate backup & recovery gap,108 security team,2025-04-02 15:15:25.926378+00:00,,overdue
+RA00590,VF00590,VND109,Remediate vulnerability management gap,108 security team,2025-03-10 03:39:49.226103+00:00,2025-05-20 22:43:40.583880+00:00,completed
+RA00591,VF00591,VND109,Remediate security awareness training gap,108 security team,2026-10-15 13:20:16.107243+00:00,,overdue
+RA00592,VF00592,VND109,Remediate logging & monitoring gap,108 security team,2026-08-14 19:29:44.004487+00:00,2026-10-08 15:41:29.358958+00:00,completed
+RA00593,VF00593,VND110,Remediate data retention gap,109 security team,2025-07-20 10:26:56.498605+00:00,,overdue
+RA00594,VF00594,VND110,Remediate incident response gap,109 security team,2025-07-09 11:05:38.561290+00:00,,overdue
+RA00595,VF00595,VND110,Remediate third-party subcontractor oversight gap,109 security team,2026-07-19 21:49:12.243138+00:00,2026-05-31 14:29:49.615767+00:00,completed
+RA00596,VF00596,VND110,Remediate security awareness training gap,109 security team,2026-06-12 14:46:31.603166+00:00,,overdue
+RA00597,VF00597,VND111,Remediate encryption in transit gap,110 security team,2025-06-25 22:39:22.456990+00:00,,overdue
+RA00598,VF00598,VND111,Remediate data retention gap,110 security team,2025-07-16 09:46:22.207166+00:00,2025-06-11 19:56:34.626245+00:00,completed
+RA00599,VF00599,VND111,Remediate incident response gap,110 security team,2026-05-29 06:06:17.304048+00:00,2026-05-29 06:09:01.313490+00:00,completed
+RA00600,VF00600,VND111,Remediate endpoint protection gap,110 security team,2026-06-04 15:42:26.080157+00:00,2026-08-05 00:49:07.409791+00:00,completed
+RA00601,VF00601,VND112,Remediate encryption at rest gap,111 security team,2025-06-19 10:10:58.266824+00:00,2025-10-03 07:10:16.461392+00:00,completed
+RA00602,VF00602,VND112,Remediate vulnerability management gap,111 security team,2025-05-29 00:21:16.902960+00:00,2025-10-25 07:36:00.178383+00:00,completed
+RA00603,VF00603,VND112,Remediate asset inventory gap,111 security team,2026-05-29 09:42:21.858150+00:00,2026-08-20 02:43:41.986789+00:00,completed
+RA00604,VF00604,VND112,Remediate security awareness training gap,111 security team,2026-05-27 23:36:00.870967+00:00,2026-10-06 12:14:55.230296+00:00,completed
+RA00605,VF00605,VND113,Remediate multi-factor authentication gap,112 security team,2024-08-18 22:13:20.426265+00:00,2024-08-17 14:01:12.594534+00:00,completed
+RA00606,VF00606,VND113,Remediate security awareness training gap,112 security team,2024-08-13 09:12:18.951973+00:00,,overdue
+RA00607,VF00607,VND113,Remediate penetration testing gap,112 security team,2025-10-11 05:29:54.318173+00:00,2025-11-21 02:05:26.667663+00:00,completed
+RA00608,VF00608,VND113,Remediate secure sdlc gap,112 security team,2025-10-24 10:58:39.151324+00:00,2026-02-07 00:40:24.481318+00:00,completed
+RA00609,VF00609,VND113,Remediate asset inventory gap,112 security team,2026-08-16 04:00:33.135795+00:00,2026-10-29 14:28:05.268007+00:00,completed
+RA00610,VF00610,VND113,Remediate backup & recovery gap,112 security team,2026-08-15 14:09:20.399015+00:00,,overdue
+RA00611,VF00611,VND114,Remediate network segmentation gap,113 security team,2024-10-07 21:00:24.061160+00:00,2025-02-03 03:13:42.183944+00:00,completed
+RA00612,VF00612,VND114,Remediate incident response gap,113 security team,2024-09-23 05:01:50.397031+00:00,2024-08-27 04:45:19.529881+00:00,completed
+RA00613,VF00613,VND114,Remediate encryption at rest gap,113 security team,2025-09-27 14:52:42.602073+00:00,2026-01-15 03:09:19.622891+00:00,completed
+RA00614,VF00614,VND114,Remediate multi-factor authentication gap,113 security team,2025-09-25 16:08:45.943473+00:00,2025-11-16 19:50:58.055607+00:00,completed
+RA00615,VF00615,VND114,Remediate logging & monitoring gap,113 security team,2026-09-02 10:42:33.554120+00:00,,overdue
+RA00616,VF00616,VND114,Remediate penetration testing gap,113 security team,2026-09-06 10:14:41.951606+00:00,,overdue
+RA00617,VF00617,VND115,Remediate patch management gap,114 security team,2024-11-19 11:50:06.815299+00:00,,overdue
+RA00618,VF00618,VND115,Remediate privileged access management gap,114 security team,2024-12-10 12:51:38.430716+00:00,2025-03-27 19:16:52.013006+00:00,completed
+RA00619,VF00619,VND115,Remediate backup & recovery gap,114 security team,2025-10-23 04:25:29.033513+00:00,,overdue
+RA00620,VF00620,VND115,Remediate secure sdlc gap,114 security team,2025-11-16 01:11:01.892276+00:00,2025-12-17 12:17:44.164949+00:00,completed
+RA00621,VF00621,VND115,Remediate data retention gap,114 security team,2026-08-11 17:17:38.739179+00:00,2026-11-11 17:11:06.226827+00:00,completed
+RA00622,VF00622,VND115,Remediate secure sdlc gap,114 security team,2026-09-21 22:13:01.578328+00:00,2026-11-25 02:41:22.482567+00:00,completed
+RA00623,VF00623,VND116,Remediate data retention gap,115 security team,2025-06-04 16:04:30.185853+00:00,2025-08-23 10:51:33.055782+00:00,completed
+RA00624,VF00624,VND116,Remediate data retention gap,115 security team,2025-04-22 11:16:07.634626+00:00,2025-08-27 12:39:20.106527+00:00,completed
+RA00625,VF00625,VND116,Remediate backup & recovery gap,115 security team,2026-09-13 21:12:51.484118+00:00,,overdue
+RA00626,VF00626,VND116,Remediate security awareness training gap,115 security team,2026-09-15 10:25:53.249840+00:00,,overdue
+RA00627,VF00627,VND117,Remediate backup & recovery gap,116 security team,2024-10-18 04:46:54.275398+00:00,,overdue
+RA00628,VF00628,VND117,Remediate logging & monitoring gap,116 security team,2024-09-13 11:03:01.729388+00:00,2024-09-05 07:00:26.229958+00:00,completed
+RA00629,VF00629,VND117,Remediate access reviews gap,116 security team,2025-08-02 13:10:29.644848+00:00,2025-10-24 19:44:29.613011+00:00,completed
+RA00630,VF00630,VND117,Remediate security policy gap,116 security team,2025-07-13 08:27:39.710508+00:00,2025-08-01 06:39:02.442969+00:00,completed
+RA00631,VF00631,VND117,Remediate patch management gap,116 security team,2026-06-17 10:46:13.475465+00:00,2026-05-08 05:08:05.234972+00:00,completed
+RA00632,VF00632,VND117,Remediate incident response gap,116 security team,2026-07-22 23:22:57.825129+00:00,2026-05-23 02:16:39.311716+00:00,completed
+RA00633,VF00633,VND118,Remediate incident response gap,117 security team,2024-10-08 00:06:34.254391+00:00,2024-10-25 23:26:39.206606+00:00,completed
+RA00634,VF00634,VND118,Remediate secure sdlc gap,117 security team,2024-09-27 11:00:28.586767+00:00,2025-02-01 10:45:44.543376+00:00,completed
+RA00635,VF00635,VND118,Remediate patch management gap,117 security team,2025-07-17 15:52:11.667821+00:00,,overdue
+RA00636,VF00636,VND118,Remediate network segmentation gap,117 security team,2025-07-13 12:16:37.181703+00:00,,overdue
+RA00637,VF00637,VND118,Remediate data retention gap,117 security team,2026-10-21 16:36:04.947755+00:00,,overdue
+RA00638,VF00638,VND118,Remediate logging & monitoring gap,117 security team,2026-10-29 19:11:04.444226+00:00,,overdue
+RA00639,VF00639,VND119,Remediate business continuity gap,118 security team,2025-06-03 05:14:24.779155+00:00,2025-07-20 20:40:01.460586+00:00,completed
+RA00640,VF00640,VND119,Remediate security policy gap,118 security team,2025-07-29 10:42:51.003491+00:00,2025-09-04 19:00:46.950667+00:00,completed
+RA00641,VF00641,VND119,Remediate logging & monitoring gap,118 security team,2026-08-03 10:59:14.685408+00:00,,overdue
+RA00642,VF00642,VND119,Remediate penetration testing gap,118 security team,2026-06-21 07:43:12.377795+00:00,2026-06-24 10:59:20.264803+00:00,completed
+RA00643,VF00643,VND120,Remediate backup & recovery gap,119 security team,2025-08-10 14:58:04.418002+00:00,2025-09-22 20:51:04.926296+00:00,completed
+RA00644,VF00644,VND120,Remediate security awareness training gap,119 security team,2025-07-17 00:28:46.821073+00:00,2025-06-18 14:48:36.276290+00:00,completed
+RA00645,VF00645,VND120,Remediate business continuity gap,119 security team,2026-09-24 07:22:31.533460+00:00,,overdue
+RA00646,VF00646,VND120,Remediate data retention gap,119 security team,2026-08-30 12:26:12.666154+00:00,,overdue
+RA00647,VF00647,VND121,Remediate security awareness training gap,120 security team,2024-09-17 03:36:37.319669+00:00,2025-01-22 07:38:31.160742+00:00,completed
+RA00648,VF00648,VND121,Remediate multi-factor authentication gap,120 security team,2024-10-02 13:57:57.459230+00:00,,overdue
+RA00649,VF00649,VND121,Remediate encryption at rest gap,120 security team,2025-08-13 02:06:17.504085+00:00,2025-06-30 21:13:35.210089+00:00,completed
+RA00650,VF00650,VND121,Remediate patch management gap,120 security team,2025-09-05 17:24:40.861298+00:00,,overdue
+RA00651,VF00651,VND121,Remediate business continuity gap,120 security team,2026-08-04 12:54:18.797638+00:00,2026-09-06 19:58:04.200236+00:00,completed
+RA00652,VF00652,VND121,Remediate patch management gap,120 security team,2026-07-29 13:29:13.964764+00:00,2026-07-04 11:34:06.024833+00:00,completed
+RA00653,VF00653,VND122,Remediate logging & monitoring gap,121 security team,2024-11-24 10:31:35.362926+00:00,2025-01-27 12:45:35.506689+00:00,completed
+RA00654,VF00654,VND122,Remediate data retention gap,121 security team,2024-10-01 02:58:27.543019+00:00,2025-02-04 02:04:49.768734+00:00,completed
+RA00655,VF00655,VND122,Remediate backup & recovery gap,121 security team,2025-11-11 06:12:42.087517+00:00,,overdue
+RA00656,VF00656,VND122,Remediate security policy gap,121 security team,2025-11-29 21:05:52.516229+00:00,2026-03-12 12:42:11.394432+00:00,completed
+RA00657,VF00657,VND122,Remediate asset inventory gap,121 security team,2026-09-12 14:12:25.273024+00:00,,overdue
+RA00658,VF00658,VND122,Remediate access reviews gap,121 security team,2026-08-13 01:05:35.048174+00:00,2026-07-03 16:33:40.067767+00:00,completed
+RA00659,VF00659,VND123,Remediate data retention gap,122 security team,2025-06-04 22:52:53.284246+00:00,,overdue
+RA00660,VF00660,VND123,Remediate patch management gap,122 security team,2025-05-12 17:31:18.066930+00:00,,overdue
+RA00661,VF00661,VND123,Remediate encryption at rest gap,122 security team,2026-09-07 17:39:28.455681+00:00,,overdue
+RA00662,VF00662,VND123,Remediate incident response gap,122 security team,2026-09-04 02:12:54.079684+00:00,,overdue
+RA00663,VF00663,VND124,Remediate logging & monitoring gap,123 security team,2024-11-04 08:58:32.373000+00:00,,overdue
+RA00664,VF00664,VND124,Remediate endpoint protection gap,123 security team,2024-12-06 14:09:08.363575+00:00,2024-11-27 15:57:00.849723+00:00,completed
+RA00665,VF00665,VND124,Remediate security awareness training gap,123 security team,2025-09-24 09:04:11.345840+00:00,2025-12-11 03:49:18.939561+00:00,completed
+RA00666,VF00666,VND124,Remediate security awareness training gap,123 security team,2025-09-30 07:37:39.424231+00:00,2026-01-25 08:50:32.504650+00:00,completed
+RA00667,VF00667,VND124,Remediate asset inventory gap,123 security team,2026-09-28 11:11:44.666435+00:00,2026-11-13 17:43:02.948293+00:00,completed
+RA00668,VF00668,VND124,Remediate encryption in transit gap,123 security team,2026-10-06 01:01:14.737451+00:00,,overdue
+RA00669,VF00669,VND125,Remediate privileged access management gap,124 security team,2025-03-11 05:55:53.079514+00:00,,overdue
+RA00670,VF00670,VND125,Remediate privileged access management gap,124 security team,2025-03-16 00:25:22.723121+00:00,,overdue
+RA00671,VF00671,VND125,Remediate endpoint protection gap,124 security team,2026-06-05 07:57:55.032061+00:00,2026-06-17 22:52:09.584217+00:00,completed
+RA00672,VF00672,VND125,Remediate endpoint protection gap,124 security team,2026-07-18 07:33:49.569412+00:00,2026-07-10 10:01:17.209204+00:00,completed
+RA00673,VF00673,VND126,Remediate multi-factor authentication gap,125 security team,2024-10-30 08:28:57.862442+00:00,2025-04-05 06:50:12.189591+00:00,completed
+RA00674,VF00674,VND126,Remediate multi-factor authentication gap,125 security team,2024-12-28 07:38:00.919644+00:00,2025-03-16 01:45:06.676895+00:00,completed
+RA00675,VF00675,VND126,Remediate secure sdlc gap,125 security team,2025-11-28 05:51:31.887010+00:00,2026-01-23 17:24:54.712520+00:00,completed
+RA00676,VF00676,VND126,Remediate network segmentation gap,125 security team,2025-12-15 17:10:11.337792+00:00,2025-11-24 04:07:16.674934+00:00,completed
+RA00677,VF00677,VND126,Remediate network segmentation gap,125 security team,2026-07-23 23:22:18.632022+00:00,2026-08-15 20:31:45.949868+00:00,completed
+RA00678,VF00678,VND126,Remediate data retention gap,125 security team,2026-07-04 09:17:57.860963+00:00,,overdue
+RA00679,VF00679,VND127,Remediate third-party subcontractor oversight gap,126 security team,2025-05-25 20:22:17.161348+00:00,2025-09-17 01:27:05.306137+00:00,completed
+RA00680,VF00680,VND127,Remediate encryption in transit gap,126 security team,2025-05-21 01:28:46.232677+00:00,2025-07-16 04:56:40.325897+00:00,completed
+RA00681,VF00681,VND127,Remediate penetration testing gap,126 security team,2026-08-11 05:05:39.361409+00:00,,overdue
+RA00682,VF00682,VND127,Remediate logging & monitoring gap,126 security team,2026-09-03 11:28:58.749133+00:00,2026-11-11 22:12:08.363092+00:00,completed
+RA00683,VF00683,VND128,Remediate incident response gap,127 security team,2024-11-06 15:09:06.730144+00:00,2024-11-28 22:59:47.645224+00:00,completed
+RA00684,VF00684,VND128,Remediate patch management gap,127 security team,2024-12-18 23:12:55.944549+00:00,2024-12-03 23:03:26.626062+00:00,completed
+RA00685,VF00685,VND128,Remediate business continuity gap,127 security team,2025-09-09 08:32:02.702829+00:00,,overdue
+RA00686,VF00686,VND128,Remediate encryption at rest gap,127 security team,2025-10-06 06:16:31.662168+00:00,,overdue
+RA00687,VF00687,VND128,Remediate business continuity gap,127 security team,2026-09-02 20:13:33.383247+00:00,,overdue
+RA00688,VF00688,VND128,Remediate backup & recovery gap,127 security team,2026-08-19 16:53:15.991699+00:00,2026-10-10 14:26:42.889758+00:00,completed
+RA00689,VF00689,VND129,Remediate multi-factor authentication gap,128 security team,2024-11-12 04:40:55.620926+00:00,2024-11-28 09:25:35.394494+00:00,completed
+RA00690,VF00690,VND129,Remediate incident response gap,128 security team,2025-01-04 19:06:54.302726+00:00,2025-03-31 13:35:26.343181+00:00,completed
+RA00691,VF00691,VND129,Remediate encryption in transit gap,128 security team,2025-10-16 07:37:42.004585+00:00,2025-12-10 15:48:31.621891+00:00,completed
+RA00692,VF00692,VND129,Remediate privileged access management gap,128 security team,2025-09-05 06:31:37.899035+00:00,2025-09-14 09:58:24.673584+00:00,completed
+RA00693,VF00693,VND129,Remediate patch management gap,128 security team,2026-10-17 21:43:32.448131+00:00,2026-10-03 22:22:59.092984+00:00,completed
+RA00694,VF00694,VND129,Remediate encryption in transit gap,128 security team,2026-10-28 10:48:57.877915+00:00,,overdue
+RA00695,VF00695,VND130,Remediate penetration testing gap,129 security team,2025-08-15 14:37:13.955230+00:00,2025-09-03 23:55:46.212890+00:00,completed
+RA00696,VF00696,VND130,Remediate security policy gap,129 security team,2025-07-22 07:20:44.550885+00:00,2025-08-06 02:53:38.805494+00:00,completed
+RA00697,VF00697,VND130,Remediate access reviews gap,129 security team,2026-07-10 04:11:50.033338+00:00,2026-11-09 04:24:29.361788+00:00,completed
+RA00698,VF00698,VND130,Remediate encryption in transit gap,129 security team,2026-07-24 20:21:40.405416+00:00,2026-07-24 20:13:34.994773+00:00,completed
+RA00699,VF00699,VND131,Remediate endpoint protection gap,130 security team,2024-10-05 02:45:33.291592+00:00,2025-02-15 10:14:14.895907+00:00,completed
+RA00700,VF00700,VND131,Remediate access reviews gap,130 security team,2024-11-18 09:58:07.061298+00:00,2025-01-06 13:04:12.218356+00:00,completed
+RA00701,VF00701,VND131,Remediate business continuity gap,130 security team,2025-09-09 03:45:42.983078+00:00,2025-09-12 17:22:41.255030+00:00,completed
+RA00702,VF00702,VND131,Remediate privileged access management gap,130 security team,2025-09-10 06:11:11.421808+00:00,2025-12-01 01:09:56.409794+00:00,completed
+RA00703,VF00703,VND131,Remediate penetration testing gap,130 security team,2026-06-12 03:57:02.952891+00:00,2026-05-31 22:11:40.315944+00:00,completed
+RA00704,VF00704,VND131,Remediate security policy gap,130 security team,2026-07-31 08:33:44.823945+00:00,2026-08-10 12:30:33.762241+00:00,completed
+RA00705,VF00705,VND132,Remediate endpoint protection gap,131 security team,2024-10-31 06:25:44.536251+00:00,2024-10-26 11:37:59.366990+00:00,completed
+RA00706,VF00706,VND132,Remediate penetration testing gap,131 security team,2024-12-17 12:56:33.598395+00:00,,overdue
+RA00707,VF00707,VND132,Remediate backup & recovery gap,131 security team,2025-08-19 00:53:47.964367+00:00,2025-09-23 10:45:32.554751+00:00,completed
+RA00708,VF00708,VND132,Remediate backup & recovery gap,131 security team,2025-08-12 10:22:41.360577+00:00,2025-10-28 06:46:57.450149+00:00,completed
+RA00709,VF00709,VND132,Remediate access reviews gap,131 security team,2026-07-10 16:43:32.219846+00:00,,overdue
+RA00710,VF00710,VND132,Remediate logging & monitoring gap,131 security team,2026-07-05 15:46:09.686676+00:00,2026-07-21 05:08:08.838295+00:00,completed
+RA00711,VF00711,VND133,Remediate security policy gap,132 security team,2025-07-11 07:56:18.823218+00:00,2025-10-07 10:34:40.232303+00:00,completed
+RA00712,VF00712,VND133,Remediate network segmentation gap,132 security team,2025-06-19 19:39:02.268634+00:00,,overdue
+RA00713,VF00713,VND133,Remediate privileged access management gap,132 security team,2026-08-26 19:51:49.998393+00:00,,overdue
+RA00714,VF00714,VND133,Remediate security policy gap,132 security team,2026-09-05 17:38:41.137140+00:00,,overdue
+RA00715,VF00715,VND134,Remediate multi-factor authentication gap,133 security team,2024-10-18 05:09:37.261894+00:00,2024-09-16 08:15:33.132308+00:00,completed
+RA00716,VF00716,VND134,Remediate access reviews gap,133 security team,2024-09-07 10:43:17.277330+00:00,2024-09-23 20:25:56.610178+00:00,completed
+RA00717,VF00717,VND134,Remediate incident response gap,133 security team,2025-07-07 23:38:07.440838+00:00,2025-11-03 18:29:08.616216+00:00,completed
+RA00718,VF00718,VND134,Remediate network segmentation gap,133 security team,2025-07-18 18:57:10.514953+00:00,,overdue
+RA00719,VF00719,VND134,Remediate vulnerability management gap,133 security team,2026-09-02 00:06:20.027761+00:00,,overdue
+RA00720,VF00720,VND134,Remediate business continuity gap,133 security team,2026-09-15 02:43:15.422269+00:00,2026-08-25 04:26:28.482582+00:00,completed
+RA00721,VF00721,VND135,Remediate encryption in transit gap,134 security team,2024-08-23 02:47:57.919693+00:00,2024-12-26 15:07:10.160825+00:00,completed
+RA00722,VF00722,VND135,Remediate patch management gap,134 security team,2024-09-07 02:56:52.609658+00:00,2025-01-27 14:10:53.719300+00:00,completed
+RA00723,VF00723,VND135,Remediate endpoint protection gap,134 security team,2025-08-14 02:46:22.533653+00:00,2025-11-29 19:13:36.040876+00:00,completed
+RA00724,VF00724,VND135,Remediate multi-factor authentication gap,134 security team,2025-08-22 12:17:33.327021+00:00,2025-10-01 20:25:29.759383+00:00,completed
+RA00725,VF00725,VND135,Remediate business continuity gap,134 security team,2026-07-29 19:18:51.431891+00:00,,overdue
+RA00726,VF00726,VND135,Remediate vulnerability management gap,134 security team,2026-08-11 04:30:05.886995+00:00,2026-08-04 11:55:28.325846+00:00,completed
+RA00727,VF00727,VND136,Remediate security awareness training gap,135 security team,2024-11-12 05:10:29.918022+00:00,,overdue
+RA00728,VF00728,VND136,Remediate endpoint protection gap,135 security team,2024-12-29 17:09:56.226762+00:00,2025-03-27 02:23:26.120381+00:00,completed
+RA00729,VF00729,VND136,Remediate asset inventory gap,135 security team,2025-11-03 18:17:42.286207+00:00,2025-09-20 23:37:21.125354+00:00,completed
+RA00730,VF00730,VND136,Remediate multi-factor authentication gap,135 security team,2025-10-10 08:22:50.220098+00:00,,overdue
+RA00731,VF00731,VND136,Remediate network segmentation gap,135 security team,2026-07-15 15:05:16.328298+00:00,,overdue
+RA00732,VF00732,VND136,Remediate data retention gap,135 security team,2026-07-23 20:26:05.440070+00:00,2026-09-21 08:55:10.832321+00:00,completed
+RA00733,VF00733,VND137,Remediate patch management gap,136 security team,2025-05-04 03:58:39.710823+00:00,2025-09-07 08:06:06.523008+00:00,completed
+RA00734,VF00734,VND137,Remediate patch management gap,136 security team,2025-03-25 07:06:53.223730+00:00,2025-05-03 16:07:28.704137+00:00,completed
+RA00735,VF00735,VND137,Remediate third-party subcontractor oversight gap,136 security team,2026-10-06 00:08:32.414476+00:00,,overdue
+RA00736,VF00736,VND137,Remediate endpoint protection gap,136 security team,2026-09-21 06:07:04.855114+00:00,,overdue
+RA00737,VF00737,VND138,Remediate access reviews gap,137 security team,2024-09-23 01:04:45.991920+00:00,2024-12-06 08:08:36.813925+00:00,completed
+RA00738,VF00738,VND138,Remediate network segmentation gap,137 security team,2024-10-17 04:08:38.887342+00:00,,overdue
+RA00739,VF00739,VND138,Remediate backup & recovery gap,137 security team,2025-07-03 23:54:11.390162+00:00,2025-10-07 01:28:36.490158+00:00,completed
+RA00740,VF00740,VND138,Remediate privileged access management gap,137 security team,2025-07-19 03:54:32.482688+00:00,2025-08-05 19:11:20.056858+00:00,completed
+RA00741,VF00741,VND138,Remediate network segmentation gap,137 security team,2026-08-06 22:53:42.512014+00:00,2026-11-15 22:27:42.577415+00:00,completed
+RA00742,VF00742,VND138,Remediate data retention gap,137 security team,2026-08-23 10:55:20.959957+00:00,,overdue
+RA00743,VF00743,VND139,Remediate asset inventory gap,138 security team,2024-11-21 00:33:39.198346+00:00,2024-11-02 18:18:04.131599+00:00,completed
+RA00744,VF00744,VND139,Remediate third-party subcontractor oversight gap,138 security team,2024-12-29 01:54:14.499268+00:00,2025-02-19 07:16:47.784742+00:00,completed
+RA00745,VF00745,VND139,Remediate encryption in transit gap,138 security team,2025-09-21 21:58:35.011889+00:00,2025-09-08 03:39:29.176815+00:00,completed
+RA00746,VF00746,VND139,Remediate patch management gap,138 security team,2025-10-13 04:12:32.493212+00:00,2025-12-18 18:16:44.040819+00:00,completed
+RA00747,VF00747,VND139,Remediate security policy gap,138 security team,2026-07-22 08:56:35.750736+00:00,2026-05-25 22:59:30.851934+00:00,completed
+RA00748,VF00748,VND139,Remediate business continuity gap,138 security team,2026-06-01 08:17:27.339484+00:00,2026-07-06 10:20:27.792114+00:00,completed
+RA00749,VF00749,VND140,Remediate incident response gap,139 security team,2024-11-21 21:58:18.925397+00:00,2024-12-19 00:30:23.976972+00:00,completed
+RA00750,VF00750,VND140,Remediate business continuity gap,139 security team,2024-10-20 10:37:33.586152+00:00,2024-10-01 17:04:24.115425+00:00,completed
+RA00751,VF00751,VND140,Remediate backup & recovery gap,139 security team,2025-09-08 07:35:24.941361+00:00,2025-10-15 20:16:12.698019+00:00,completed
+RA00752,VF00752,VND140,Remediate access reviews gap,139 security team,2025-09-21 12:19:22.004164+00:00,,overdue
+RA00753,VF00753,VND140,Remediate network segmentation gap,139 security team,2026-10-06 02:30:33.903486+00:00,2026-11-21 01:53:11.391965+00:00,completed
+RA00754,VF00754,VND140,Remediate privileged access management gap,139 security team,2026-09-05 05:33:08.145093+00:00,2026-10-03 02:26:43.774479+00:00,completed
+RA00755,VF00755,VND141,Remediate security policy gap,140 security team,2025-01-07 08:55:31.343241+00:00,2025-02-16 01:20:12.964260+00:00,completed
+RA00756,VF00756,VND141,Remediate multi-factor authentication gap,140 security team,2024-12-19 18:17:35.178247+00:00,,overdue
+RA00757,VF00757,VND141,Remediate asset inventory gap,140 security team,2025-09-18 06:28:56.294175+00:00,2026-01-15 04:43:29.724383+00:00,completed
+RA00758,VF00758,VND141,Remediate security policy gap,140 security team,2025-09-16 09:56:09.085455+00:00,2025-08-07 12:56:11.373347+00:00,completed
+RA00759,VF00759,VND141,Remediate encryption in transit gap,140 security team,2026-09-07 00:44:36.002500+00:00,2026-11-23 01:50:53.662230+00:00,completed
+RA00760,VF00760,VND141,Remediate logging & monitoring gap,140 security team,2026-08-21 07:14:14.263574+00:00,2026-11-15 03:32:33.571327+00:00,completed
+RA00761,VF00761,VND142,Remediate third-party subcontractor oversight gap,141 security team,2024-11-22 07:39:30.185444+00:00,2024-11-10 04:01:10.995863+00:00,completed
+RA00762,VF00762,VND142,Remediate privileged access management gap,141 security team,2024-10-06 07:54:22.316968+00:00,2024-09-28 04:41:24.907636+00:00,completed
+RA00763,VF00763,VND142,Remediate incident response gap,141 security team,2025-06-24 04:39:54.705938+00:00,2025-09-08 11:23:36.972477+00:00,completed
+RA00764,VF00764,VND142,Remediate patch management gap,141 security team,2025-07-01 05:56:52.627318+00:00,2025-07-04 08:54:27.221524+00:00,completed
+RA00765,VF00765,VND142,Remediate logging & monitoring gap,141 security team,2026-07-14 08:00:28.343343+00:00,2026-11-02 18:47:04.616066+00:00,completed
+RA00766,VF00766,VND142,Remediate access reviews gap,141 security team,2026-08-15 06:37:18.809110+00:00,,overdue
+RA00767,VF00767,VND143,Remediate incident response gap,142 security team,2024-12-27 22:38:00.623113+00:00,2024-11-26 18:36:02.090392+00:00,completed
+RA00768,VF00768,VND143,Remediate patch management gap,142 security team,2024-12-13 07:25:51.112967+00:00,2024-12-11 05:29:52.444159+00:00,completed
+RA00769,VF00769,VND143,Remediate privileged access management gap,142 security team,2025-09-23 00:20:54.630729+00:00,2025-07-24 22:34:04.003796+00:00,completed
+RA00770,VF00770,VND143,Remediate encryption at rest gap,142 security team,2025-08-24 11:52:38.541917+00:00,2025-10-15 03:08:20.797686+00:00,completed
+RA00771,VF00771,VND143,Remediate logging & monitoring gap,142 security team,2026-09-24 13:59:33.900336+00:00,,overdue
+RA00772,VF00772,VND143,Remediate network segmentation gap,142 security team,2026-09-07 17:38:37.384759+00:00,2026-11-05 00:50:30.663459+00:00,completed
+RA00773,VF00773,VND144,Remediate privileged access management gap,143 security team,2025-06-18 22:52:28.234974+00:00,,overdue
+RA00774,VF00774,VND144,Remediate security awareness training gap,143 security team,2025-06-04 17:40:27.012762+00:00,2025-09-30 08:51:19.900380+00:00,completed
+RA00775,VF00775,VND144,Remediate penetration testing gap,143 security team,2026-09-06 11:02:52.314112+00:00,,overdue
+RA00776,VF00776,VND144,Remediate endpoint protection gap,143 security team,2026-09-20 17:28:17.729093+00:00,2026-09-12 19:43:58.702881+00:00,completed
+RA00777,VF00777,VND145,Remediate asset inventory gap,144 security team,2025-04-11 08:06:54.250267+00:00,2025-04-23 16:45:55.325900+00:00,completed
+RA00778,VF00778,VND145,Remediate multi-factor authentication gap,144 security team,2025-06-13 08:01:50.543269+00:00,2025-06-29 02:38:44.529308+00:00,completed
+RA00779,VF00779,VND145,Remediate encryption at rest gap,144 security team,2026-08-08 00:46:48.304866+00:00,,overdue
+RA00780,VF00780,VND145,Remediate patch management gap,144 security team,2026-08-24 22:42:59.914553+00:00,2026-08-25 14:37:17.913763+00:00,completed
+RA00781,VF00781,VND146,Remediate endpoint protection gap,145 security team,2024-10-20 10:36:43.726664+00:00,,overdue
+RA00782,VF00782,VND146,Remediate encryption in transit gap,145 security team,2024-10-29 15:01:30.765521+00:00,2024-10-08 12:53:03.114514+00:00,completed
+RA00783,VF00783,VND146,Remediate asset inventory gap,145 security team,2025-12-06 18:10:04.041510+00:00,2026-02-04 04:13:42.143892+00:00,completed
+RA00784,VF00784,VND146,Remediate security policy gap,145 security team,2025-11-14 12:51:37.621657+00:00,,overdue
+RA00785,VF00785,VND146,Remediate penetration testing gap,145 security team,2026-09-29 09:56:31.937810+00:00,2026-10-19 14:54:21.670458+00:00,completed
+RA00786,VF00786,VND146,Remediate backup & recovery gap,145 security team,2026-07-29 12:59:05.660233+00:00,2026-10-01 15:16:18.746503+00:00,completed
+RA00787,VF00787,VND147,Remediate logging & monitoring gap,146 security team,2025-04-28 05:42:08.076515+00:00,2025-07-11 00:56:15.894108+00:00,completed
+RA00788,VF00788,VND147,Remediate security awareness training gap,146 security team,2025-03-28 06:32:31.147041+00:00,2025-05-27 18:20:32.370874+00:00,completed
+RA00789,VF00789,VND147,Remediate penetration testing gap,146 security team,2026-06-14 06:53:25.953691+00:00,2026-09-06 06:30:37.038447+00:00,completed
+RA00790,VF00790,VND147,Remediate logging & monitoring gap,146 security team,2026-07-04 04:44:15.700179+00:00,2026-08-06 06:34:57.436424+00:00,completed
+RA00791,VF00791,VND148,Remediate business continuity gap,147 security team,2025-01-06 05:24:36.108826+00:00,2025-01-20 02:15:08.835021+00:00,completed
+RA00792,VF00792,VND148,Remediate backup & recovery gap,147 security team,2025-02-04 17:03:13.443528+00:00,2025-03-11 13:20:24.316060+00:00,completed
+RA00793,VF00793,VND148,Remediate privileged access management gap,147 security team,2025-07-12 19:36:22.160269+00:00,2025-06-29 11:14:25.108453+00:00,completed
+RA00794,VF00794,VND148,Remediate secure sdlc gap,147 security team,2025-08-03 17:11:55.136723+00:00,2025-11-10 12:30:05.140388+00:00,completed
+RA00795,VF00795,VND148,Remediate multi-factor authentication gap,147 security team,2026-08-27 13:57:25.360634+00:00,,overdue
+RA00796,VF00796,VND148,Remediate third-party subcontractor oversight gap,147 security team,2026-09-06 21:29:00.059541+00:00,2026-09-15 18:09:28.633677+00:00,completed
+RA00797,VF00797,VND149,Remediate security awareness training gap,148 security team,2025-07-08 08:17:08.432119+00:00,2025-09-27 22:26:39.775497+00:00,completed
+RA00798,VF00798,VND149,Remediate patch management gap,148 security team,2025-08-09 12:33:48.060535+00:00,2025-11-21 14:11:56.935851+00:00,completed
+RA00799,VF00799,VND149,Remediate privileged access management gap,148 security team,2026-07-28 20:33:30.529881+00:00,,overdue
+RA00800,VF00800,VND149,Remediate vulnerability management gap,148 security team,2026-07-15 05:11:24.336838+00:00,2026-07-22 11:55:17.150884+00:00,completed
+RA00801,VF00801,VND150,Remediate logging & monitoring gap,149 security team,2025-04-20 18:16:12.214470+00:00,2025-05-08 22:57:46.210938+00:00,completed
+RA00802,VF00802,VND150,Remediate endpoint protection gap,149 security team,2025-04-17 06:45:12.465645+00:00,2025-04-01 19:38:45.773274+00:00,completed
+RA00803,VF00803,VND150,Remediate access reviews gap,149 security team,2026-04-26 07:18:54.378510+00:00,,overdue
+RA00804,VF00804,VND150,Remediate business continuity gap,149 security team,2026-04-27 06:09:47.248340+00:00,2026-09-11 03:26:23.614108+00:00,completed
+RA00805,VF00805,VND151,Remediate patch management gap,150 security team,2024-10-09 22:16:48.532631+00:00,2025-01-17 07:19:33.661506+00:00,completed
+RA00806,VF00806,VND151,Remediate backup & recovery gap,150 security team,2024-08-30 03:15:30.171608+00:00,2024-11-01 20:45:04.614676+00:00,completed
+RA00807,VF00807,VND151,Remediate vulnerability management gap,150 security team,2024-09-09 10:00:39.669133+00:00,,overdue
+RA00808,VF00808,VND151,Remediate security policy gap,150 security team,2025-10-25 10:42:45.453227+00:00,2025-12-15 15:01:10.051460+00:00,completed
+RA00809,VF00809,VND151,Remediate security policy gap,150 security team,2025-10-17 12:14:24.272794+00:00,2025-11-13 08:01:27.991762+00:00,completed
+RA00810,VF00810,VND151,Remediate multi-factor authentication gap,150 security team,2025-11-10 08:03:32.364156+00:00,,overdue
+RA00811,VF00811,VND151,Remediate asset inventory gap,150 security team,2025-10-29 17:06:48.293050+00:00,2025-11-15 05:48:53.913764+00:00,completed
+RA00812,VF00812,VND151,Remediate data retention gap,150 security team,2026-08-25 07:08:02.501789+00:00,2026-07-08 18:48:03.296107+00:00,completed
+RA00813,VF00813,VND151,Remediate business continuity gap,150 security team,2026-07-29 06:34:49.630378+00:00,2026-06-24 16:24:32.076874+00:00,completed
+RA00814,VF00814,VND151,Remediate encryption at rest gap,150 security team,2026-08-03 15:08:33.949208+00:00,2026-09-29 23:04:13.351714+00:00,completed
+RA00815,VF00815,VND151,Remediate third-party subcontractor oversight gap,150 security team,2026-08-15 12:20:39.353025+00:00,,overdue
+RA00816,VF00816,VND151,Remediate logging & monitoring gap,150 security team,2026-08-01 12:42:35.317507+00:00,,overdue
+RA00817,VF00817,VND152,Remediate secure sdlc gap,151 security team,2025-04-20 16:36:46.473081+00:00,2025-05-31 05:27:19.586030+00:00,completed
+RA00818,VF00818,VND152,Remediate data retention gap,151 security team,2025-06-25 22:34:54.706730+00:00,2025-08-22 23:19:17.792357+00:00,completed
+RA00819,VF00819,VND152,Remediate logging & monitoring gap,151 security team,2025-05-05 21:02:41.231276+00:00,,overdue
+RA00820,VF00820,VND152,Remediate encryption at rest gap,151 security team,2026-08-22 13:56:33.850374+00:00,2026-11-01 04:54:11.597844+00:00,completed
+RA00821,VF00821,VND152,Remediate network segmentation gap,151 security team,2026-07-23 18:17:56.596917+00:00,2026-09-14 06:15:10.781677+00:00,completed
+RA00822,VF00822,VND152,Remediate logging & monitoring gap,151 security team,2026-07-11 03:16:35.919204+00:00,2026-10-13 09:21:54.829303+00:00,completed
+RA00823,VF00823,VND152,Remediate privileged access management gap,151 security team,2026-07-29 01:09:46.526510+00:00,2026-07-13 05:23:27.138028+00:00,completed
+RA00824,VF00824,VND153,Remediate backup & recovery gap,152 security team,2024-12-24 02:01:40.342087+00:00,2025-04-27 07:10:43.091719+00:00,completed
+RA00825,VF00825,VND153,Remediate data retention gap,152 security team,2024-12-01 04:45:46.185401+00:00,,overdue
+RA00826,VF00826,VND153,Remediate encryption in transit gap,152 security team,2024-11-02 07:01:05.451273+00:00,2025-01-11 05:37:46.942091+00:00,completed
+RA00827,VF00827,VND153,Remediate security awareness training gap,152 security team,2025-07-29 20:14:04.631976+00:00,2025-10-04 07:04:11.457699+00:00,completed
+RA00828,VF00828,VND153,Remediate penetration testing gap,152 security team,2025-08-01 15:55:15.628939+00:00,2025-10-05 03:27:46.535084+00:00,completed
+RA00829,VF00829,VND153,Remediate asset inventory gap,152 security team,2025-08-31 02:11:59.632976+00:00,,overdue
+RA00830,VF00830,VND153,Remediate network segmentation gap,152 security team,2025-07-30 08:40:23.530262+00:00,,overdue
+RA00831,VF00831,VND153,Remediate logging & monitoring gap,152 security team,2026-07-17 10:37:33.602714+00:00,,overdue
+RA00832,VF00832,VND153,Remediate privileged access management gap,152 security team,2026-06-24 02:57:54.738198+00:00,2026-08-19 04:50:12.158795+00:00,completed
+RA00833,VF00833,VND153,Remediate multi-factor authentication gap,152 security team,2026-06-07 07:55:13.606172+00:00,2026-11-03 16:41:11.461208+00:00,completed
+RA00834,VF00834,VND153,Remediate vulnerability management gap,152 security team,2026-08-13 23:46:25.005789+00:00,2026-08-28 04:09:44.471573+00:00,completed
+RA00835,VF00835,VND153,Remediate privileged access management gap,152 security team,2026-06-23 11:09:53.031786+00:00,2026-10-30 21:18:09.006984+00:00,completed
+RA00836,VF00836,VND154,Remediate asset inventory gap,153 security team,2025-01-04 04:06:55.676127+00:00,,overdue
+RA00837,VF00837,VND154,Remediate incident response gap,153 security team,2024-12-01 00:22:39.203246+00:00,,overdue
+RA00838,VF00838,VND154,Remediate penetration testing gap,153 security team,2024-11-26 08:06:33.547471+00:00,2025-02-09 14:03:12.173564+00:00,completed
+RA00839,VF00839,VND154,Remediate asset inventory gap,153 security team,2025-11-04 09:38:16.239572+00:00,2025-11-18 17:22:29.370202+00:00,completed
+RA00840,VF00840,VND154,Remediate asset inventory gap,153 security team,2025-10-07 02:50:11.086967+00:00,2025-11-03 06:26:10.741930+00:00,completed
+RA00841,VF00841,VND154,Remediate patch management gap,153 security team,2025-10-23 23:45:54.470994+00:00,2025-10-25 20:15:25.112762+00:00,completed
+RA00842,VF00842,VND154,Remediate endpoint protection gap,153 security team,2025-09-19 23:17:53.807670+00:00,2025-12-17 11:23:52.989668+00:00,completed
+RA00843,VF00843,VND154,Remediate endpoint protection gap,153 security team,2026-09-02 12:13:31.348829+00:00,2026-10-26 21:12:55.323342+00:00,completed
+RA00844,VF00844,VND154,Remediate security policy gap,153 security team,2026-08-24 21:16:06.723460+00:00,2026-07-10 05:39:08.874248+00:00,completed
+RA00845,VF00845,VND154,Remediate encryption at rest gap,153 security team,2026-06-18 17:55:11.165414+00:00,,overdue
+RA00846,VF00846,VND154,Remediate multi-factor authentication gap,153 security team,2026-07-03 00:06:43.446881+00:00,2026-07-13 15:21:53.882899+00:00,completed
+RA00847,VF00847,VND154,Remediate backup & recovery gap,153 security team,2026-07-13 17:19:16.347907+00:00,2026-09-06 06:22:49.386785+00:00,completed
+RA00848,VF00848,VND155,Remediate encryption at rest gap,154 security team,2024-12-28 14:40:11.447455+00:00,2024-12-15 14:57:56.931689+00:00,completed
+RA00849,VF00849,VND155,Remediate access reviews gap,154 security team,2024-12-04 12:44:51.880069+00:00,2025-01-21 16:01:23.235796+00:00,completed
+RA00850,VF00850,VND155,Remediate asset inventory gap,154 security team,2024-12-31 08:26:17.217728+00:00,,overdue
+RA00851,VF00851,VND155,Remediate secure sdlc gap,154 security team,2025-10-20 05:29:37.199907+00:00,2025-11-04 00:26:30.930930+00:00,completed
+RA00852,VF00852,VND155,Remediate security policy gap,154 security team,2025-08-30 18:35:24.592183+00:00,2025-08-17 01:11:21.920491+00:00,completed
+RA00853,VF00853,VND155,Remediate penetration testing gap,154 security team,2025-09-22 09:29:45.185752+00:00,,overdue
+RA00854,VF00854,VND155,Remediate penetration testing gap,154 security team,2025-10-09 08:42:26.228714+00:00,2025-10-18 14:54:14.159633+00:00,completed
+RA00855,VF00855,VND155,Remediate secure sdlc gap,154 security team,2026-09-26 22:45:04.578548+00:00,2026-11-10 07:43:53.179868+00:00,completed
+RA00856,VF00856,VND155,Remediate access reviews gap,154 security team,2026-09-21 23:48:31.501522+00:00,2026-09-06 12:24:05.667641+00:00,completed
+RA00857,VF00857,VND155,Remediate patch management gap,154 security team,2026-10-13 08:28:17.537026+00:00,,overdue
+RA00858,VF00858,VND155,Remediate vulnerability management gap,154 security team,2026-11-11 09:22:02.348488+00:00,,overdue
+RA00859,VF00859,VND155,Remediate asset inventory gap,154 security team,2026-10-18 05:23:10.424947+00:00,2026-10-25 12:35:32.908197+00:00,completed
+RA00860,VF00860,VND156,Remediate penetration testing gap,155 security team,2024-11-27 16:39:53.123850+00:00,2025-02-18 23:39:58.378775+00:00,completed
+RA00861,VF00861,VND156,Remediate incident response gap,155 security team,2024-12-04 14:32:05.642073+00:00,2024-12-24 05:44:52.949498+00:00,completed
+RA00862,VF00862,VND156,Remediate logging & monitoring gap,155 security team,2025-10-04 21:26:19.003909+00:00,2025-10-16 23:01:59.986328+00:00,completed
+RA00863,VF00863,VND156,Remediate penetration testing gap,155 security team,2025-10-22 18:02:01.345276+00:00,2025-09-11 08:48:13.727487+00:00,completed
+RA00864,VF00864,VND156,Remediate third-party subcontractor oversight gap,155 security team,2026-08-09 08:53:27.682779+00:00,2026-08-04 21:02:10.771128+00:00,completed
+RA00865,VF00865,VND156,Remediate encryption in transit gap,155 security team,2026-08-04 18:51:15.771176+00:00,,overdue
+RA00866,VF00866,VND157,Remediate security policy gap,156 security team,2025-04-22 12:24:54.310237+00:00,2025-06-21 22:37:47.755830+00:00,completed
+RA00867,VF00867,VND157,Remediate patch management gap,156 security team,2025-03-14 06:36:18.730436+00:00,2025-04-09 11:24:53.604397+00:00,completed
+RA00868,VF00868,VND157,Remediate secure sdlc gap,156 security team,2026-06-01 11:36:11.217110+00:00,,overdue
+RA00869,VF00869,VND157,Remediate patch management gap,156 security team,2026-06-16 16:28:57.780451+00:00,2026-08-28 03:59:35.808747+00:00,completed
+RA00870,VF00870,VND158,Remediate vulnerability management gap,157 security team,2025-07-07 00:59:39.409663+00:00,2025-10-26 17:53:20.413495+00:00,completed
+RA00871,VF00871,VND158,Remediate encryption at rest gap,157 security team,2025-05-04 05:37:12.039391+00:00,,overdue
+RA00872,VF00872,VND158,Remediate data retention gap,157 security team,2026-10-11 23:42:17.489841+00:00,2026-10-04 01:39:04.711020+00:00,completed
+RA00873,VF00873,VND158,Remediate endpoint protection gap,157 security team,2026-08-17 14:22:34.858206+00:00,,overdue
+RA00874,VF00874,VND159,Remediate encryption at rest gap,158 security team,2024-10-02 16:59:34.394016+00:00,2024-12-13 23:51:59.778707+00:00,completed
+RA00875,VF00875,VND159,Remediate business continuity gap,158 security team,2024-09-08 19:37:34.658732+00:00,2024-12-25 16:34:28.194329+00:00,completed
+RA00876,VF00876,VND159,Remediate encryption in transit gap,158 security team,2025-12-10 15:29:45.965070+00:00,2026-02-20 15:32:02.632318+00:00,completed
+RA00877,VF00877,VND159,Remediate third-party subcontractor oversight gap,158 security team,2025-11-01 21:05:15.506264+00:00,2026-01-16 02:53:34.612322+00:00,completed
+RA00878,VF00878,VND159,Remediate business continuity gap,158 security team,2026-08-04 12:08:23.914860+00:00,,overdue
+RA00879,VF00879,VND159,Remediate patch management gap,158 security team,2026-08-15 12:19:22.002244+00:00,2026-09-19 05:30:27.639300+00:00,completed
+RA00880,VF00880,VND160,Remediate security awareness training gap,159 security team,2025-06-08 19:47:16.926459+00:00,2025-09-26 22:48:09.734049+00:00,completed
+RA00881,VF00881,VND160,Remediate network segmentation gap,159 security team,2025-05-30 06:52:54.271186+00:00,2025-07-07 17:50:44.146971+00:00,completed
+RA00882,VF00882,VND160,Remediate network segmentation gap,159 security team,2026-08-09 18:24:44.420644+00:00,2026-07-22 04:59:38.706963+00:00,completed
+RA00883,VF00883,VND160,Remediate network segmentation gap,159 security team,2026-06-30 18:56:19.803703+00:00,,overdue
+RA00884,VF00884,VND161,Remediate secure sdlc gap,160 security team,2025-03-23 00:19:46.296492+00:00,2025-08-29 22:13:59.981779+00:00,completed
+RA00885,VF00885,VND161,Remediate asset inventory gap,160 security team,2025-05-20 15:10:50.308838+00:00,,overdue
+RA00886,VF00886,VND161,Remediate third-party subcontractor oversight gap,160 security team,2026-08-10 03:00:11.691391+00:00,,overdue
+RA00887,VF00887,VND161,Remediate encryption in transit gap,160 security team,2026-08-26 00:04:37.119121+00:00,2026-12-02 05:17:29.580833+00:00,completed
+RA00888,VF00888,VND162,Remediate incident response gap,161 security team,2024-10-14 19:53:41.780282+00:00,,overdue
+RA00889,VF00889,VND162,Remediate incident response gap,161 security team,2024-09-12 00:13:37.700287+00:00,2024-11-19 08:07:26.572895+00:00,completed
+RA00890,VF00890,VND162,Remediate penetration testing gap,161 security team,2025-10-18 02:10:59.541813+00:00,2025-11-16 20:23:18.550736+00:00,completed
+RA00891,VF00891,VND162,Remediate multi-factor authentication gap,161 security team,2025-09-25 15:48:50.974639+00:00,2025-07-27 13:17:12.892183+00:00,completed
+RA00892,VF00892,VND162,Remediate logging & monitoring gap,161 security team,2026-08-13 03:09:39.644177+00:00,,overdue
+RA00893,VF00893,VND162,Remediate data retention gap,161 security team,2026-09-23 20:39:20.474148+00:00,,overdue
+RA00894,VF00894,VND163,Remediate business continuity gap,162 security team,2025-06-05 06:59:11.627504+00:00,2025-08-06 00:18:57.453005+00:00,completed
+RA00895,VF00895,VND163,Remediate security policy gap,162 security team,2025-05-28 03:37:36.212531+00:00,2025-06-18 16:07:29.239593+00:00,completed
+RA00896,VF00896,VND163,Remediate multi-factor authentication gap,162 security team,2026-06-09 05:41:56.541214+00:00,2026-08-25 20:11:08.286492+00:00,completed
+RA00897,VF00897,VND163,Remediate patch management gap,162 security team,2026-06-19 23:10:09.717660+00:00,2026-07-07 12:27:17.943140+00:00,completed
+RA00898,VF00898,VND164,Remediate asset inventory gap,163 security team,2024-12-03 00:01:27.704933+00:00,2024-10-05 18:40:56.901249+00:00,completed
+RA00899,VF00899,VND164,Remediate asset inventory gap,163 security team,2024-10-05 18:56:47.282406+00:00,2025-03-16 14:04:32.944565+00:00,completed
+RA00900,VF00900,VND164,Remediate encryption in transit gap,163 security team,2025-08-22 00:25:02.914375+00:00,,overdue
+RA00901,VF00901,VND164,Remediate access reviews gap,163 security team,2025-08-27 03:39:17.442616+00:00,2025-07-05 22:22:06.515867+00:00,completed
+RA00902,VF00902,VND164,Remediate security awareness training gap,163 security team,2026-08-03 10:03:04.195572+00:00,,overdue
+RA00903,VF00903,VND164,Remediate incident response gap,163 security team,2026-06-26 17:22:59.813225+00:00,2026-06-08 11:53:20.510185+00:00,completed
+RA00904,VF00904,VND165,Remediate data retention gap,164 security team,2024-12-26 09:22:45.091828+00:00,2024-11-26 10:43:04.999368+00:00,completed
+RA00905,VF00905,VND165,Remediate third-party subcontractor oversight gap,164 security team,2024-12-13 16:58:46.713272+00:00,2025-01-17 09:03:59.461811+00:00,completed
+RA00906,VF00906,VND165,Remediate endpoint protection gap,164 security team,2025-09-15 06:23:18.856178+00:00,,overdue
+RA00907,VF00907,VND165,Remediate third-party subcontractor oversight gap,164 security team,2025-09-06 20:41:40.587698+00:00,2025-09-05 05:13:30.699248+00:00,completed
+RA00908,VF00908,VND165,Remediate patch management gap,164 security team,2026-06-19 19:38:10.628623+00:00,2026-08-08 07:21:47.148086+00:00,completed
+RA00909,VF00909,VND165,Remediate access reviews gap,164 security team,2026-06-07 21:48:06.264051+00:00,2026-06-20 15:03:40.659348+00:00,completed
+RA00910,VF00910,VND166,Remediate business continuity gap,165 security team,2025-06-19 20:33:51.118663+00:00,2025-10-06 08:17:09.535724+00:00,completed
+RA00911,VF00911,VND166,Remediate network segmentation gap,165 security team,2025-09-04 09:28:02.098909+00:00,2025-08-11 17:03:09.699703+00:00,completed
+RA00912,VF00912,VND166,Remediate data retention gap,165 security team,2026-07-30 21:08:12.133561+00:00,,overdue
+RA00913,VF00913,VND166,Remediate privileged access management gap,165 security team,2026-07-26 16:52:21.476204+00:00,,overdue
+RA00914,VF00914,VND167,Remediate asset inventory gap,166 security team,2024-12-10 22:40:55.614236+00:00,2025-04-21 09:06:25.115818+00:00,completed
+RA00915,VF00915,VND167,Remediate penetration testing gap,166 security team,2024-10-30 10:11:49.569428+00:00,2025-03-22 06:27:19.546998+00:00,completed
+RA00916,VF00916,VND167,Remediate backup & recovery gap,166 security team,2025-10-24 08:15:11.265389+00:00,,overdue
+RA00917,VF00917,VND167,Remediate penetration testing gap,166 security team,2025-09-10 14:22:39.601003+00:00,,overdue
+RA00918,VF00918,VND167,Remediate logging & monitoring gap,166 security team,2026-06-02 09:17:09.118438+00:00,,overdue
+RA00919,VF00919,VND167,Remediate vulnerability management gap,166 security team,2026-06-03 07:09:23.372193+00:00,,overdue
+RA00920,VF00920,VND168,Remediate asset inventory gap,167 security team,2025-07-27 06:23:24.464259+00:00,2025-05-19 07:13:24.884395+00:00,completed
+RA00921,VF00921,VND168,Remediate security awareness training gap,167 security team,2025-05-15 16:18:31.676026+00:00,,overdue
+RA00922,VF00922,VND168,Remediate third-party subcontractor oversight gap,167 security team,2026-05-04 14:25:41.317432+00:00,2026-09-20 18:29:16.668819+00:00,completed
+RA00923,VF00923,VND168,Remediate encryption in transit gap,167 security team,2026-04-16 03:29:19.902483+00:00,2026-09-19 12:56:35.987960+00:00,completed
+RA00924,VF00924,VND169,Remediate network segmentation gap,168 security team,2025-04-12 05:47:36.219728+00:00,,overdue
+RA00925,VF00925,VND169,Remediate incident response gap,168 security team,2025-06-02 17:45:56.006468+00:00,,overdue
+RA00926,VF00926,VND169,Remediate third-party subcontractor oversight gap,168 security team,2026-07-24 17:57:56.919672+00:00,2026-09-27 21:11:02.789756+00:00,completed
+RA00927,VF00927,VND169,Remediate backup & recovery gap,168 security team,2026-07-08 09:25:36.637070+00:00,2026-09-10 05:39:04.489634+00:00,completed
+RA00928,VF00928,VND170,Remediate business continuity gap,169 security team,2024-11-26 16:33:31.727820+00:00,2025-01-18 16:43:36.869098+00:00,completed
+RA00929,VF00929,VND170,Remediate backup & recovery gap,169 security team,2024-11-02 10:59:59.374224+00:00,2024-12-30 09:36:52.254286+00:00,completed
+RA00930,VF00930,VND170,Remediate security awareness training gap,169 security team,2025-10-09 16:32:39.714781+00:00,2025-07-25 05:13:19.250907+00:00,completed
+RA00931,VF00931,VND170,Remediate endpoint protection gap,169 security team,2025-08-01 21:05:27.591787+00:00,2025-12-13 01:18:08.652106+00:00,completed
+RA00932,VF00932,VND170,Remediate multi-factor authentication gap,169 security team,2026-10-07 22:57:26.965536+00:00,,overdue
+RA00933,VF00933,VND170,Remediate logging & monitoring gap,169 security team,2026-09-14 21:34:13.933642+00:00,2026-10-09 06:31:11.123121+00:00,completed
+RA00934,VF00934,VND171,Remediate encryption at rest gap,170 security team,2025-05-16 03:54:32.995953+00:00,2025-07-10 04:35:30.744787+00:00,completed
+RA00935,VF00935,VND171,Remediate logging & monitoring gap,170 security team,2025-05-31 00:52:05.450030+00:00,2025-08-21 02:28:54.452788+00:00,completed
+RA00936,VF00936,VND171,Remediate access reviews gap,170 security team,2026-07-23 09:05:12.526138+00:00,2026-07-18 03:54:18.984986+00:00,completed
+RA00937,VF00937,VND171,Remediate network segmentation gap,170 security team,2026-05-26 11:05:35.884276+00:00,2026-06-03 10:02:09.071679+00:00,completed
+RA00938,VF00938,VND172,Remediate business continuity gap,171 security team,2024-10-02 14:14:16.119425+00:00,,overdue
+RA00939,VF00939,VND172,Remediate secure sdlc gap,171 security team,2024-10-06 15:33:29.196354+00:00,2024-10-05 09:28:32.419354+00:00,completed
+RA00940,VF00940,VND172,Remediate business continuity gap,171 security team,2025-08-05 19:48:59.476292+00:00,2025-11-02 20:35:39.762490+00:00,completed
+RA00941,VF00941,VND172,Remediate security awareness training gap,171 security team,2025-10-12 02:47:56.893028+00:00,2025-08-20 04:43:02.434951+00:00,completed
+RA00942,VF00942,VND172,Remediate data retention gap,171 security team,2026-10-05 08:20:55.728629+00:00,2026-10-20 23:29:46.779180+00:00,completed
+RA00943,VF00943,VND172,Remediate business continuity gap,171 security team,2026-09-14 16:07:24.173782+00:00,,overdue
+RA00944,VF00944,VND173,Remediate encryption at rest gap,172 security team,2024-10-14 11:36:28.733495+00:00,2024-10-01 17:29:47.896478+00:00,completed
+RA00945,VF00945,VND173,Remediate patch management gap,172 security team,2024-10-24 09:49:58.864654+00:00,,overdue
+RA00946,VF00946,VND173,Remediate multi-factor authentication gap,172 security team,2025-09-01 05:39:52.315866+00:00,2025-12-12 11:23:42.090892+00:00,completed
+RA00947,VF00947,VND173,Remediate security awareness training gap,172 security team,2025-08-09 09:35:35.528824+00:00,2025-10-26 16:57:30.848487+00:00,completed
+RA00948,VF00948,VND173,Remediate encryption in transit gap,172 security team,2026-08-07 11:39:30.308468+00:00,2026-08-12 10:12:47.666129+00:00,completed
+RA00949,VF00949,VND173,Remediate security awareness training gap,172 security team,2026-08-21 14:29:44.344077+00:00,2026-09-30 18:42:06.042765+00:00,completed
+RA00950,VF00950,VND174,Remediate encryption in transit gap,173 security team,2024-09-26 03:40:08.644812+00:00,,overdue
+RA00951,VF00951,VND174,Remediate incident response gap,173 security team,2024-10-26 08:08:52.476749+00:00,2025-01-13 00:31:38.642423+00:00,completed
+RA00952,VF00952,VND174,Remediate data retention gap,173 security team,2025-09-06 08:42:09.433824+00:00,,overdue
+RA00953,VF00953,VND174,Remediate access reviews gap,173 security team,2025-09-22 08:38:32.689145+00:00,2025-10-29 02:19:18.763791+00:00,completed
+RA00954,VF00954,VND174,Remediate encryption in transit gap,173 security team,2026-10-17 11:38:13.815953+00:00,,overdue
+RA00955,VF00955,VND174,Remediate vulnerability management gap,173 security team,2026-09-22 01:36:21.449866+00:00,,overdue
+RA00956,VF00956,VND175,Remediate encryption at rest gap,174 security team,2024-12-27 06:03:57.477972+00:00,2025-02-03 04:12:07.486033+00:00,completed
+RA00957,VF00957,VND175,Remediate vulnerability management gap,174 security team,2024-12-01 21:06:34.776940+00:00,2025-04-11 03:05:42.050859+00:00,completed
+RA00958,VF00958,VND175,Remediate endpoint protection gap,174 security team,2025-11-04 19:16:33.134703+00:00,2025-09-28 19:50:22.879590+00:00,completed
+RA00959,VF00959,VND175,Remediate encryption in transit gap,174 security team,2025-11-25 20:44:50.268305+00:00,2025-10-29 11:39:29.041378+00:00,completed
+RA00960,VF00960,VND175,Remediate penetration testing gap,174 security team,2026-08-18 04:24:17.880072+00:00,,overdue
+RA00961,VF00961,VND175,Remediate patch management gap,174 security team,2026-08-01 02:29:19.573900+00:00,2026-08-13 18:55:49.269789+00:00,completed
+RA00962,VF00962,VND176,Remediate asset inventory gap,175 security team,2025-09-02 08:19:37.583212+00:00,,overdue
+RA00963,VF00963,VND176,Remediate security policy gap,175 security team,2025-07-16 09:12:53.982026+00:00,2025-11-26 00:33:56.226760+00:00,completed
+RA00964,VF00964,VND176,Remediate patch management gap,175 security team,2026-09-15 15:21:56.578449+00:00,2026-10-31 19:41:59.188091+00:00,completed
+RA00965,VF00965,VND176,Remediate access reviews gap,175 security team,2026-08-23 10:30:57.767051+00:00,,overdue
+RA00966,VF00966,VND177,Remediate network segmentation gap,176 security team,2024-08-01 01:53:14.485470+00:00,,overdue
+RA00967,VF00967,VND177,Remediate encryption in transit gap,176 security team,2024-08-25 09:28:09.431499+00:00,2024-08-02 15:56:33.897687+00:00,completed
+RA00968,VF00968,VND177,Remediate asset inventory gap,176 security team,2025-09-04 23:45:26.644864+00:00,2025-12-29 11:44:38.101673+00:00,completed
+RA00969,VF00969,VND177,Remediate penetration testing gap,176 security team,2025-09-26 06:25:47.186023+00:00,2025-12-23 07:12:24.471056+00:00,completed
+RA00970,VF00970,VND177,Remediate incident response gap,176 security team,2026-10-18 09:59:00.332960+00:00,2026-08-20 15:18:13.774654+00:00,completed
+RA00971,VF00971,VND177,Remediate endpoint protection gap,176 security team,2026-10-29 19:06:55.599680+00:00,,overdue
+RA00972,VF00972,VND178,Remediate security awareness training gap,177 security team,2024-11-21 12:07:49.138915+00:00,2025-02-05 12:44:07.173548+00:00,completed
+RA00973,VF00973,VND178,Remediate data retention gap,177 security team,2024-10-30 00:41:41.932840+00:00,2025-01-21 04:48:02.212338+00:00,completed
+RA00974,VF00974,VND178,Remediate encryption in transit gap,177 security team,2025-08-21 20:01:35.911265+00:00,2026-01-13 16:53:03.395311+00:00,completed
+RA00975,VF00975,VND178,Remediate encryption in transit gap,177 security team,2025-09-28 17:18:25.199249+00:00,2025-12-08 21:56:49.214178+00:00,completed
+RA00976,VF00976,VND178,Remediate vulnerability management gap,177 security team,2026-07-27 02:21:18.776613+00:00,,overdue
+RA00977,VF00977,VND178,Remediate security awareness training gap,177 security team,2026-09-12 01:28:06.783961+00:00,2026-09-04 11:33:11.607325+00:00,completed
+RA00978,VF00978,VND179,Remediate vulnerability management gap,178 security team,2025-06-17 02:08:17.035744+00:00,,overdue
+RA00979,VF00979,VND179,Remediate patch management gap,178 security team,2025-05-18 01:35:18.074370+00:00,2025-05-21 14:56:51.702469+00:00,completed
+RA00980,VF00980,VND179,Remediate security policy gap,178 security team,2026-07-15 16:13:02.669928+00:00,2026-06-21 03:03:27.368278+00:00,completed
+RA00981,VF00981,VND179,Remediate security policy gap,178 security team,2026-06-22 10:46:44.835528+00:00,2026-06-03 19:06:38.632856+00:00,completed
+RA00982,VF00982,VND180,Remediate privileged access management gap,179 security team,2024-09-28 06:04:12.522580+00:00,2024-10-20 05:36:56.622380+00:00,completed
+RA00983,VF00983,VND180,Remediate encryption in transit gap,179 security team,2024-09-17 23:44:12.776796+00:00,2024-11-07 21:30:55.275865+00:00,completed
+RA00984,VF00984,VND180,Remediate security awareness training gap,179 security team,2025-10-22 16:47:41.801489+00:00,2025-09-24 08:48:57.357332+00:00,completed
+RA00985,VF00985,VND180,Remediate vulnerability management gap,179 security team,2025-10-06 02:42:07.090453+00:00,2026-01-28 00:01:27.100208+00:00,completed
+RA00986,VF00986,VND180,Remediate business continuity gap,179 security team,2026-10-02 03:52:59.571821+00:00,2026-09-05 06:30:43.387427+00:00,completed
+RA00987,VF00987,VND180,Remediate data retention gap,179 security team,2026-10-27 22:45:40.778762+00:00,2026-09-10 01:19:31.231421+00:00,completed
+RA00988,VF00988,VND181,Remediate network segmentation gap,180 security team,2025-05-05 02:28:12.250081+00:00,2025-07-12 12:59:01.701635+00:00,completed
+RA00989,VF00989,VND181,Remediate access reviews gap,180 security team,2025-06-24 15:51:59.315946+00:00,,overdue
+RA00990,VF00990,VND181,Remediate privileged access management gap,180 security team,2026-06-04 09:48:04.652392+00:00,2026-09-17 21:55:29.845396+00:00,completed
+RA00991,VF00991,VND181,Remediate penetration testing gap,180 security team,2026-05-14 00:22:31.863183+00:00,2026-05-12 10:05:48.688002+00:00,completed
+RA00992,VF00992,VND182,Remediate secure sdlc gap,181 security team,2025-05-03 11:01:22.408434+00:00,2025-10-03 19:47:20.678325+00:00,completed
+RA00993,VF00993,VND182,Remediate vulnerability management gap,181 security team,2025-06-01 05:48:41.841065+00:00,2025-08-25 17:17:35.425703+00:00,completed
+RA00994,VF00994,VND182,Remediate security awareness training gap,181 security team,2026-07-06 08:32:32.185688+00:00,2026-11-12 04:23:37.783699+00:00,completed
+RA00995,VF00995,VND182,Remediate asset inventory gap,181 security team,2026-07-16 01:33:29.416123+00:00,,overdue
+RA00996,VF00996,VND183,Remediate network segmentation gap,182 security team,2024-09-15 13:38:16.470672+00:00,,overdue
+RA00997,VF00997,VND183,Remediate logging & monitoring gap,182 security team,2024-10-21 12:20:54.589801+00:00,2024-12-22 00:21:25.106542+00:00,completed
+RA00998,VF00998,VND183,Remediate endpoint protection gap,182 security team,2025-11-04 08:52:43.104440+00:00,2026-01-17 08:15:59.627257+00:00,completed
+RA00999,VF00999,VND183,Remediate network segmentation gap,182 security team,2025-10-28 08:56:01.835387+00:00,2025-10-07 12:33:26.555879+00:00,completed
+RA01000,VF01000,VND183,Remediate backup & recovery gap,182 security team,2026-06-30 02:48:18.697456+00:00,,overdue

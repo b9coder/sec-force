@@ -1,0 +1,221 @@
+domain:
+  key: soc
+  name: Security Operations (SOC)
+  description: Detection, alerting, incident response and threat intelligence.
+  color: "#dc2626"
+  icon: siren
+  sort_order: 2
+  keywords: [incident, incidents, alert, alerts, detection, rule, rules, false positive, false positives, soc, threat, actor, attack, ioc, indicator, mttd, mttr, response, escalation, phishing, malware, siem, edr, triage, resolution]
+
+tables:
+  - {name: secdata.users, kind: entity, description: Workforce identities}
+  - {name: secdata.assets, kind: entity, description: Monitored assets (servers, endpoints, cloud)}
+  - {name: secdata.detection_rules, kind: entity, description: SIEM/EDR detection content}
+  - {name: secdata.threat_actors, kind: entity, description: Tracked threat actors}
+  - {name: secdata.iocs, kind: entity, description: Indicators of compromise}
+  - {name: secdata.security_incidents, kind: entity, description: Security incidents and response timestamps}
+  - {name: secdata.incident_assets, kind: link, description: Incident to asset involvement}
+  - {name: secdata.security_alerts, kind: entity, description: Alerts with disposition and false-positive flag}
+  - {name: secdata.security_events, kind: entity, description: Raw security telemetry sample}
+
+entities:
+  - key: security_incident
+    name: Security Incident
+    table: secdata.security_incidents
+    primary_key: incident_id
+    display: title
+    description: A confirmed security event requiring response.
+    business_definition: An incident is opened when one or more alerts are confirmed as malicious or policy-violating; MTTD = detected - occurred, MTTR = responded - detected.
+    synonyms: [incident, incidents, case, cases, breach, security incident]
+    attributes:
+      category: {important: true, synonyms: [type, incident type, attack type]}
+      severity: {important: true, synonyms: [priority]}
+      occurred_at: {important: true, synonyms: [occurred, start]}
+      detected_at: {important: true, synonyms: [detection time, detected]}
+      responded_at: {important: true, synonyms: [response time]}
+      resolved_at: {important: true, synonyms: [resolution time, closed, resolved]}
+      escalated: {important: true, synonyms: [escalation, escalated]}
+  - key: security_alert
+    name: Security Alert
+    table: secdata.security_alerts
+    primary_key: alert_id
+    display: alert_id
+    description: An alert raised by a detection rule.
+    synonyms: [alert, alerts, detection, detections, signal]
+    attributes:
+      is_false_positive: {important: true, synonyms: [false positive, false positives, fp, noise, noisy]}
+      disposition: {important: true}
+  - key: detection_rule
+    name: Detection Rule
+    table: secdata.detection_rules
+    primary_key: rule_id
+    display: name
+    description: SIEM/EDR detection logic that produces alerts.
+    synonyms: [rule, rules, detection rule, detection rules, use case, analytic, correlation rule]
+  - key: threat_actor
+    name: Threat Actor
+    table: secdata.threat_actors
+    primary_key: actor_id
+    display: name
+    description: A tracked adversary group.
+    synonyms: [actor, actors, adversary, apt, threat group, attacker, campaign]
+  - key: ioc
+    name: Indicator of Compromise
+    table: secdata.iocs
+    primary_key: ioc_id
+    display: value
+    description: An observable associated with malicious activity.
+    synonyms: [ioc, iocs, indicator, indicators, observable]
+  - key: security_event
+    name: Security Event
+    table: secdata.security_events
+    primary_key: event_id
+    display: event_type
+    description: Raw telemetry event (login, process, network, DNS).
+    synonyms: [event, events, telemetry, log, logs]
+  - key: asset
+    name: Asset
+    table: secdata.assets
+    primary_key: asset_id
+    display: hostname
+    description: A monitored asset; server assets map to Vulnerability Management servers.
+    synonyms: [assets, endpoint, endpoints, device, devices, workstation, host]
+    attributes:
+      criticality: {important: true}
+      server_id: {description: Link to the Vulnerability Management server inventory}
+  - key: user
+    name: User
+    table: secdata.users
+    primary_key: user_id
+    display: username
+    description: A workforce identity.
+    synonyms: [users, identity, identities, employee, account, accounts]
+    attributes:
+      privileged: {important: true, synonyms: [admin, privileged]}
+
+relationships:
+  - name: CONTAINS
+    source: security_incident
+    target: security_alert
+    cardinality: one-to-many
+    description: Alerts grouped into an incident.
+    implementation:
+      source_key: incident_id
+      target_key: alert_id
+      join_keys: [{source: i.incident_id, target: al.incident_id}]
+      sql: |
+        SELECT al.incident_id, al.alert_id
+        FROM secdata.security_alerts al
+        WHERE al.incident_id IS NOT NULL
+  - name: TRIGGERED_BY
+    source: security_alert
+    target: detection_rule
+    cardinality: many-to-one
+    description: The detection rule that raised an alert.
+    implementation:
+      source_key: alert_id
+      target_key: rule_id
+      join_keys: [{source: al.rule_id, target: dr.rule_id}]
+      sql: |
+        SELECT al.alert_id, al.rule_id
+        FROM secdata.security_alerts al
+  - name: INVOLVES
+    source: security_incident
+    target: asset
+    cardinality: many-to-many
+    description: Assets involved in an incident.
+    implementation:
+      source_key: incident_id
+      target_key: asset_id
+      join_keys: [{source: incident_assets.incident_id, target: incident_assets.asset_id}]
+      sql: |
+        SELECT ia.incident_id, ia.asset_id
+        FROM secdata.incident_assets ia
+  - name: ATTRIBUTED_TO
+    source: security_incident
+    target: threat_actor
+    cardinality: many-to-one
+    description: Threat actor attributed to an incident.
+    implementation:
+      source_key: incident_id
+      target_key: actor_id
+      join_keys: [{source: i.actor_id, target: ta.actor_id}]
+      sql: |
+        SELECT i.incident_id, i.actor_id
+        FROM secdata.security_incidents i
+        WHERE i.actor_id IS NOT NULL
+  - name: USES
+    source: threat_actor
+    target: ioc
+    cardinality: one-to-many
+    description: Indicators associated with a threat actor.
+    implementation:
+      source_key: actor_id
+      target_key: ioc_id
+      join_keys: [{source: ta.actor_id, target: ioc.actor_id}]
+      sql: |
+        SELECT x.actor_id, x.ioc_id
+        FROM secdata.iocs x
+  - name: OBSERVED_ON
+    source: security_alert
+    target: asset
+    cardinality: many-to-one
+    description: The asset on which an alert fired.
+    implementation:
+      source_key: alert_id
+      target_key: asset_id
+      join_keys: [{source: al.asset_id, target: a.asset_id}]
+      sql: |
+        SELECT al.alert_id, al.asset_id
+        FROM secdata.security_alerts al
+  - name: OCCURRED_ON
+    source: security_event
+    target: asset
+    cardinality: many-to-one
+    description: The asset that produced a telemetry event.
+    implementation:
+      source_key: event_id
+      target_key: asset_id
+      join_keys: [{source: e.asset_id, target: a.asset_id}]
+      sql: |
+        SELECT e.event_id, e.asset_id
+        FROM secdata.security_events e
+  - name: MATCHES
+    source: security_event
+    target: ioc
+    cardinality: many-to-one
+    description: Telemetry event matching a known indicator.
+    implementation:
+      source_key: event_id
+      target_key: ioc_id
+      join_keys: [{source: e.ioc_id, target: ioc.ioc_id}]
+      sql: |
+        SELECT e.event_id, e.ioc_id
+        FROM secdata.security_events e
+        WHERE e.ioc_id IS NOT NULL
+  - name: USED_BY
+    source: asset
+    target: user
+    cardinality: many-to-one
+    description: Primary user of an endpoint asset.
+    implementation:
+      source_key: asset_id
+      target_key: user_id
+      join_keys: [{source: a.owner_user_id, target: u.user_id}]
+      sql: |
+        SELECT a.asset_id, a.owner_user_id AS user_id
+        FROM secdata.assets a
+        WHERE a.owner_user_id IS NOT NULL
+  - name: CORRESPONDS_TO
+    source: asset
+    target: server
+    cardinality: one-to-one
+    description: Cross-domain link from a SOC-monitored asset to the Vulnerability Management server record.
+    implementation:
+      source_key: asset_id
+      target_key: server_id
+      join_keys: [{source: a.server_id, target: s.server_id}]
+      sql: |
+        SELECT a.asset_id, a.server_id
+        FROM secdata.assets a
+        WHERE a.server_id IS NOT NULL

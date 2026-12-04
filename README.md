@@ -1,0 +1,126 @@
+# SecForce: Agentic Information Security Intelligence Platform
+
+SecForce turns Vulnerability Management, SOC and Third-Party Risk data into evidence-backed security intelligence. Analysts ask questions in plain language; a LangGraph agent maps them to a configurable **ontology**, selects governed **analytical capabilities**, runs their **playbooks** through a read-only query layer, compares results against baselines, and returns prioritised findings with the SQL, relationships and evidence behind them. The same analyses run on a schedule and arrive as HTML email reports.
+
+* **Frontend:** React 19, TypeScript, Vite, Tailwind, shadcn-style components (Radix), Lucide, React Router, TanStack Query, Recharts, React Flow
+* **Backend:** Python 3.12+, FastAPI, Pydantic, SQLAlchemy 2, PostgreSQL, Alembic, sqlglot, Pandas
+* **Agent:** LangGraph and LangChain, with Anthropic Claude, OpenAI, OpenRouter or a deterministic local model
+* **Jobs:** APScheduler, Jinja HTML email, SMTP or a dev outbox
+
+## Quick start
+
+### Docker
+
+```bash
+cp .env.example .env            # optional: add OPENROUTER_API_KEY, ANTHROPIC_API_KEY or OPENAI_API_KEY
+docker compose up --build
+```
+
+| | |
+|---|---|
+| Web UI | http://localhost:8080 |
+| API docs | http://localhost:8000/docs |
+| Mailpit (SMTP sink, used when `EMAIL_MODE=smtp`) | http://localhost:8025 |
+
+On first start the backend migrates the database, generates the deterministic sample datasets (seed 42, anchored to today) and loads the domain packs.
+
+### Local development
+
+Requirements: PostgreSQL 14+, Python 3.12+, Node 20+.
+
+```bash
+scripts/dev-setup.sh     # roles + database, venv, migrations, sample data, domain packs, npm install
+scripts/run-dev.sh       # API on :8000 (with scheduler), UI on :5173
+scripts/test.sh          # backend pytest + frontend type check and vitest
+scripts/seed.sh          # regenerate sample data (SEED_AS_OF=YYYY-MM-DD for a fixed date)
+```
+
+### Using OpenRouter
+
+Put your key in `.env` (never in code or the UI). With only this key set, `LLM_PROVIDER=auto` picks OpenRouter:
+
+```bash
+OPENROUTER_API_KEY=sk-or-...
+LLM_PROVIDER=openrouter                 # optional; auto also works when it is the only key
+LLM_MODEL=                              # optional; default ~anthropic/claude-sonnet-latest
+```
+
+Any OpenRouter model id works in `LLM_MODEL` or under Settings, LLM, model (for example `anthropic/claude-sonnet-4.6` or `openai/gpt-4.1`). Pick a model that supports tool calling: intent parsing and SQL generation use it for structured output. Restart the API after changing `.env`. The sidebar then shows `openrouter`, and Settings shows `OPENROUTER_API_KEY set` without revealing the value.
+
+### Without API keys
+
+Everything works offline. With no `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, the agent uses a deterministic local model for intent parsing, narratives and hypotheses. All analytics are computed from data in either case, and the sidebar and Settings page show which model is in use. Emails default to **dev mode**: each message is stored in the outbox (Scheduled Jobs, then Email outbox) and written to `data/email_outbox/*.eml`. Set `EMAIL_MODE=smtp` plus the `SMTP_*` variables to deliver.
+
+## Two portals
+
+* **Analyst workspace** (http://localhost:8080/chat): Chat, Security Intelligence, Investigations and Scheduled Jobs.
+* **Admin portal** (http://localhost:8080/admin): an overview plus the Agent Intelligence Studio (business glossary, metric registry, approved queries and data sources, agent policies, output schemas, evaluation and governance), Ontology, Analytical Catalog, Playbooks, Data Explorer and Settings, for managing what the agent knows, can run and how it is configured. Open it from *Admin portal* at the bottom of the analyst sidebar. Old addresses such as `/catalog/VM-001` redirect to `/admin/catalog/VM-001`.
+
+## Walkthrough (definition of done)
+
+1. **Chat:** ask *“Which applications are not remediating vulnerabilities effectively?”*. Progress streams live through the 25 workflow steps.
+2. **Context:** open *How the agent answered* to see the domain, resolved entities (Application, Vulnerability, Team), relationships, the selected capability (VM-001), data sources, and query count.
+3. **Findings:** the insight card shows severity, classification and confidence; metrics against peer baselines; the backlog trend chart; affected applications; evidence rows; methodology; scoring; SQL; playbook steps; and cross-domain hypotheses. Use the feedback buttons to rate it.
+4. **Create an entity:** in the Admin portal, go to Ontology, choose New entity, pick `secdata.risk_exceptions` (deliberately unmapped), set the primary key to `exception_id`, and add synonyms such as *exception* and *waiver*.
+5. **Define a relationship:** drag from Vulnerability to Risk Exception in the graph, or use New relationship. Name it `HAS_EXCEPTION` and use this SQL: `SELECT x.vulnerability_id, x.exception_id FROM secdata.risk_exceptions x`. Click Validate & preview. Unsafe SQL (for example `DELETE …` or a table outside the allowlist) is rejected.
+6. **See it in the graph:** the new edge appears in violet. Click it to execute it and inspect the rows.
+7. **Use it:** in Chat, ask *“Which vulnerabilities have risk exceptions?”*. The agent resolves the new entity and runs a validated ad-hoc query over the new relationship.
+8. **Manage the catalog:** in the Admin portal's Analytical Catalog, open VM-001. You can run a test, clone it, deactivate it, or edit it. An edit to a published capability becomes a draft revision that must be validated, approved and published in the Agent Intelligence Studio before agents use it.
+9. **Playbooks:** create one from a template, then add, reorder and configure typed steps, and save a new version.
+10. **Schedule:** in Scheduled Jobs, choose New job. Select the Vulnerability domain and capabilities, set it to weekly on Monday at 08:00 in your time zone, and add recipients.
+11. **Run it:** click Run now and watch the run log. Then use Preview email, check Email outbox, or send a Test email.
+12. **History:** in Investigations, open any run to see its findings, the full agent trace, every governed query, and the plan. No prompts or secrets are shown.
+13. **Dashboard:** Security Intelligence shows KPIs, signal state and trend charts, all computed from the data.
+14. **Data Explorer** (Admin portal): browse entity records with filters, follow relationships from any record, preview governed SQL, and see which tables feed which capabilities.
+15. **Explore conversationally:** ask *“Show me the top four applications with the highest security concerns”*, click one to drill into its risks, signals, vulnerabilities, trend, incidents and third parties, then ask *“Show me the top applications across the enterprise that are not getting remediated”*, tick a few rows and choose Compare selected, or ask *“Compare these applications and explain why they are considered high risk”*. See [docs/conversational-exploration.md](docs/conversational-exploration.md).
+16. **Governed analysis** (Agent Intelligence Studio): ask *“Show me the top 10 applications with the most critical vulnerabilities”* (approved query), *“Compare remediation performance across application owners”* (registered metrics by owner), *“Why is the vulnerability posture of Policy Engine deteriorating?”* (diagnostic playbook with sandboxed Python), and *“What is the return on investment of our vulnerability remediation program?”* (declined and recorded as a capability gap). Open the plan link under each answer, then try Evaluation, Run all cases. See [docs/agent-intelligence.md](docs/agent-intelligence.md).
+
+## Layout
+
+```
+backend/
+  app/
+    api/            REST + SSE endpoints (ontology, catalog, agent, jobs, dashboard, explorer, settings, studio, plans, evaluation)
+    studio/         governed registry (glossary, metrics, queries, data sources, policies, schemas), metric/query engines, identity
+    sandbox/        isolated Python execution
+    evaluation/     evaluation cases, regression runs, observations
+    agents/         LangGraph graph, nodes, state, LLM abstraction, prompts, runner
+    analytics/      analysis functions, safe expressions, scoring, capability runner
+    playbooks/      typed playbook engine
+    ontology/       ontology service (resolution, paths, relationship execution)
+    data_access/    SQL validator, providers (Postgres; Starburst, Snowflake and Elastic integration points), executor
+    domains/        domain packs: ontology, capabilities, playbooks (YAML)
+    scheduler/      APScheduler integration and job execution
+    email/          report rendering (Jinja) and delivery (dev / SMTP)
+    seed/           sample data generator, domain pack loader
+    models/ schemas/ services/ core/
+  migrations/       Alembic
+  tests/            unit + integration tests (integration uses a separate secforce_test DB)
+frontend/src/
+  pages/            Chat, Dashboard, Investigations, Ontology, IntelligenceCatalog, Playbooks, ScheduledJobs, DataExplorer, Settings
+  components/       ui (design system), common, insights, charts, layout
+  services/ hooks/ types/ lib/
+data/sample_datasets/  CSV export of the generated datasets
+docs/                  architecture, ontology design, agent workflows, analytical capabilities, API reference
+```
+
+## Security model
+
+* **Read-only analytics.** Every query from capabilities, relationships, the explorer or the LLM is validated with sqlglot: one SELECT, allowlisted tables and columns, no DML, DDL or dangerous functions. It then runs in a `READ ONLY` transaction on a SELECT-only role, with a statement timeout and a row limit.
+* **Secrets.** API keys and the SMTP password come from environment variables only. They are never stored, returned by the API or logged, and a redacting log filter masks credentials in URLs.
+* **Safe evaluation.** Playbook criteria and templates use a restricted AST evaluator instead of `eval`.
+* **Python sandbox.** Analysis code runs in an ephemeral child process (or Docker with `SANDBOX_BACKEND=docker`) with no network, no secrets, an import allow-list, and CPU, memory, time and output limits. Every run is audited.
+* **Governed definitions.** Agents use only published glossary terms, metrics, queries, policies and schemas. Policies merge most-restrictive-wins and cannot be loosened by the question or the LLM.
+* **Governance.** Each investigation records its plan, its queries (purpose, tables, rows, duration) and every step, and can require analyst approval before running (Settings, then Agent behaviour).
+
+## Integration points
+
+| Area | Where | How |
+|---|---|---|
+| LLM provider | `app/agents/llm.py` | Set `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, or add a provider in `LLMClient.chat()` |
+| Data platform | `app/data_access/providers.py` | Implement `DataProvider` (`execute`, `list_tables`) for Starburst, Snowflake or Elastic |
+| Email | `app/email/service.py` | `EMAIL_MODE=smtp` and `SMTP_*`, or replace `_smtp_send` with an API-based sender |
+| New domain | `app/domains/<domain>/` | Add YAML, then run `python -m app.seed.load_domains` |
+| New analysis | `app/analytics/functions.py` | Decorate with `@analytic_function(...)`; it is immediately available to playbooks |
+
+See [docs/architecture.md](docs/architecture.md) for the full design.

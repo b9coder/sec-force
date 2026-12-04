@@ -1,0 +1,101 @@
+rule_id,name,source,tactic,mitre_technique,severity,enabled,created_at,owner_team
+DR001,Suspicious PowerShell Activity #1,NDR,Initial Access,T1000,low,True,2024-11-18 00:00:00+00:00,Detection Engineering
+DR002,Excessive Login Activity #2,SIEM,Execution,T1017,low,True,2024-10-27 00:00:00+00:00,Detection Engineering
+DR003,Encoded DNS Activity #3,NDR,Persistence,T1034,high,True,2025-05-05 00:00:00+00:00,Detection Engineering
+DR004,New Process Activity #4,NDR,Privilege Escalation,T1051,high,True,2025-07-04 00:00:00+00:00,Detection Engineering
+DR005,Rare Registry Activity #5,EDR,Defense Evasion,T1068,critical,True,2024-06-29 00:00:00+00:00,Detection Engineering
+DR006,Unauthorised Network Activity #6,Cloud,Credential Access,T1085,high,True,2024-12-18 00:00:00+00:00,Detection Engineering
+DR007,Failed Email Activity #7,NDR,Discovery,T1102,medium,True,2025-05-12 00:00:00+00:00,Detection Engineering
+DR008,Credential Phishing Link Clicked,Email Gateway,Initial Access,T1566,high,True,2026-04-15 00:00:00+00:00,Detection Engineering
+DR009,Unusual File Activity #9,Email Gateway,Collection,T1136,medium,True,2025-07-09 00:00:00+00:00,Detection Engineering
+DR010,Outbound Service Activity #10,NDR,Exfiltration,T1153,medium,True,2024-07-19 00:00:00+00:00,Detection Engineering
+DR011,Suspicious PowerShell Activity #11,Email Gateway,Command and Control,T1170,medium,True,2025-12-19 00:00:00+00:00,Detection Engineering
+DR012,Excessive Login Activity #12,EDR,Impact,T1187,critical,True,2026-01-23 00:00:00+00:00,Detection Engineering
+DR013,Encoded DNS Activity #13,EDR,Initial Access,T1204,high,True,2025-12-11 00:00:00+00:00,Detection Engineering
+DR014,New Process Activity #14,Email Gateway,Execution,T1221,medium,True,2024-11-13 00:00:00+00:00,Detection Engineering
+DR015,Rare Registry Activity #15,Cloud,Persistence,T1238,low,True,2024-06-18 00:00:00+00:00,Detection Engineering
+DR016,Unauthorised Network Activity #16,Cloud,Privilege Escalation,T1255,critical,True,2025-02-10 00:00:00+00:00,Detection Engineering
+DR017,Encoded PowerShell Command Execution,EDR,Execution,T1059,high,True,2025-10-18 00:00:00+00:00,Detection Engineering
+DR018,Anomalous Cloud API Activity #18,EDR,Credential Access,T1289,medium,True,2024-07-26 00:00:00+00:00,Detection Engineering
+DR019,Unusual File Activity #19,EDR,Discovery,T1306,low,True,2025-11-25 00:00:00+00:00,Detection Engineering
+DR020,Outbound Service Activity #20,SIEM,Lateral Movement,T1323,high,True,2024-10-26 00:00:00+00:00,Detection Engineering
+DR021,Suspicious PowerShell Activity #21,Cloud,Collection,T1340,low,True,2025-11-25 00:00:00+00:00,Detection Engineering
+DR022,Excessive Login Activity #22,SIEM,Exfiltration,T1357,low,True,2025-05-20 00:00:00+00:00,Detection Engineering
+DR023,Encoded DNS Activity #23,SIEM,Command and Control,T1374,critical,True,2026-03-10 00:00:00+00:00,Detection Engineering
+DR024,New Process Activity #24,Cloud,Impact,T1391,low,True,2025-09-07 00:00:00+00:00,Detection Engineering
+DR025,Rare Registry Activity #25,SIEM,Initial Access,T1408,medium,True,2025-06-15 00:00:00+00:00,Detection Engineering
+DR026,Unauthorised Network Activity #26,EDR,Execution,T1425,critical,True,2025-04-17 00:00:00+00:00,Detection Engineering
+DR027,Failed Email Activity #27,Cloud,Persistence,T1442,high,True,2025-06-19 00:00:00+00:00,Detection Engineering
+DR028,Anomalous Cloud API Activity #28,Cloud,Privilege Escalation,T1459,high,True,2025-08-17 00:00:00+00:00,Detection Engineering
+DR029,Unusual File Activity #29,Cloud,Defense Evasion,T1476,high,True,2025-06-13 00:00:00+00:00,Detection Engineering
+DR030,Outbound Service Activity #30,EDR,Credential Access,T1493,medium,True,2026-05-05 00:00:00+00:00,Detection Engineering
+DR031,Suspicious PowerShell Activity #31,SIEM,Discovery,T1510,critical,True,2024-12-06 00:00:00+00:00,Detection Engineering
+DR032,Excessive Login Activity #32,SIEM,Lateral Movement,T1527,low,True,2025-02-20 00:00:00+00:00,Detection Engineering
+DR033,Encoded DNS Activity #33,Email Gateway,Collection,T1544,medium,True,2024-12-07 00:00:00+00:00,Detection Engineering
+DR034,New Process Activity #34,SIEM,Exfiltration,T1561,low,True,2025-05-29 00:00:00+00:00,Detection Engineering
+DR035,Rare Registry Activity #35,EDR,Command and Control,T1578,medium,True,2025-08-30 00:00:00+00:00,Detection Engineering
+DR036,Unauthorised Network Activity #36,NDR,Impact,T1595,medium,True,2025-08-23 00:00:00+00:00,Detection Engineering
+DR037,Failed Email Activity #37,NDR,Initial Access,T1012,low,True,2026-03-24 00:00:00+00:00,Detection Engineering
+DR038,Anomalous Cloud API Activity #38,Cloud,Execution,T1029,high,True,2024-11-16 00:00:00+00:00,Detection Engineering
+DR039,Unusual File Activity #39,NDR,Persistence,T1046,critical,True,2025-01-16 00:00:00+00:00,Detection Engineering
+DR040,Outbound Service Activity #40,Cloud,Privilege Escalation,T1063,high,True,2025-02-10 00:00:00+00:00,Detection Engineering
+DR041,Suspicious PowerShell Activity #41,Cloud,Defense Evasion,T1080,critical,True,2026-05-02 00:00:00+00:00,Detection Engineering
+DR042,Excessive Login Activity #42,NDR,Credential Access,T1097,high,True,2024-07-27 00:00:00+00:00,Detection Engineering
+DR043,Impossible Travel Login,SIEM,Initial Access,T1078,medium,True,2025-12-18 00:00:00+00:00,Detection Engineering
+DR044,New Process Activity #44,Cloud,Lateral Movement,T1131,low,True,2024-12-19 00:00:00+00:00,Detection Engineering
+DR045,Rare Registry Activity #45,Cloud,Collection,T1148,medium,True,2024-11-12 00:00:00+00:00,Detection Engineering
+DR046,Unauthorised Network Activity #46,Email Gateway,Exfiltration,T1165,low,True,2024-09-24 00:00:00+00:00,Detection Engineering
+DR047,Failed Email Activity #47,Cloud,Command and Control,T1182,high,True,2024-09-11 00:00:00+00:00,Detection Engineering
+DR048,Anomalous Cloud API Activity #48,SIEM,Impact,T1199,medium,True,2025-06-29 00:00:00+00:00,Detection Engineering
+DR049,Unusual File Activity #49,Email Gateway,Initial Access,T1216,high,True,2025-01-12 00:00:00+00:00,Detection Engineering
+DR050,Outbound Service Activity #50,SIEM,Execution,T1233,medium,True,2025-02-11 00:00:00+00:00,Detection Engineering
+DR051,Suspicious PowerShell Activity #51,EDR,Persistence,T1250,medium,True,2025-04-27 00:00:00+00:00,Detection Engineering
+DR052,Excessive Login Activity #52,EDR,Privilege Escalation,T1267,critical,True,2026-02-15 00:00:00+00:00,Detection Engineering
+DR053,Encoded DNS Activity #53,Cloud,Defense Evasion,T1284,low,True,2025-09-01 00:00:00+00:00,Detection Engineering
+DR054,New Process Activity #54,EDR,Credential Access,T1301,medium,True,2026-01-02 00:00:00+00:00,Detection Engineering
+DR055,Rare Registry Activity #55,EDR,Discovery,T1318,high,True,2024-09-18 00:00:00+00:00,Detection Engineering
+DR056,Unauthorised Network Activity #56,Email Gateway,Lateral Movement,T1335,high,True,2024-11-30 00:00:00+00:00,Detection Engineering
+DR057,Failed Email Activity #57,EDR,Collection,T1352,high,True,2024-10-13 00:00:00+00:00,Detection Engineering
+DR058,Anomalous Cloud API Activity #58,SIEM,Exfiltration,T1369,high,True,2026-01-22 00:00:00+00:00,Detection Engineering
+DR059,Unusual File Activity #59,Cloud,Command and Control,T1386,low,True,2026-04-17 00:00:00+00:00,Detection Engineering
+DR060,Outbound Service Activity #60,Email Gateway,Impact,T1403,high,True,2024-10-14 00:00:00+00:00,Detection Engineering
+DR061,Suspicious PowerShell Activity #61,EDR,Initial Access,T1420,high,True,2024-12-04 00:00:00+00:00,Detection Engineering
+DR062,Excessive Login Activity #62,Cloud,Execution,T1437,critical,True,2024-10-03 00:00:00+00:00,Detection Engineering
+DR063,Encoded DNS Activity #63,Cloud,Persistence,T1454,high,True,2025-11-27 00:00:00+00:00,Detection Engineering
+DR064,New Process Activity #64,EDR,Privilege Escalation,T1471,critical,True,2026-04-02 00:00:00+00:00,Detection Engineering
+DR065,Rare Registry Activity #65,SIEM,Defense Evasion,T1488,critical,True,2025-11-09 00:00:00+00:00,Detection Engineering
+DR066,Unauthorised Network Activity #66,EDR,Credential Access,T1505,high,True,2026-05-15 00:00:00+00:00,Detection Engineering
+DR067,Failed Email Activity #67,SIEM,Discovery,T1522,critical,True,2024-11-29 00:00:00+00:00,Detection Engineering
+DR068,Anomalous Cloud API Activity #68,Email Gateway,Lateral Movement,T1539,low,True,2025-02-27 00:00:00+00:00,Detection Engineering
+DR069,Unusual File Activity #69,Email Gateway,Collection,T1556,critical,True,2026-04-01 00:00:00+00:00,Detection Engineering
+DR070,Outbound Service Activity #70,SIEM,Exfiltration,T1573,low,True,2025-04-17 00:00:00+00:00,Detection Engineering
+DR071,Suspicious PowerShell Activity #71,SIEM,Command and Control,T1590,critical,True,2024-11-03 00:00:00+00:00,Detection Engineering
+DR072,Excessive Login Activity #72,SIEM,Impact,T1007,medium,True,2025-11-05 00:00:00+00:00,Detection Engineering
+DR073,Encoded DNS Activity #73,NDR,Initial Access,T1024,low,True,2026-02-11 00:00:00+00:00,Detection Engineering
+DR074,New Process Activity #74,NDR,Execution,T1041,critical,True,2025-09-19 00:00:00+00:00,Detection Engineering
+DR075,Rare Registry Activity #75,Cloud,Persistence,T1058,medium,True,2025-06-25 00:00:00+00:00,Detection Engineering
+DR076,Unauthorised Network Activity #76,EDR,Privilege Escalation,T1075,critical,True,2024-09-21 00:00:00+00:00,Detection Engineering
+DR077,Failed Email Activity #77,Cloud,Defense Evasion,T1092,critical,True,2025-01-08 00:00:00+00:00,Detection Engineering
+DR078,Anomalous Cloud API Activity #78,NDR,Credential Access,T1109,low,True,2024-10-31 00:00:00+00:00,Detection Engineering
+DR079,Unusual File Activity #79,EDR,Discovery,T1126,high,True,2025-06-29 00:00:00+00:00,Detection Engineering
+DR080,Outbound Service Activity #80,NDR,Lateral Movement,T1143,low,True,2024-09-22 00:00:00+00:00,Detection Engineering
+DR081,Suspicious PowerShell Activity #81,NDR,Collection,T1160,critical,True,2026-04-12 00:00:00+00:00,Detection Engineering
+DR082,Excessive Login Activity #82,SIEM,Exfiltration,T1177,high,True,2026-04-30 00:00:00+00:00,Detection Engineering
+DR083,Encoded DNS Activity #83,Email Gateway,Command and Control,T1194,low,True,2025-11-12 00:00:00+00:00,Detection Engineering
+DR084,New Process Activity #84,SIEM,Impact,T1211,medium,True,2025-08-05 00:00:00+00:00,Detection Engineering
+DR085,Rare Registry Activity #85,NDR,Initial Access,T1228,low,True,2025-02-23 00:00:00+00:00,Detection Engineering
+DR086,Unauthorised Network Activity #86,SIEM,Execution,T1245,medium,True,2026-04-27 00:00:00+00:00,Detection Engineering
+DR087,Failed Email Activity #87,SIEM,Persistence,T1262,low,True,2025-02-28 00:00:00+00:00,Detection Engineering
+DR088,Anomalous Cloud API Activity #88,Email Gateway,Privilege Escalation,T1279,low,True,2025-08-15 00:00:00+00:00,Detection Engineering
+DR089,Unusual File Activity #89,SIEM,Defense Evasion,T1296,critical,True,2026-05-04 00:00:00+00:00,Detection Engineering
+DR090,Outbound Service Activity #90,Email Gateway,Credential Access,T1313,medium,True,2025-07-15 00:00:00+00:00,Detection Engineering
+DR091,Suspicious PowerShell Activity #91,SIEM,Discovery,T1330,critical,True,2025-09-29 00:00:00+00:00,Detection Engineering
+DR092,Excessive Login Activity #92,NDR,Lateral Movement,T1347,critical,True,2025-02-14 00:00:00+00:00,Detection Engineering
+DR093,Encoded DNS Activity #93,Cloud,Collection,T1364,medium,True,2026-02-04 00:00:00+00:00,Detection Engineering
+DR094,New Process Activity #94,Email Gateway,Exfiltration,T1381,medium,True,2024-08-22 00:00:00+00:00,Detection Engineering
+DR095,Rare Registry Activity #95,Email Gateway,Command and Control,T1398,critical,True,2024-11-28 00:00:00+00:00,Detection Engineering
+DR096,Unauthorised Network Activity #96,Cloud,Impact,T1415,critical,True,2025-05-06 00:00:00+00:00,Detection Engineering
+DR097,Failed Email Activity #97,Cloud,Initial Access,T1432,high,True,2025-03-03 00:00:00+00:00,Detection Engineering
+DR098,Anomalous Cloud API Activity #98,Email Gateway,Execution,T1449,high,True,2025-07-20 00:00:00+00:00,Detection Engineering
+DR099,Unusual File Activity #99,Cloud,Persistence,T1466,high,True,2025-04-26 00:00:00+00:00,Detection Engineering
+DR100,Outbound Service Activity #100,Cloud,Privilege Escalation,T1483,low,True,2025-12-05 00:00:00+00:00,Detection Engineering

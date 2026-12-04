@@ -1,0 +1,129 @@
+# Platform-wide Agent Intelligence Studio content: output schemas, default policies and data sources.
+
+output_schemas:
+  - key: data_table
+    name: Data retrieval table
+    type: data_retrieval
+    description: Rows returned by an approved query, with the filters, grouping and source context needed to trust them.
+    fields:
+      - {name: columns, type: array, required: true}
+      - {name: rows, type: array, required: true}
+      - {name: row_count, type: integer, required: true}
+      - {name: filters, type: object}
+      - {name: grouping, type: string}
+      - {name: data_sources, type: array, required: true}
+      - {name: time_window, type: object}
+      - {name: query, type: object, required: true, description: approved query key and version}
+  - key: metric_comparison
+    name: Metric comparison
+    type: analytical
+    description: One or more registered metrics compared across a dimension, with observations.
+    fields:
+      - {name: metrics, type: array, required: true, description: metric key + version per series}
+      - {name: dimension, type: string, required: true}
+      - {name: rows, type: array, required: true}
+      - {name: observations, type: array, required: true}
+      - {name: time_window, type: object, required: true}
+      - {name: data_sources, type: array, required: true}
+  - key: trend_analysis
+    name: Trend analysis
+    type: analytical
+    fields:
+      - {name: points, type: array, required: true}
+      - {name: change_pct, type: number}
+      - {name: baseline_mean, type: number}
+      - {name: label, type: string, required: true}
+  - key: distribution
+    name: Distribution
+    type: analytical
+    fields:
+      - {name: categories, type: array, required: true}
+      - {name: shares, type: array, required: true}
+  - key: security_signal
+    name: Security intelligence signal
+    type: signal
+    description: A finding produced by a capability. Severity, confidence and data completeness are separate fields.
+    fields:
+      - {name: title, type: string, required: true}
+      - {name: summary, type: string, required: true}
+      - {name: affected_entities, type: array, required: true}
+      - {name: severity, type: string, required: true, enum: [critical, high, medium, low, info]}
+      - {name: confidence, type: number, required: true}
+      - {name: classification, type: string, required: true, enum: [confirmed, potential, hypothesis]}
+      - {name: scores, type: object, required: true, description: includes business_impact and data_completeness}
+      - {name: evidence, type: object, required: true}
+      - {name: time_period, type: object, required: true}
+      - {name: methodology, type: string, required: true}
+      - {name: recommended_action, type: string, required: true}
+      - {name: data_sources, type: array, required: true}
+      - {name: hypotheses, type: array}
+    rules:
+      - {check: distinct_fields, fields: [severity, classification]}
+  - key: diagnostic_explanation
+    name: Diagnostic explanation
+    type: report
+    description: Explains an observed outcome. Separates factors supported by evidence from ruled-out factors and hypotheses.
+    fields:
+      - {name: subject, type: string, required: true}
+      - {name: observed_outcome, type: object, required: true}
+      - {name: supported_factors, type: array, required: true}
+      - {name: ruled_out_factors, type: array, required: true}
+      - {name: hypotheses, type: array, required: true}
+      - {name: evidence, type: array, required: true}
+      - {name: methodology, type: string, required: true}
+      - {name: limitations, type: array, required: true}
+  - key: investigation_report
+    name: Investigation report
+    type: report
+    description: Consolidated report for multi-capability investigations and autonomous discovery.
+    fields:
+      - {name: objective, type: string, required: true}
+      - {name: analysis_plan, type: object, required: true}
+      - {name: methodology, type: array, required: true}
+      - {name: findings, type: array, required: true}
+      - {name: hypotheses, type: array, required: true}
+      - {name: evidence, type: array, required: true}
+      - {name: conclusions, type: string, required: true}
+      - {name: recommendations, type: array, required: true}
+      - {name: limitations, type: array, required: true}
+
+policies:
+  - key: platform-default
+    name: Platform default guardrails
+    description: Applies to every investigation. Lower-level policies can only tighten these values.
+    scope: platform
+    rules:
+      max_queries: 80
+      max_rows: 5000
+      max_capabilities: 12
+      max_duration_seconds: 600
+      max_python_runs: 6
+      python: {enabled: true, allow_llm_generated: false, timeout_seconds: 30, memory_mb: 1024}
+      allow_adhoc_sql: true
+      require_approval_for: []
+      external_communication: {email: true}
+      actions: recommend_only
+      allowed_roles: [admin, sme, approver, analyst, contractor]
+  - key: role-contractor
+    name: Contractor access
+    description: External contractors see no confidential identity data and cannot run free-form SQL.
+    scope: role
+    target: contractor
+    rules: {max_sensitivity: internal, allow_adhoc_sql: false, max_rows: 500, python: {enabled: false}}
+
+data_sources:
+  - key: secdata-postgres
+    name: Security data warehouse (PostgreSQL, schema secdata)
+    description: Synthetic VM, SOC and TPRM datasets used by every capability. Read through a dedicated read-only role.
+    provider: postgres
+    schema: secdata
+    connection: {env: ANALYTICS_DATABASE_URL, role: secforce_reader, read_only: true}
+    freshness_sla_hours: 24
+    owner: Security Data Engineering
+    tables: [secdata.applications, secdata.vulnerabilities, secdata.app_owners, secdata.teams, secdata.servers, secdata.application_servers,
+             secdata.business_services, secdata.application_services, secdata.security_incidents, secdata.security_alerts, secdata.detection_rules,
+             secdata.users, secdata.assets, secdata.vendors, secdata.assessments, secdata.vendor_findings]
+    quality_rules:
+      - vulnerabilities.detected_at is never null
+      - vulnerabilities.remediated_at >= detected_at when present
+      - every vulnerability references an existing application

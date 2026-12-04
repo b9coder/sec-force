@@ -1,0 +1,47 @@
+# Agent Intelligence Studio content for Third-Party Risk Management.
+glossary:
+  - key: critical_vendor
+    name: Critical vendor
+    definition: A third party whose criticality rating is "critical" (it supports critical business services or holds sensitive data).
+    synonyms: [critical third party, critical supplier, tier 1 vendor]
+    related_entities: [vendor]
+  - key: overdue_assessment
+    name: Overdue assessment
+    definition: A vendor security assessment not completed by its due date.
+    synonyms: [late assessment, overdue review]
+    related_metrics: [assessment_on_time_rate]
+    related_entities: [assessment, vendor]
+
+metrics:
+  - key: assessment_on_time_rate
+    name: Assessment on-time completion rate
+    definition: Share of assessments due in the window that were completed on or before the due date.
+    methodology: Population = assessments with due_at in the window; on time = completed_at <= due_at.
+    unit: ratio
+    format: pct
+    higher_is_better: true
+    required_entities: [assessment, vendor]
+    time_window_days: 365
+    time_column: s.due_at
+    from: "secdata.assessments s JOIN secdata.vendors vd ON vd.vendor_id = s.vendor_id"
+    value: "ROUND(AVG(CASE WHEN s.completed_at IS NOT NULL AND s.completed_at <= s.due_at THEN 1.0 ELSE 0.0 END), 4)"
+    min_sample: 3
+    dimensions:
+      tier: {label: Vendor tier, select: "CAST(vd.tier AS text)"}
+      criticality: {label: Vendor criticality, select: vd.criticality}
+      industry: {label: Industry, select: vd.industry}
+      assessment_type: {label: Assessment type, select: s.assessment_type}
+    filters: {criticality: vd.criticality, industry: vd.industry}
+    validation_rules: [{check: range, min: 0, max: 1}]
+
+capability_annotations:
+  TPR-001: {category: descriptive, output_schema: trend_analysis}
+  TPR-002: {category: descriptive, output_schema: security_signal}
+  TPR-003: {category: comparative, required_metrics: [assessment_on_time_rate], output_schema: security_signal}
+  TPR-004: {category: diagnostic, output_schema: security_signal}
+  TPR-005: {category: diagnostic, output_schema: security_signal}
+  TPR-006: {category: discovery, output_schema: security_signal}
+  TPR-007: {category: descriptive, required_metrics: [assessment_on_time_rate], output_schema: trend_analysis}
+  TPR-008: {category: comparative, output_schema: security_signal}
+  TPR-009: {category: discovery, output_schema: security_signal}
+  TPR-010: {category: discovery, output_schema: security_signal}

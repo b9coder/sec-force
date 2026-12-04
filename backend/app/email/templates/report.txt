@@ -1,0 +1,11 @@
+{{ title }}
+{% if job.name %}Job: {{ job.name }}{% endif %}{% if as_of %} | Data as of {{ as_of }}{% endif %}
+
+Signals: {{ total }} (critical {{ counts.critical }}, high {{ counts.high }}), worsening trends: {{ worsening|length }}
+
+{% for s in insights %}#{{ s.rank }} [{{ s.severity|upper }}] [{{ s.classification }}] {{ s.title }}
+   {{ s.summary }}
+   Recommended: {{ s.recommended_action }}
+
+{% endfor %}
+Full findings: {{ link }}

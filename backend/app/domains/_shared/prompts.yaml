@@ -1,0 +1,75 @@
+# Prompt Library seed. Loaded by app.seed.load_domains: a prompt is created once (by key) and never overwritten
+# afterwards, so edits made in Admin > Prompt Management survive restarts (FORCE=1 only resets unedited v1 prompts).
+# domain: a domain key (vulnerability | soc | third_party | iam) or cross_domain.
+# execution_type: retrieval | descriptive | diagnostic | discovery (a hint; the agent still classifies the request).
+prompts:
+  # ---- the four prompts that were hard-coded on the landing page: featured, same wording
+  - key: top_four_apps_security_concerns
+    title: Top applications by security concern
+    text: Show me the top four applications with the highest security concerns
+    description: Ranks applications by combined vulnerability, incident and third-party risk signals.
+    domain: cross_domain
+    category: Risk ranking
+    tags: [applications, ranking, posture]
+    icon: layers
+    execution_type: descriptive
+    featured: 1
+  - key: apps_not_remediated
+    title: Applications not getting remediated
+    text: Show me the top applications across the enterprise that are not getting remediated
+    description: Finds applications whose vulnerability backlog is not being worked down.
+    domain: vulnerability
+    category: Remediation
+    tags: [applications, remediation, backlog]
+    icon: wrench
+    execution_type: descriptive
+    featured: 2
+  - key: incidents_on_vulnerable_servers
+    title: Incidents on vulnerable servers
+    text: Are there security incidents connected to vulnerable servers?
+    description: Correlates SOC incidents with servers that carry open vulnerabilities.
+    domain: cross_domain
+    category: Correlation
+    tags: [incidents, servers, vulnerabilities]
+    icon: server
+    execution_type: diagnostic
+    featured: 3
+  - key: vendors_critical_services_deteriorating
+    title: Deteriorating vendors on critical services
+    text: Which vendors support critical business services and have deteriorating risk?
+    description: Vendors behind critical services whose risk score is trending the wrong way.
+    domain: third_party
+    category: Vendor risk
+    tags: [vendors, critical services, trend]
+    icon: building
+    execution_type: descriptive
+    featured: 4
+
+  # ---- domain suggestions that were shown when a domain was selected
+  - {key: vm_ineffective_remediation, title: Ineffective remediation by application, text: Which applications are not remediating vulnerabilities effectively?, description: Applications with slow or stalled remediation compared with their peers., domain: vulnerability, category: Remediation, tags: [applications, remediation], icon: wrench, execution_type: descriptive}
+  - {key: vm_overdue_criticals_by_team, title: Teams with overdue critical vulnerabilities, text: Which teams have the most overdue critical vulnerabilities?, description: Overdue critical findings grouped by owning team., domain: vulnerability, category: SLA compliance, tags: [teams, sla, critical], icon: users, execution_type: retrieval}
+  - {key: vm_mttr_trend, title: Mean time to remediate trend, text: Is our mean time to remediate getting worse?, description: Trend of MTTR against its baseline., domain: vulnerability, category: Trend, tags: [mttr, trend], icon: trending-up, execution_type: diagnostic}
+  - {key: vm_server_hotspots, title: Vulnerability hotspots on servers, text: Which servers are vulnerability hotspots?, description: Servers concentrating the most open, severe vulnerabilities., domain: vulnerability, category: Risk ranking, tags: [servers, hotspots], icon: server, execution_type: descriptive}
+  - {key: soc_noisy_rules, title: Detection rules with most false positives, text: Which detection rules generate the most false positives?, description: Rules ranked by false-positive volume and rate., domain: soc, category: Detection quality, tags: [detection, false positives], icon: filter, execution_type: descriptive}
+  - {key: soc_incident_volume, title: Incident volume trend, text: Is incident volume increasing?, description: Incident volume over time against its baseline., domain: soc, category: Trend, tags: [incidents, trend], icon: trending-up, execution_type: diagnostic}
+  - {key: soc_recurring_campaigns, title: Recurring threat-actor campaigns, text: Are there recurring campaigns from the same threat actor?, description: Repeated activity attributed to the same actor., domain: soc, category: Threat intelligence, tags: [threat actor, campaigns], icon: radar, execution_type: discovery}
+  - {key: soc_response_time, title: Response time slowdown, text: Is our response time slowing down?, description: Mean time to respond and its trend., domain: soc, category: Trend, tags: [mttr, response], icon: clock, execution_type: diagnostic}
+  - {key: tp_deteriorating_vendors, title: Vendors with deteriorating risk, text: Which vendors have deteriorating risk scores?, description: Vendors whose risk score is worsening., domain: third_party, category: Vendor risk, tags: [vendors, trend], icon: building, execution_type: descriptive}
+  - {key: tp_repeated_deficiencies, title: Repeated control deficiencies, text: Which vendors have repeated control deficiencies?, description: Vendors failing the same controls across assessments., domain: third_party, category: Vendor risk, tags: [vendors, controls], icon: shield, execution_type: descriptive}
+  - {key: tp_overdue_actions, title: Overdue vendor remediation actions, text: Which vendors have overdue remediation actions?, description: Open vendor actions past their due date., domain: third_party, category: Remediation, tags: [vendors, overdue], icon: clock, execution_type: retrieval}
+  - {key: tp_missing_assessments, title: Critical vendors without current assessments, text: Which critical vendors have missing or expired assessments?, description: Critical vendors whose assessment is missing or expired., domain: third_party, category: Assessment coverage, tags: [vendors, assessments], icon: file-check, execution_type: retrieval}
+
+  # ---- an example with input variables
+  - key: app_security_posture
+    title: Analyze application security posture
+    text: "Analyze the security posture of {{application_name}} over the last {{time_period}}."
+    description: A focused posture review of one application. You choose the application and the period.
+    domain: cross_domain
+    category: Posture review
+    tags: [applications, posture, drill-down]
+    icon: layers
+    execution_type: diagnostic
+    expected_outcome: Vulnerability, incident and vendor signals for the application with trends and evidence.
+    variables:
+      - {name: application_name, label: Application, type: text, required: true, description: "Application name, e.g. Policy Engine"}
+      - {name: time_period, label: Time period, type: select, required: true, default: 90 days, options: [30 days, 90 days, 6 months, 12 months]}

@@ -1,0 +1,182 @@
+domain:
+  key: third_party
+  name: Third-Party Risk (TPRM)
+  description: Vendors and third parties, their assessments, control findings, contracts and business dependencies.
+  color: "#7c3aed"
+  icon: handshake
+  sort_order: 3
+  keywords: [vendor, vendors, third party, third parties, third-party, supplier, suppliers, tprm, assessment, assessments, control, controls, deficiency, deficiencies, contract, risk score, risk profile, outsourcing, provider]
+
+tables:
+  - {name: secdata.vendor_companies, kind: entity, description: Vendor legal entities (parent companies)}
+  - {name: secdata.vendors, kind: entity, description: Third-party engagements with risk scores}
+  - {name: secdata.vendor_risk_history, kind: history, description: Monthly third-party risk score snapshots}
+  - {name: secdata.contracts, kind: entity, description: Contracts with third parties}
+  - {name: secdata.vendor_services, kind: link, description: Third party to business service dependency}
+  - {name: secdata.security_controls, kind: entity, description: Control framework}
+  - {name: secdata.assessments, kind: entity, description: Third-party security assessments}
+  - {name: secdata.vendor_findings, kind: entity, description: Risk findings from assessments}
+  - {name: secdata.remediation_actions, kind: entity, description: Remediation actions for third-party findings}
+
+entities:
+  - key: third_party
+    name: Third Party
+    table: secdata.vendors
+    primary_key: vendor_id
+    display: name
+    description: An engaged third party (supplier relationship) that is risk-assessed.
+    business_definition: A third-party engagement with an inherent criticality tier and a residual risk score (0-100, higher is riskier) refreshed monthly.
+    synonyms: [third party, third parties, third-party, vendor, vendors, supplier, suppliers, provider, providers, outsourcer]
+    attributes:
+      criticality: {important: true, synonyms: [tier, critical vendor, inherent risk]}
+      current_risk_score: {important: true, synonyms: [risk score, risk profile, residual risk]}
+      data_access: {important: true, synonyms: [data access, restricted data]}
+  - key: vendor
+    name: Vendor
+    table: secdata.vendor_companies
+    primary_key: company_id
+    display: legal_name
+    description: The vendor legal entity (parent company) behind one or more third-party engagements.
+    synonyms: [vendor company, legal entity, parent company, vendor organisation, vendor organization]
+  - key: assessment
+    name: Assessment
+    table: secdata.assessments
+    primary_key: assessment_id
+    display: assessment_type
+    description: A security risk assessment of a third party.
+    synonyms: [assessments, review, reviews, questionnaire, due diligence, audit]
+    attributes:
+      status: {important: true, synonyms: [overdue, completed]}
+      risk_score: {important: true}
+  - key: security_control
+    name: Security Control
+    table: secdata.security_controls
+    primary_key: control_id
+    display: name
+    description: A control in the internal control framework assessed at third parties.
+    synonyms: [control, controls, control requirement, safeguard]
+  - key: risk_finding
+    name: Risk Finding
+    table: secdata.vendor_findings
+    primary_key: finding_id
+    display: title
+    description: A control deficiency identified during a third-party assessment.
+    synonyms: [risk finding, risk findings, vendor finding, vendor findings, security finding, deficiency, deficiencies, gap, gaps, issue]
+    attributes:
+      severity: {important: true, synonyms: [critical finding]}
+      status: {important: true, synonyms: [unresolved, overdue, open]}
+  - key: contract
+    name: Contract
+    table: secdata.contracts
+    primary_key: contract_id
+    display: contract_id
+    description: A contract with a third party.
+    synonyms: [contracts, agreement, msa, sow]
+  - key: remediation_action
+    name: Remediation Action
+    table: secdata.remediation_actions
+    primary_key: action_id
+    display: description
+    description: An agreed action plan item to remediate a third-party finding.
+    synonyms: [remediation action, remediation actions, action, actions, action plan, assessment actions, corrective action]
+    attributes:
+      status: {important: true, synonyms: [overdue]}
+      due_at: {important: true, synonyms: [due date, deadline]}
+
+relationships:
+  - name: HAS_ASSESSMENT
+    source: third_party
+    target: assessment
+    cardinality: one-to-many
+    description: Assessments performed on a third party.
+    implementation:
+      source_key: vendor_id
+      target_key: assessment_id
+      join_keys: [{source: v.vendor_id, target: a.vendor_id}]
+      sql: |
+        SELECT a.vendor_id, a.assessment_id
+        FROM secdata.assessments a
+  - name: IDENTIFIES
+    source: assessment
+    target: risk_finding
+    cardinality: one-to-many
+    description: Findings identified by an assessment.
+    implementation:
+      source_key: assessment_id
+      target_key: finding_id
+      join_keys: [{source: a.assessment_id, target: f.assessment_id}]
+      sql: |
+        SELECT f.assessment_id, f.finding_id
+        FROM secdata.vendor_findings f
+  - name: SUPPORTS
+    source: third_party
+    target: business_service
+    cardinality: many-to-many
+    description: Business services that depend on a third party.
+    implementation:
+      source_key: vendor_id
+      target_key: service_id
+      join_keys: [{source: vendor_services.vendor_id, target: vendor_services.service_id}]
+      sql: |
+        SELECT vs.vendor_id, vs.service_id
+        FROM secdata.vendor_services vs
+  - name: HAS_CONTRACT
+    source: third_party
+    target: contract
+    cardinality: one-to-many
+    description: Contracts held with a third party.
+    implementation:
+      source_key: vendor_id
+      target_key: contract_id
+      join_keys: [{source: v.vendor_id, target: c.vendor_id}]
+      sql: |
+        SELECT c.vendor_id, c.contract_id
+        FROM secdata.contracts c
+  - name: PROVIDED_BY
+    source: third_party
+    target: vendor
+    cardinality: many-to-one
+    description: The vendor legal entity behind a third-party engagement.
+    implementation:
+      source_key: vendor_id
+      target_key: company_id
+      join_keys: [{source: v.company_id, target: vc.company_id}]
+      sql: |
+        SELECT v.vendor_id, v.company_id
+        FROM secdata.vendors v
+  - name: VIOLATES
+    source: risk_finding
+    target: security_control
+    cardinality: many-to-one
+    description: The control a finding is raised against.
+    implementation:
+      source_key: finding_id
+      target_key: control_id
+      join_keys: [{source: f.control_id, target: c.control_id}]
+      sql: |
+        SELECT f.finding_id, f.control_id
+        FROM secdata.vendor_findings f
+  - name: REMEDIATED_BY
+    source: risk_finding
+    target: remediation_action
+    cardinality: one-to-many
+    description: Remediation actions agreed for a finding.
+    implementation:
+      source_key: finding_id
+      target_key: action_id
+      join_keys: [{source: f.finding_id, target: ra.finding_id}]
+      sql: |
+        SELECT ra.finding_id, ra.action_id
+        FROM secdata.remediation_actions ra
+  - name: HAS_FINDING
+    source: third_party
+    target: risk_finding
+    cardinality: one-to-many
+    description: All risk findings raised against a third party.
+    implementation:
+      source_key: vendor_id
+      target_key: finding_id
+      join_keys: [{source: v.vendor_id, target: f.vendor_id}]
+      sql: |
+        SELECT f.vendor_id, f.finding_id
+        FROM secdata.vendor_findings f

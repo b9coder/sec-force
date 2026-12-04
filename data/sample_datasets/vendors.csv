@@ -1,0 +1,201 @@
+vendor_id,name,company_id,industry,criticality,tier,data_access,relationship_owner,onboarded_at,current_risk_score,risk_rating,status
+VND001,Aurex Cloud Services,VC001,Logistics,high,2,confidential,Priya Yamada,2021-02-03 00:00:00+00:00,79.0,critical,active
+VND002,Delmont Data Systems,VC002,SaaS,high,2,confidential,Elliot Dimitrov,2021-04-23 00:00:00+00:00,86.4,critical,active
+VND003,Granite Payments,VC003,Facilities,medium,3,none,Nadia Kowalski,2025-02-09 00:00:00+00:00,52.8,medium,active
+VND004,Juniper Analytics,VC004,Payments Processing,medium,3,confidential,Felix Sorensen,2023-10-08 00:00:00+00:00,51.8,medium,active
+VND005,Meridian Consulting,VC005,Facilities,medium,3,none,Hana Brennan,2020-12-03 00:00:00+00:00,56.2,high,active
+VND006,Pinecrest Software,VC006,Payments Processing,medium,3,internal,Jonah Galloway,2021-12-28 00:00:00+00:00,57.3,high,active
+VND007,Solace Logistics,VC007,Facilities,low,4,restricted,Leila Nakamura,2023-06-30 00:00:00+00:00,59.1,high,active
+VND008,Vantage Networks,VC008,SaaS,critical,1,internal,Marco Whitlock,2022-11-18 00:00:00+00:00,96.3,critical,active
+VND009,Zephyr Security,VC009,Payments Processing,medium,3,restricted,Tara Dimitrov,2021-10-22 00:00:00+00:00,46.5,medium,active
+VND010,Cobalt Hosting,VC010,Logistics,medium,3,none,Yusuf Jansen,2023-07-12 00:00:00+00:00,44.0,medium,active
+VND011,Calder HR Solutions,VC011,Data Provider,high,2,none,Avery Quintero,2021-11-08 00:00:00+00:00,92.1,critical,active
+VND012,Fenwick Print Services,VC012,Managed Security,medium,3,internal,Jordan Valdez,2025-06-21 00:00:00+00:00,56.3,high,active
+VND013,Ivory Telecom,VC013,Professional Services,medium,3,confidential,Riley Eklund,2023-04-04 00:00:00+00:00,44.0,medium,active
+VND014,Lumen Cloud Services,VC014,Logistics,high,2,confidential,Morgan Kowalski,2025-03-26 00:00:00+00:00,83.7,critical,active
+VND015,Orchard Data Systems,VC015,HR & Payroll,low,4,confidential,Casey Rahman,2025-04-16 00:00:00+00:00,45.5,medium,active
+VND016,Redwood Payments,VC016,Logistics,medium,3,restricted,Taylor Abbott,2022-09-27 00:00:00+00:00,34.1,low,active
+VND017,Upland Analytics,VC017,SaaS,medium,3,internal,Quinn Hartmann,2022-09-06 00:00:00+00:00,56.2,high,active
+VND018,Yarrow Consulting,VC018,Managed Security,medium,3,none,Rowan Lindqvist,2021-12-15 00:00:00+00:00,52.0,medium,active
+VND019,Bramble Software,VC019,Payments Processing,high,2,internal,Harper Valdez,2020-08-11 00:00:00+00:00,78.7,critical,active
+VND020,Brightline Logistics,VC020,Logistics,low,4,confidential,Emerson Zielinski,2020-04-04 00:00:00+00:00,41.9,medium,active
+VND021,Everwell Networks,VC021,Logistics,high,2,none,Sasha Jansen,2024-08-08 00:00:00+00:00,95.2,critical,active
+VND022,Halcyon Security,VC022,Logistics,medium,3,confidential,Devon Petrov,2024-10-03 00:00:00+00:00,53.7,medium,active
+VND023,Kestrel Hosting,VC023,Cloud Hosting,medium,3,confidential,Kai Valdez,2020-07-11 00:00:00+00:00,44.7,medium,active
+VND024,Nimbus HR Solutions,VC024,Cloud Hosting,critical,1,internal,Noor Brennan,2023-03-10 00:00:00+00:00,86.1,critical,active
+VND025,Quillon Print Services,VC025,Data Provider,critical,1,restricted,Mira Ibarra,2021-02-12 00:00:00+00:00,74.2,high,active
+VND026,Tidewater Telecom,VC026,Payments Processing,low,4,restricted,Tomas Rahman,2021-07-11 00:00:00+00:00,42.0,medium,active
+VND027,Westbrook Cloud Services,VC027,Professional Services,medium,3,internal,Ines Yamada,2022-09-19 00:00:00+00:00,27.8,low,active
+VND028,Ashford Data Systems,VC028,Cloud Hosting,low,4,none,Ravi Dimitrov,2024-06-14 00:00:00+00:00,28.2,low,active
+VND029,Aurex Payments,VC029,Facilities,high,2,none,Lena Moreau,2020-12-20 00:00:00+00:00,36.1,medium,active
+VND030,Delmont Analytics,VC030,Logistics,medium,3,confidential,Omar Uchida,2024-02-08 00:00:00+00:00,27.0,low,active
+VND031,Granite Consulting,VC031,Payments Processing,high,2,none,Priya Abbott,2024-07-25 00:00:00+00:00,49.8,medium,active
+VND032,Juniper Software,VC032,Data Provider,high,2,confidential,Elliot Galloway,2023-01-04 00:00:00+00:00,24.3,low,active
+VND033,Meridian Logistics,VC033,SaaS,medium,3,none,Nadia Okafor,2023-10-06 00:00:00+00:00,33.9,low,active
+VND034,Pinecrest Networks,VC034,HR & Payroll,medium,3,restricted,Felix Uchida,2024-08-08 00:00:00+00:00,63.7,high,active
+VND035,Solace Security,VC035,Logistics,medium,3,restricted,Hana Brennan,2023-07-23 00:00:00+00:00,23.6,low,active
+VND036,Vantage Hosting,VC036,Managed Security,high,2,confidential,Jonah Kowalski,2020-04-24 00:00:00+00:00,58.4,high,active
+VND037,Zephyr HR Solutions,VC037,Cloud Hosting,low,4,restricted,Leila Petrov,2024-11-27 00:00:00+00:00,55.4,high,active
+VND038,Cobalt Print Services,VC038,HR & Payroll,medium,3,restricted,Marco Xu,2022-01-20 00:00:00+00:00,58.7,high,active
+VND039,Calder Telecom,VC039,Cloud Hosting,medium,3,confidential,Tara Dimitrov,2025-04-19 00:00:00+00:00,45.5,medium,active
+VND040,Fenwick Cloud Services,VC040,Telecommunications,high,2,confidential,Yusuf Kowalski,2021-03-28 00:00:00+00:00,61.7,high,active
+VND041,Ivory Data Systems 2,VC041,SaaS,critical,1,restricted,Avery Sorensen,2020-10-24 00:00:00+00:00,29.4,low,active
+VND042,Lumen Payments 2,VC042,Cloud Hosting,high,2,restricted,Jordan Yamada,2020-04-14 00:00:00+00:00,59.0,high,active
+VND043,Orchard Analytics 2,VC043,Logistics,low,4,confidential,Riley Eklund,2022-11-12 00:00:00+00:00,60.3,high,active
+VND044,Redwood Consulting 2,VC044,Cloud Hosting,high,2,none,Morgan Okafor,2020-04-29 00:00:00+00:00,36.6,medium,active
+VND045,Upland Software 2,VC045,Telecommunications,medium,3,none,Casey Valdez,2020-08-15 00:00:00+00:00,41.5,medium,active
+VND046,Yarrow Logistics 2,VC046,Professional Services,medium,3,internal,Taylor Castillo,2024-05-02 00:00:00+00:00,54.6,medium,active
+VND047,Bramble Networks 2,VC047,Data Provider,medium,3,none,Quinn Galloway,2021-03-08 00:00:00+00:00,26.9,low,active
+VND048,Brightline Security 2,VC048,Logistics,high,2,none,Rowan Okafor,2021-10-29 00:00:00+00:00,35.6,medium,active
+VND049,Everwell Hosting 2,VC049,Professional Services,low,4,none,Harper Xu,2021-09-03 00:00:00+00:00,42.2,medium,active
+VND050,Halcyon HR Solutions 2,VC050,Managed Security,medium,3,internal,Emerson Dimitrov,2022-04-30 00:00:00+00:00,50.6,medium,active
+VND051,Kestrel Print Services 2,VC051,SaaS,medium,3,confidential,Sasha Lindqvist,2022-01-31 00:00:00+00:00,34.4,low,active
+VND052,Nimbus Telecom 2,VC052,Professional Services,high,2,restricted,Devon Sorensen,2020-03-01 00:00:00+00:00,45.7,medium,active
+VND053,Quillon Cloud Services 2,VC053,Facilities,low,4,internal,Kai Whitlock,2021-10-03 00:00:00+00:00,37.7,medium,active
+VND054,Tidewater Data Systems 2,VC054,Managed Security,low,4,none,Noor Dimitrov,2022-04-15 00:00:00+00:00,59.8,high,active
+VND055,Westbrook Payments 2,VC055,SaaS,high,2,none,Mira Nakamura,2024-03-29 00:00:00+00:00,53.2,medium,active
+VND056,Ashford Analytics 2,VC056,Payments Processing,high,2,none,Tomas Thakur,2024-11-10 00:00:00+00:00,36.0,medium,active
+VND057,Aurex Consulting 2,VC057,Telecommunications,low,4,none,Ines Brennan,2021-09-04 00:00:00+00:00,43.9,medium,active
+VND058,Delmont Software 2,VC058,Professional Services,medium,3,confidential,Ravi Ibarra,2025-05-17 00:00:00+00:00,37.0,medium,active
+VND059,Granite Logistics 2,VC059,HR & Payroll,medium,3,none,Lena Petrov,2021-04-27 00:00:00+00:00,44.6,medium,active
+VND060,Juniper Networks 2,VC060,HR & Payroll,medium,3,confidential,Omar Valdez,2023-07-03 00:00:00+00:00,51.8,medium,active
+VND061,Meridian Security 2,VC061,Cloud Hosting,medium,3,restricted,Priya Castillo,2020-04-30 00:00:00+00:00,33.6,low,active
+VND062,Pinecrest Hosting 2,VC062,Facilities,medium,3,restricted,Elliot Hartmann,2023-11-26 00:00:00+00:00,28.0,low,active
+VND063,Solace HR Solutions 2,VC063,HR & Payroll,medium,3,restricted,Nadia Okafor,2021-03-05 00:00:00+00:00,24.0,low,active
+VND064,Vantage Print Services 2,VC064,Cloud Hosting,critical,1,none,Felix Whitlock,2022-06-01 00:00:00+00:00,19.0,low,active
+VND065,Zephyr Telecom 2,VC065,Managed Security,medium,3,confidential,Hana Farrow,2021-10-14 00:00:00+00:00,48.7,medium,active
+VND066,Cobalt Cloud Services 2,VC066,Managed Security,medium,3,restricted,Jonah Jansen,2022-04-24 00:00:00+00:00,47.0,medium,active
+VND067,Calder Data Systems 2,VC067,SaaS,medium,3,internal,Leila Rahman,2025-03-12 00:00:00+00:00,48.6,medium,active
+VND068,Fenwick Payments 2,VC068,SaaS,high,2,restricted,Marco Xu,2021-05-25 00:00:00+00:00,25.6,low,active
+VND069,Ivory Analytics 2,VC069,Data Provider,low,4,confidential,Tara Hartmann,2023-06-12 00:00:00+00:00,32.0,low,active
+VND070,Lumen Consulting 2,VC070,Logistics,medium,3,restricted,Yusuf Lindqvist,2020-02-04 00:00:00+00:00,32.4,low,active
+VND071,Orchard Software 2,VC071,Telecommunications,low,4,restricted,Avery Valdez,2021-10-20 00:00:00+00:00,36.0,medium,active
+VND072,Redwood Logistics 2,VC072,Logistics,medium,3,internal,Jordan Abbott,2023-05-12 00:00:00+00:00,43.9,medium,active
+VND073,Upland Networks 2,VC073,Logistics,low,4,confidential,Riley Galloway,2024-04-15 00:00:00+00:00,33.7,low,active
+VND074,Yarrow Security 2,VC074,Professional Services,high,2,confidential,Morgan Okafor,2022-04-01 00:00:00+00:00,35.1,medium,active
+VND075,Bramble Hosting 2,VC075,Data Provider,critical,1,confidential,Casey Uchida,2022-01-04 00:00:00+00:00,31.9,low,active
+VND076,Brightline HR Solutions 2,VC076,Cloud Hosting,critical,1,confidential,Taylor Dimitrov,2023-09-14 00:00:00+00:00,43.9,medium,active
+VND077,Everwell Print Services 2,VC077,Professional Services,low,4,none,Quinn Kowalski,2024-10-20 00:00:00+00:00,66.0,high,active
+VND078,Halcyon Telecom 2,VC078,SaaS,high,2,confidential,Rowan Quintero,2020-12-15 00:00:00+00:00,37.1,medium,active
+VND079,Kestrel Cloud Services 2,VC079,SaaS,high,2,restricted,Harper Zielinski,2023-08-07 00:00:00+00:00,30.7,low,active
+VND080,Nimbus Data Systems 2,VC080,SaaS,high,2,confidential,Emerson Dimitrov,2024-06-11 00:00:00+00:00,30.5,low,active
+VND081,Quillon Payments 3,VC081,Facilities,low,4,confidential,Sasha Kowalski,2024-10-09 00:00:00+00:00,53.9,medium,active
+VND082,Tidewater Analytics 3,VC082,Logistics,medium,3,none,Devon Uchida,2022-09-19 00:00:00+00:00,52.1,medium,active
+VND083,Westbrook Consulting 3,VC083,HR & Payroll,low,4,internal,Kai Zielinski,2024-07-04 00:00:00+00:00,30.7,low,active
+VND084,Ashford Software 3,VC084,Facilities,medium,3,internal,Noor Farrow,2025-06-14 00:00:00+00:00,44.8,medium,active
+VND085,Aurex Logistics 3,VC085,Cloud Hosting,high,2,internal,Mira Okafor,2022-09-15 00:00:00+00:00,69.4,high,active
+VND086,Delmont Networks 3,VC086,Logistics,medium,3,confidential,Tomas Whitlock,2024-10-29 00:00:00+00:00,46.2,medium,active
+VND087,Granite Security 3,VC087,Logistics,high,2,none,Ines Castillo,2023-06-23 00:00:00+00:00,19.8,low,active
+VND088,Juniper Hosting 3,VC088,SaaS,low,4,confidential,Ravi Ibarra,2024-12-18 00:00:00+00:00,54.5,medium,active
+VND089,Meridian HR Solutions 3,VC089,Logistics,high,2,internal,Lena Rahman,2021-08-21 00:00:00+00:00,37.2,medium,active
+VND090,Pinecrest Print Services 3,VC090,Payments Processing,medium,3,internal,Omar Valdez,2022-07-20 00:00:00+00:00,41.0,medium,active
+VND091,Solace Telecom 3,VC091,SaaS,critical,1,restricted,Priya Dimitrov,2021-07-28 00:00:00+00:00,34.6,low,active
+VND092,Vantage Cloud Services 3,VC092,Facilities,critical,1,none,Elliot Moreau,2023-02-22 00:00:00+00:00,50.6,medium,active
+VND093,Zephyr Data Systems 3,VC093,SaaS,low,4,internal,Nadia Sorensen,2024-10-31 00:00:00+00:00,38.3,medium,active
+VND094,Cobalt Payments 3,VC094,Cloud Hosting,low,4,confidential,Felix Zielinski,2025-02-16 00:00:00+00:00,60.2,high,active
+VND095,Calder Analytics 3,VC095,Data Provider,medium,3,restricted,Hana Farrow,2020-10-24 00:00:00+00:00,39.8,medium,active
+VND096,Fenwick Consulting 3,VC096,Cloud Hosting,low,4,restricted,Jonah Moreau,2022-11-03 00:00:00+00:00,44.9,medium,active
+VND097,Ivory Software 3,VC097,Logistics,critical,1,confidential,Leila Uchida,2020-09-27 00:00:00+00:00,45.9,medium,active
+VND098,Lumen Logistics 3,VC098,Cloud Hosting,medium,3,none,Marco Abbott,2023-05-25 00:00:00+00:00,44.2,medium,active
+VND099,Orchard Networks 3,VC099,Facilities,critical,1,internal,Tara Hartmann,2021-04-26 00:00:00+00:00,19.0,low,active
+VND100,Redwood Security 3,VC100,Facilities,medium,3,restricted,Yusuf Petrov,2025-03-28 00:00:00+00:00,53.7,medium,active
+VND101,Upland Hosting 3,VC101,Managed Security,medium,3,restricted,Avery Whitlock,2023-04-04 00:00:00+00:00,44.7,medium,active
+VND102,Yarrow HR Solutions 3,VC102,Cloud Hosting,low,4,none,Jordan Castillo,2020-09-08 00:00:00+00:00,30.7,low,active
+VND103,Bramble Print Services 3,VC103,Payments Processing,medium,3,confidential,Riley Lindqvist,2025-06-01 00:00:00+00:00,37.1,medium,active
+VND104,Brightline Telecom 3,VC104,Professional Services,low,4,confidential,Morgan Quintero,2023-08-12 00:00:00+00:00,48.1,medium,active
+VND105,Everwell Cloud Services 3,VC105,Data Provider,medium,3,internal,Casey Yamada,2024-11-23 00:00:00+00:00,56.7,high,active
+VND106,Halcyon Data Systems 3,VC106,HR & Payroll,high,2,restricted,Taylor Dimitrov,2022-11-11 00:00:00+00:00,52.4,medium,active
+VND107,Kestrel Payments 3,VC107,Logistics,high,2,restricted,Quinn Nakamura,2022-11-21 00:00:00+00:00,28.2,low,active
+VND108,Nimbus Analytics 3,VC108,Logistics,critical,1,internal,Rowan Uchida,2021-06-24 00:00:00+00:00,50.3,medium,active
+VND109,Quillon Consulting 3,VC109,Managed Security,low,4,none,Harper Abbott,2024-07-03 00:00:00+00:00,52.4,medium,active
+VND110,Tidewater Software 3,VC110,Cloud Hosting,medium,3,confidential,Emerson Ibarra,2021-08-21 00:00:00+00:00,55.0,medium,active
+VND111,Westbrook Logistics 3,VC111,Professional Services,medium,3,confidential,Sasha Petrov,2023-01-22 00:00:00+00:00,24.3,low,active
+VND112,Ashford Networks 3,VC112,HR & Payroll,high,2,confidential,Devon Thakur,2023-08-11 00:00:00+00:00,25.3,low,active
+VND113,Aurex Security 3,VC113,Telecommunications,medium,3,restricted,Kai Brennan,2022-01-17 00:00:00+00:00,41.1,medium,active
+VND114,Delmont Hosting 3,VC114,Professional Services,high,2,confidential,Noor Jansen,2020-04-27 00:00:00+00:00,22.8,low,active
+VND115,Granite HR Solutions 3,VC115,SaaS,low,4,none,Mira Okafor,2024-07-24 00:00:00+00:00,51.9,medium,active
+VND116,Juniper Print Services 3,VC116,Managed Security,critical,1,none,Tomas Whitlock,2022-04-21 00:00:00+00:00,50.7,medium,active
+VND117,Meridian Telecom 3,VC117,SaaS,medium,3,confidential,Ines Dimitrov,2020-11-28 00:00:00+00:00,32.7,low,active
+VND118,Pinecrest Cloud Services 3,VC118,Logistics,medium,3,confidential,Ravi Kowalski,2021-04-02 00:00:00+00:00,47.1,medium,active
+VND119,Solace Data Systems 3,VC119,Cloud Hosting,critical,1,restricted,Lena Sorensen,2022-09-29 00:00:00+00:00,33.0,low,active
+VND120,Vantage Payments 3,VC120,Cloud Hosting,critical,1,none,Omar Zielinski,2023-07-16 00:00:00+00:00,42.9,medium,active
+VND121,Zephyr Analytics 4,VC121,Logistics,high,2,restricted,Priya Farrow,2025-03-27 00:00:00+00:00,34.2,low,active
+VND122,Cobalt Consulting 4,VC122,Data Provider,medium,3,restricted,Elliot Nakamura,2024-10-15 00:00:00+00:00,42.5,medium,active
+VND123,Calder Software 4,VC123,Payments Processing,high,2,restricted,Nadia Sorensen,2022-03-01 00:00:00+00:00,31.8,low,active
+VND124,Fenwick Logistics 4,VC124,Payments Processing,medium,3,restricted,Felix Zielinski,2022-12-14 00:00:00+00:00,31.7,low,active
+VND125,Ivory Networks 4,VC125,Data Provider,medium,3,none,Hana Galloway,2022-05-10 00:00:00+00:00,58.8,high,active
+VND126,Lumen Security 4,VC126,Facilities,low,4,restricted,Jonah Nakamura,2022-09-05 00:00:00+00:00,42.6,medium,active
+VND127,Orchard Hosting 4,VC127,Professional Services,low,4,internal,Leila Uchida,2023-02-24 00:00:00+00:00,44.9,medium,active
+VND128,Redwood HR Solutions 4,VC128,Logistics,low,4,restricted,Marco Castillo,2021-03-18 00:00:00+00:00,35.4,medium,active
+VND129,Upland Print Services 4,VC129,Professional Services,medium,3,internal,Tara Lindqvist,2022-09-14 00:00:00+00:00,30.9,low,active
+VND130,Yarrow Telecom 4,VC130,Logistics,low,4,none,Yusuf Sorensen,2024-09-15 00:00:00+00:00,57.5,high,active
+VND131,Bramble Cloud Services 4,VC131,Professional Services,low,4,confidential,Avery Xu,2022-06-04 00:00:00+00:00,61.7,high,active
+VND132,Brightline Data Systems 4,VC132,Managed Security,low,4,none,Jordan Farrow,2020-07-20 00:00:00+00:00,44.4,medium,active
+VND133,Everwell Payments 4,VC133,SaaS,high,2,internal,Riley Nakamura,2022-03-19 00:00:00+00:00,42.9,medium,active
+VND134,Halcyon Analytics 4,VC134,Logistics,low,4,internal,Morgan Uchida,2025-01-02 00:00:00+00:00,54.2,medium,active
+VND135,Kestrel Consulting 4,VC135,Cloud Hosting,medium,3,none,Casey Zielinski,2024-05-17 00:00:00+00:00,22.5,low,active
+VND136,Nimbus Software 4,VC136,Logistics,medium,3,restricted,Taylor Ibarra,2020-11-15 00:00:00+00:00,35.0,low,active
+VND137,Quillon Logistics 4,VC137,Cloud Hosting,high,2,confidential,Quinn Nakamura,2025-03-06 00:00:00+00:00,25.1,low,active
+VND138,Tidewater Networks 4,VC138,Professional Services,high,2,confidential,Rowan Valdez,2021-02-25 00:00:00+00:00,64.7,high,active
+VND139,Westbrook Security 4,VC139,Data Provider,low,4,none,Harper Dimitrov,2024-05-26 00:00:00+00:00,48.7,medium,active
+VND140,Ashford Hosting 4,VC140,Managed Security,critical,1,internal,Emerson Ibarra,2022-09-23 00:00:00+00:00,46.9,medium,active
+VND141,Aurex HR Solutions 4,VC001,Logistics,medium,3,restricted,Sasha Okafor,2025-04-29 00:00:00+00:00,35.5,medium,active
+VND142,Delmont Print Services 4,VC002,Data Provider,low,4,restricted,Devon Xu,2024-01-25 00:00:00+00:00,30.1,low,active
+VND143,Granite Telecom 4,VC003,Logistics,high,2,none,Kai Castillo,2025-02-17 00:00:00+00:00,23.4,low,active
+VND144,Juniper Cloud Services 4,VC004,Managed Security,high,2,none,Noor Jansen,2023-04-05 00:00:00+00:00,33.4,low,active
+VND145,Meridian Data Systems 4,VC005,Facilities,low,4,none,Mira Quintero,2021-07-17 00:00:00+00:00,56.4,high,active
+VND146,Pinecrest Payments 4,VC006,SaaS,high,2,internal,Tomas Xu,2023-11-16 00:00:00+00:00,35.6,medium,active
+VND147,Solace Analytics 4,VC007,HR & Payroll,high,2,none,Ines Galloway,2024-03-22 00:00:00+00:00,42.9,medium,active
+VND148,Vantage Consulting 4,VC008,Managed Security,low,4,confidential,Ravi Lindqvist,2024-12-14 00:00:00+00:00,57.9,high,active
+VND149,Zephyr Software 4,VC009,SaaS,medium,3,confidential,Lena Uchida,2025-05-23 00:00:00+00:00,36.4,medium,active
+VND150,Cobalt Logistics 4,VC010,Professional Services,medium,3,internal,Omar Brennan,2022-02-13 00:00:00+00:00,50.0,medium,active
+VND151,Calder Networks 4,VC011,Facilities,medium,3,none,Priya Galloway,2020-08-15 00:00:00+00:00,76.0,critical,active
+VND152,Fenwick Security 4,VC012,HR & Payroll,medium,3,none,Elliot Petrov,2023-10-18 00:00:00+00:00,86.4,critical,active
+VND153,Ivory Hosting 4,VC013,Professional Services,medium,3,none,Nadia Xu,2020-08-23 00:00:00+00:00,77.3,critical,active
+VND154,Lumen HR Solutions 4,VC014,Payments Processing,low,4,restricted,Felix Eklund,2025-02-02 00:00:00+00:00,84.4,critical,active
+VND155,Orchard Print Services 4,VC015,Managed Security,medium,3,restricted,Hana Lindqvist,2022-07-20 00:00:00+00:00,98.0,critical,active
+VND156,Redwood Telecom 4,VC016,Professional Services,low,4,none,Jonah Petrov,2023-01-23 00:00:00+00:00,67.0,high,active
+VND157,Upland Cloud Services 4,VC017,HR & Payroll,high,2,restricted,Leila Xu,2023-04-13 00:00:00+00:00,41.5,medium,active
+VND158,Yarrow Data Systems 4,VC018,Cloud Hosting,critical,1,confidential,Marco Eklund,2020-07-24 00:00:00+00:00,39.2,medium,active
+VND159,Bramble Payments 4,VC019,HR & Payroll,critical,1,confidential,Tara Moreau,2024-03-05 00:00:00+00:00,25.4,low,active
+VND160,Brightline Analytics 4,VC020,HR & Payroll,high,2,confidential,Yusuf Uchida,2022-02-02 00:00:00+00:00,32.5,low,active
+VND161,Everwell Consulting 5,VC021,Facilities,medium,3,internal,Avery Brennan,2021-01-10 00:00:00+00:00,33.2,low,active
+VND162,Halcyon Software 5,VC022,Cloud Hosting,low,4,restricted,Jordan Galloway,2022-05-30 00:00:00+00:00,59.2,high,active
+VND163,Kestrel Logistics 5,VC023,Cloud Hosting,medium,3,confidential,Riley Moreau,2023-01-13 00:00:00+00:00,23.1,low,active
+VND164,Nimbus Networks 5,VC024,Logistics,medium,3,confidential,Morgan Uchida,2025-04-27 00:00:00+00:00,34.0,low,active
+VND165,Quillon Security 5,VC025,Professional Services,low,4,internal,Casey Castillo,2025-04-08 00:00:00+00:00,63.7,high,active
+VND166,Tidewater Hosting 5,VC026,Cloud Hosting,low,4,internal,Taylor Kowalski,2023-05-27 00:00:00+00:00,50.2,medium,active
+VND167,Westbrook HR Solutions 5,VC027,Facilities,critical,1,none,Quinn Okafor,2024-07-18 00:00:00+00:00,29.2,low,active
+VND168,Ashford Print Services 5,VC028,Managed Security,medium,3,confidential,Rowan Xu,2025-03-20 00:00:00+00:00,33.9,low,active
+VND169,Aurex Telecom 5,VC029,Professional Services,high,2,confidential,Harper Farrow,2021-03-12 00:00:00+00:00,42.8,medium,active
+VND170,Delmont Cloud Services 5,VC030,SaaS,high,2,none,Emerson Moreau,2022-08-29 00:00:00+00:00,60.0,high,active
+VND171,Granite Data Systems 5,VC031,Logistics,medium,3,restricted,Sasha Rahman,2021-03-12 00:00:00+00:00,55.4,high,active
+VND172,Juniper Payments 5,VC032,SaaS,critical,1,restricted,Devon Yamada,2023-02-19 00:00:00+00:00,45.6,medium,active
+VND173,Meridian Analytics 5,VC033,HR & Payroll,high,2,internal,Kai Farrow,2021-08-27 00:00:00+00:00,60.2,high,active
+VND174,Pinecrest Consulting 5,VC034,SaaS,low,4,none,Noor Lindqvist,2021-07-24 00:00:00+00:00,34.6,low,active
+VND175,Solace Software 5,VC035,Cloud Hosting,medium,3,confidential,Mira Uchida,2020-11-14 00:00:00+00:00,62.9,high,active
+VND176,Vantage Logistics 5,VC036,Logistics,low,4,restricted,Tomas Brennan,2021-11-03 00:00:00+00:00,46.0,medium,active
+VND177,Zephyr Networks 5,VC037,SaaS,medium,3,internal,Ines Galloway,2024-12-10 00:00:00+00:00,28.3,low,active
+VND178,Cobalt Security 5,VC038,Payments Processing,low,4,none,Ravi Quintero,2024-04-20 00:00:00+00:00,30.3,low,active
+VND179,Calder Hosting 5,VC039,Cloud Hosting,critical,1,none,Lena Xu,2024-06-06 00:00:00+00:00,55.2,high,active
+VND180,Fenwick HR Solutions 5,VC040,Telecommunications,high,2,none,Omar Brennan,2025-06-08 00:00:00+00:00,24.9,low,active
+VND181,Ivory Print Services 5,VC041,Data Provider,critical,1,none,Priya Jansen,2021-03-24 00:00:00+00:00,25.0,low,active
+VND182,Lumen Telecom 5,VC042,HR & Payroll,critical,1,internal,Elliot Rahman,2021-12-04 00:00:00+00:00,28.4,low,active
+VND183,Orchard Cloud Services 5,VC043,HR & Payroll,low,4,restricted,Nadia Xu,2023-02-15 00:00:00+00:00,28.2,low,active
+VND184,Redwood Data Systems 5,VC044,SaaS,high,2,confidential,Felix Farrow,2021-03-08 00:00:00+00:00,63.4,high,active
+VND185,Upland Payments 5,VC045,Professional Services,medium,3,restricted,Hana Kowalski,2021-08-17 00:00:00+00:00,44.4,medium,active
+VND186,Yarrow Analytics 5,VC046,Payments Processing,critical,1,restricted,Jonah Sorensen,2020-06-29 00:00:00+00:00,31.8,low,active
+VND187,Bramble Consulting 5,VC047,Data Provider,high,2,confidential,Leila Zielinski,2023-12-05 00:00:00+00:00,30.5,low,active
+VND188,Brightline Software 5,VC048,Professional Services,high,2,confidential,Marco Galloway,2024-10-02 00:00:00+00:00,67.1,high,active
+VND189,Everwell Logistics 5,VC049,Managed Security,high,2,none,Tara Okafor,2023-01-16 00:00:00+00:00,26.5,low,active
+VND190,Halcyon Networks 5,VC050,Facilities,medium,3,internal,Yusuf Uchida,2023-05-25 00:00:00+00:00,34.6,low,active
+VND191,Kestrel Security 5,VC051,Payments Processing,low,4,internal,Avery Abbott,2023-04-04 00:00:00+00:00,25.9,low,active
+VND192,Nimbus Hosting 5,VC052,SaaS,low,4,internal,Jordan Jansen,2021-01-26 00:00:00+00:00,55.1,high,active
+VND193,Quillon HR Solutions 5,VC053,Cloud Hosting,high,2,internal,Riley Quintero,2022-07-25 00:00:00+00:00,29.7,low,active
+VND194,Tidewater Print Services 5,VC054,Data Provider,medium,3,confidential,Morgan Whitlock,2023-09-01 00:00:00+00:00,46.7,medium,active
+VND195,Westbrook Telecom 5,VC055,Facilities,low,4,restricted,Casey Castillo,2022-08-11 00:00:00+00:00,23.7,low,active
+VND196,Ashford Cloud Services 5,VC056,Managed Security,low,4,none,Taylor Moreau,2021-08-26 00:00:00+00:00,15.7,low,active
+VND197,Aurex Data Systems 5,VC057,Professional Services,medium,3,confidential,Quinn Thakur,2021-02-26 00:00:00+00:00,30.8,low,active
+VND198,Delmont Payments 5,VC058,Payments Processing,high,2,internal,Rowan Xu,2021-02-05 00:00:00+00:00,38.3,medium,active
+VND199,Granite Analytics 5,VC059,Data Provider,critical,1,confidential,Harper Eklund,2024-03-18 00:00:00+00:00,51.9,medium,active
+VND200,Juniper Consulting 5,VC060,HR & Payroll,low,4,internal,Emerson Moreau,2022-02-08 00:00:00+00:00,30.6,low,active

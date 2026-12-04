@@ -1,0 +1,6 @@
+glossary:
+  - key: privileged_access
+    name: Privileged access
+    definition: Administrative entitlements that allow changing systems or security controls; held by identities with privileged = true.
+    synonyms: [admin access, administrative access, elevated access]
+    related_entities: [privileged_identity]
