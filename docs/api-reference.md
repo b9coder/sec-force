@@ -151,6 +151,36 @@ ordinals. See [conversational-exploration.md](conversational-exploration.md) for
 | GET | `/api/settings` | Get Settings All |
 | PUT | `/api/settings/{section}` | Update Section |
 
+### prompts (Prompt Library, any role)
+
+Favorites are scoped to the caller (`X-SecForce-User`). Only published, active prompts visible to the caller's role are returned.
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/prompts/featured` | Featured prompts in display order (up to the configured limit) and the default landing tab |
+| GET | `/api/prompts/library` | Search (`q`: title, description, text, tags), filter (`domain`, `category`, `execution_type`; comma-separated), `sort` = recent, alpha or popular, `page`, `page_size` |
+| GET | `/api/prompts/search` | Same as library |
+| GET | `/api/prompts/favorites` | The caller's bookmarks (`q`, `domain`) |
+| POST / DELETE | `/api/prompts/{id}/favorite` | Bookmark / remove (idempotent) |
+| GET | `/api/prompts/domains`, `/api/prompts/categories`, `/api/prompts/execution-types` | Filter values derived from the published catalogue |
+| GET | `/api/prompts/{id}` | One prompt |
+| POST | `/api/prompts/{id}/resolve` | Validate input variables and preview the resolved text |
+| POST | `/api/prompts/{id}/execute` | `{conversation_id?, variables, domain}`: records usage, then runs the normal chat turn (SSE stream, first event `prompt`) |
+
+### prompts admin
+
+Authoring: admin, sme (sme: own drafts only). Publish, unpublish, archive, reactivate, reject: admin, approver. Featured configuration and settings: admin. Analytics: admin and approver see all prompts, an sme its own.
+
+| Method | Path | Summary |
+|---|---|---|
+| GET / POST | `/api/admin/prompts` | List (filters `q`, `domain`, `category`, `status`, `featured`, `owner`; `sort`; pagination; facets) / create a draft |
+| GET / PUT / DELETE | `/api/admin/prompts/{id}` | Detail with versions, change history and recent executions / update (content changes create a new version) / delete a never-used draft |
+| POST | `/api/admin/prompts/{id}/submit`, `/reject`, `/publish`, `/unpublish`, `/archive`, `/reactivate` | Lifecycle: draft, published, archived |
+| POST | `/api/admin/prompts/{id}/feature` | `{is_featured, featured_order, is_active}` |
+| PUT | `/api/admin/prompts/featured/order` | `{ids}`: the featured set in display order |
+| GET / PUT | `/api/admin/prompts/settings` | `featured_limit`, `default_tab` |
+| GET | `/api/admin/prompts/analytics` | `from`, `to`, `domain`: totals, most used, low usage, by domain, over time, success rates, bookmark counts |
+
 ### misc
 
 | Method | Path | Summary |

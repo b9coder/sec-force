@@ -544,3 +544,71 @@ export interface EmailMsg {
   created_at: string;
   html_body?: string;
 }
+
+/* ------------------------------------------------------------------ Prompt Library */
+export interface PromptVariable {
+  name: string;
+  label?: string;
+  type: "text" | "number" | "select";
+  required?: boolean;
+  default?: string | null;
+  options?: string[];
+  description?: string;
+}
+export interface PromptItem {
+  id: string;
+  key: string;
+  title: string;
+  text: string;
+  description: string;
+  domain: string;
+  domain_label: string;
+  category: string;
+  tags: string[];
+  icon?: string | null;
+  status: "draft" | "published" | "archived";
+  visibility: "organization" | "roles";
+  audience_roles: string[];
+  is_featured: boolean;
+  featured_order: number;
+  is_active: boolean;
+  published_at?: string | null;
+  execution_type: string;
+  execution_type_label: string;
+  default_time_window?: string | null;
+  default_filters: Record<string, unknown>;
+  expected_outcome: string;
+  variables: PromptVariable[];
+  capability_ids: string[];
+  version: number;
+  owner: string;
+  approval_status: "none" | "pending" | "approved" | "rejected";
+  created_by: string;
+  updated_by: string;
+  created_at?: string | null;
+  updated_at?: string | null;
+  is_favorite?: boolean;
+  usage_count?: number;
+  favorite_count?: number;
+}
+export interface PromptPage {
+  items: PromptItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+export interface PromptFacet {
+  key: string;
+  label: string;
+  count?: number;
+}
+export interface PromptAdminPage extends PromptPage {
+  facets: { domains: PromptFacet[]; categories: string[]; owners: string[]; execution_types: PromptFacet[] };
+  identity: { user: string; role: string; can_author: boolean; can_publish: boolean; can_feature: boolean };
+}
+export interface PromptDetail extends PromptItem {
+  versions: { version: number; snapshot: Record<string, any>; change_note: string; created_by: string; created_at: string }[];
+  history: { at: string; actor: string; role: string; action: string; version?: number | null; details: Record<string, any> }[];
+  recent_executions: { id: number; version: number; user_id: string; conversation_id?: string | null; investigation_id?: string | null; outcome: string; executed_at: string }[];
+}

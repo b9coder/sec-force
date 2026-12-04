@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, BrainCircuit, ClipboardCheck, GitBranch, ListChecks, Bot, CalendarClock, Database, LayoutDashboard, LayoutGrid, Network, Search, Settings, ShieldHalf, SlidersHorizontal, Workflow, type LucideIcon } from "lucide-react";
+import { ArrowLeft, MessageSquareText, BookOpen, BrainCircuit, ClipboardCheck, GitBranch, ListChecks, Bot, CalendarClock, Database, LayoutDashboard, LayoutGrid, Network, Search, Settings, ShieldHalf, SlidersHorizontal, Workflow, type LucideIcon } from "lucide-react";
 import { api } from "@/services/api";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +21,7 @@ export const ADMIN_SECTIONS = ["ontology", "catalog", "playbooks", "explorer", "
 const ADMIN_NAV: NavItem[] = [
   { to: "/admin", label: "Overview", icon: LayoutGrid, end: true },
   { to: "/admin/studio", label: "Agent Intelligence Studio", icon: BrainCircuit },
+  { to: "/admin/prompts", label: "Prompt Management", icon: MessageSquareText },
   { to: "/admin/ontology", label: "Ontology", icon: Network },
   { to: "/admin/catalog", label: "Analytical Catalog", icon: BookOpen },
   { to: "/admin/playbooks", label: "Playbooks", icon: Workflow },

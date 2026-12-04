@@ -5,37 +5,12 @@ import { Bot, MessageSquarePlus, Radar, Send, Square, Trash2 } from "lucide-reac
 import { toast } from "sonner";
 import { api, streamPost } from "@/services/api";
 import { useConversations, useDomains } from "@/hooks/queries";
-import type { ChatMessage, Conversation, MessageMeta } from "@/types";
+import type { ChatMessage, Conversation, MessageMeta, PromptItem } from "@/types";
 import { Button, NativeSelect, Textarea, Tip } from "@/components/ui";
 import { cn, timeAgo } from "@/lib/utils";
 import { AssistantMessage, LiveProgress, type LiveState, emptyLive, reduceLive } from "./parts";
-
-const SUGGESTED: Record<string, string[]> = {
-  all: [
-    "Show me the top four applications with the highest security concerns",
-    "Show me the top applications across the enterprise that are not getting remediated",
-    "Are there security incidents connected to vulnerable servers?",
-    "Which vendors support critical business services and have deteriorating risk?",
-  ],
-  vulnerability: [
-    "Which applications are not remediating vulnerabilities effectively?",
-    "Which teams have the most overdue critical vulnerabilities?",
-    "Is our mean time to remediate getting worse?",
-    "Which servers are vulnerability hotspots?",
-  ],
-  soc: [
-    "Which detection rules generate the most false positives?",
-    "Is incident volume increasing?",
-    "Are there recurring campaigns from the same threat actor?",
-    "Is our response time slowing down?",
-  ],
-  third_party: [
-    "Which vendors have deteriorating risk scores?",
-    "Which vendors have repeated control deficiencies?",
-    "Which vendors have overdue remediation actions?",
-    "Which critical vendors have missing or expired assessments?",
-  ],
-};
+import { PromptLauncher } from "@/components/prompts/PromptLauncher";
+import { resolvePromptText } from "@/lib/prompts";
 
 export default function ChatPage() {
   const { conversationId } = useParams();
@@ -110,6 +85,14 @@ export default function ChatPage() {
     await runStream(`/api/chat/conversations/${cid}/messages`, { content, domain }, content, cid);
   }
 
+  /** A Prompt Library prompt goes through the same chat workflow as a typed question (POST /api/prompts/{id}/execute). */
+  async function runPrompt(prompt: PromptItem, variables: Record<string, string>) {
+    if (busy) return;
+    const cid = await ensureConversation();
+    await runStream(`/api/prompts/${prompt.id}/execute`, { conversation_id: cid, variables, domain }, resolvePromptText(prompt, variables), cid);
+    qc.invalidateQueries({ queryKey: ["prompts", "library"] });
+  }
+
   async function discovery() {
     if (busy) return;
     const cid = await ensureConversation();
@@ -129,7 +112,6 @@ export default function ChatPage() {
   }
 
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
-  const suggestions = SUGGESTED[domain] ?? SUGGESTED.all;
 
   return (
     <div className="flex h-full">
@@ -201,20 +183,14 @@ export default function ChatPage() {
                   The agent maps your question to the ontology, runs governed analytical capabilities and playbooks, compares against baselines and returns
                   evidence-backed findings.
                 </p>
-                <div className="mx-auto mt-6 grid max-w-2xl gap-2 sm:grid-cols-2">
-                  {suggestions.map((q) => (
-                    <button key={q} onClick={() => send(q)} className="rounded-lg border bg-white px-3.5 py-3 text-left text-[13px] text-slate-700 shadow-[var(--shadow-card)] hover:border-blue-300 hover:bg-blue-50/40">
-                      {q}
-                    </button>
-                  ))}
-                </div>
+                <PromptLauncher onRun={runPrompt} disabled={busy} />
               </div>
             )}
 
             {messages.map((m, idx) =>
               m.role === "user" ? (
                 <div key={m.id} ref={idx === messages.length - 2 ? lastMsgRef : undefined}>
-                  <UserBubble text={m.content} />
+                  <UserBubble text={m.content} prompt={(m.meta as any)?.prompt} />
                 </div>
               ) : (
                 <AssistantMessage
@@ -264,10 +240,15 @@ export default function ChatPage() {
   );
 }
 
-function UserBubble({ text }: { text: string }) {
+function UserBubble({ text, prompt }: { text: string; prompt?: { title: string; version: number } }) {
   return (
-    <div className="flex justify-end">
+    <div className="flex flex-col items-end gap-1">
       <div className="max-w-[80%] rounded-2xl rounded-br-md bg-blue-600 px-4 py-2.5 text-[13.5px] text-white">{text}</div>
+      {prompt && (
+        <span className="text-[11px] text-muted-foreground">
+          From the prompt library: {prompt.title} · v{prompt.version}
+        </span>
+      )}
     </div>
   );
 }

@@ -96,7 +96,7 @@ export function ClassificationBadge({ value }: { value?: string | null }) {
 const STATUS_VARIANT: Record<string, "green" | "red" | "amber" | "blue" | "secondary" | "violet"> = {
   ok: "green", succeeded: "green", completed: "green", active: "green", sent: "green", logged: "blue", success: "green",
   failed: "red", error: "red", running: "blue", queued: "blue", pending: "amber", awaiting_approval: "violet", draft: "amber",
-  inactive: "secondary", stopped: "secondary", skipped: "secondary", completed_with_errors: "amber", no_signal: "secondary", blocked: "amber",
+  inactive: "secondary", archived: "secondary", stopped: "secondary", skipped: "secondary", completed_with_errors: "amber", no_signal: "secondary", blocked: "amber",
   published: "green", in_review: "violet", approved: "blue", superseded: "secondary", rejected: "red", cancelled: "secondary", open: "amber",
   accepted: "blue", resolved: "green", reviewed: "blue", actioned: "green", dismissed: "secondary",
 };

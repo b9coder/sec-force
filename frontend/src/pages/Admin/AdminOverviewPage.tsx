@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen, BrainCircuit, Database, Network, Settings, SlidersHorizontal, Workflow, type LucideIcon } from "lucide-react";
+import { ArrowRight, MessageSquareText, BookOpen, BrainCircuit, Database, Network, Settings, SlidersHorizontal, Workflow, type LucideIcon } from "lucide-react";
 import { useCapabilities, useEntities, usePlaybooks, useRelationships, useSettings, useTables } from "@/hooks/queries";
 import { Card } from "@/components/ui";
 import { PageBody, PageHeader } from "@/components/common";
@@ -22,6 +22,8 @@ export default function AdminOverviewPage() {
   const areas: Area[] = [
     { to: "/admin/studio", label: "Agent Intelligence Studio", icon: BrainCircuit, description: "Business glossary, metrics, approved queries, policies, output schemas, evaluation and governance: what the agent may know and do.",
       stat: "Governed, versioned definitions" },
+    { to: "/admin/prompts", label: "Prompt Management", icon: MessageSquareText, description: "The prompt library analysts start conversations from: featured prompts, the searchable catalogue, publication and usage analytics.",
+      stat: "Featured, library and analytics" },
     { to: "/admin/ontology", label: "Ontology", icon: Network, description: "Entities, relationships and the tables behind them: how the agent understands your security data.",
       stat: `${n(entities.data)} entities · ${n(relationships.data)} relationships` },
     { to: "/admin/catalog", label: "Analytical Catalog", icon: BookOpen, description: "The governed analytical capabilities the agent can run, with their detection criteria and scoring.",

@@ -23,6 +23,9 @@ const GovernancePage = lazy(() => import("@/pages/Studio/GovernancePage"));
 const EvaluationPage = lazy(() => import("@/pages/Studio/EvaluationPage"));
 const PlansPage = lazy(() => import("@/pages/Plans/PlansPage"));
 const PlanDetailPage = lazy(() => import("@/pages/Plans/PlanDetailPage"));
+const PromptsAdminPage = lazy(() => import("@/pages/Prompts/PromptsAdminPage"));
+const PromptEditorPage = lazy(() => import("@/pages/Prompts/PromptEditorPage"));
+const PromptAnalyticsPage = lazy(() => import("@/pages/Prompts/PromptAnalyticsPage"));
 
 export default function App() {
   return (
@@ -59,6 +62,9 @@ export default function App() {
         <Route path="studio/:kind" element={<RegistryListPage />} />
         <Route path="studio/:kind/:key" element={<RegistryItemPage />} />
         <Route path="governance" element={<GovernancePage />} />
+        <Route path="prompts" element={<PromptsAdminPage />} />
+        <Route path="prompts/analytics" element={<PromptAnalyticsPage />} />
+        <Route path="prompts/:id" element={<PromptEditorPage />} />
         <Route path="evaluation" element={<EvaluationPage />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
