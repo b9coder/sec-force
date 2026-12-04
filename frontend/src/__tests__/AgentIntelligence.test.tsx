@@ -23,15 +23,27 @@ describe("Agent Intelligence Studio", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("lists the ten studio sections", async () => {
-    wrap(<App />, "/admin/studio");
-    expect(await screen.findByText("Agent Intelligence Studio", { selector: "h1" })).toBeInTheDocument();
-    for (const label of ["Ontology Studio", "Business Glossary", "Metric Registry", "Analytical Intelligence Catalog", "Playbook Studio",
-      "Data Source & Query Registry", "Agent Policies", "Output Schema Registry", "Evaluation & Testing", "Versioning & Governance"]) {
-      expect(screen.getByText(label)).toBeInTheDocument();
-    }
+  it("lists every admin area once, with one name, on the overview and in the sidebar", async () => {
+    wrap(<App />, "/admin");
+    expect(await screen.findByText("Administration", { selector: "h1" })).toBeInTheDocument();
+    const labels = ["Ontology", "Business Glossary", "Metric Registry", "Analytical Catalog", "Playbooks", "Query Registry", "Agent Policies",
+      "Output Schemas", "Evaluation & Testing", "Governance", "Prompt Management", "Data Explorer", "Settings"];
+    const main = screen.getByRole("main");
     const nav = screen.getByRole("navigation");
+    for (const label of labels) {
+      expect(within(main).getAllByText(label, { selector: "div" })).toHaveLength(1);
+      expect(within(nav).getAllByRole("link", { name: label })).toHaveLength(1);
+    }
+    for (const dup of ["Ontology Studio", "Playbook Studio", "Analytical Intelligence Catalog"]) expect(screen.queryByText(dup)).not.toBeInTheDocument();
+    const hrefs = within(main).getAllByRole("region").flatMap((sec) => within(sec).getAllByRole("link").map((a) => a.getAttribute("href")));
+    expect(hrefs).toHaveLength(labels.length);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
     expect(within(nav).getByRole("link", { name: "Governance" })).toHaveAttribute("href", "/admin/governance");
+  });
+
+  it("sends the old Studio hub to the Admin overview", async () => {
+    wrap(<App />, "/admin/studio");
+    expect(await screen.findByText("Administration", { selector: "h1" })).toBeInTheDocument();
   });
 
   it("puts analysis plans in the analyst workspace", async () => {

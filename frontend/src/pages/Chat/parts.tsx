@@ -1,5 +1,7 @@
 import * as React from "react";
 import { AnalysisPanel } from "@/components/analysis/AnalysisPanel";
+import { CsvButton, RecordsView } from "@/components/analysis/RecordsView";
+import { AnalyticalPlan, DomainScopeBanner } from "@/components/analysis/PlanAndScope";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -114,13 +116,27 @@ export function AssistantMessage({
   const confirmed = insights.filter((i) => i.classification !== "hypothesis");
   const hypotheses = insights.filter((i) => i.classification === "hypothesis");
   const awaiting = m.status === "awaiting_approval";
+  // data requests: the records summary, then the records table, then the additional analysis
+  const records = (m.analysis?.views ?? []).map((v: any, i: number) => ({ v, i })).filter(({ v }) => v?.kind === "records");
+  const [head, rest] = splitAnalysis(message.content ?? "");
+  // expansions to other domains are offered in the domain banner, as an explicit choice
+  const offered = new Set((m.cross_domain_suggestions ?? []).map((s) => s.question));
+  const followUps = (m.follow_ups ?? []).filter((q) => !offered.has(q));
   return (
     <div className="flex gap-3">
       <AgentAvatar />
       <div className="min-w-0 flex-1 space-y-3">
         {message.content && !awaiting && (
           <div className="prose-chat rounded-lg border bg-white px-4 py-3 text-[13.5px] text-slate-700 shadow-[var(--shadow-card)]">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{records.length ? head : message.content}</ReactMarkdown>
+          </div>
+        )}
+
+        {!awaiting && records.map(({ v, i }) => <RecordsView key={i} view={v} index={i} investigationId={m.investigation_id ?? message.investigation_id} />)}
+
+        {!awaiting && records.length > 0 && rest && (
+          <div className="prose-chat rounded-lg border bg-white px-4 py-3 text-[13.5px] text-slate-700 shadow-[var(--shadow-card)]">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{rest}</ReactMarkdown>
           </div>
         )}
 
@@ -149,6 +165,8 @@ export function AssistantMessage({
 
         <ContextStrip message={message} />
 
+        {!awaiting && <AnalyticalPlan plan={m.plan_view} />}
+
         {!awaiting && <AnalysisPanel analysis={m.analysis} />}
 
         {(m.views ?? []).map((v, i) => (
@@ -173,9 +191,14 @@ export function AssistantMessage({
           </div>
         )}
 
-        {isLast && (m.follow_ups?.length ?? 0) > 0 && (
+        {/* domain scope and the option to expand into related domains, after the findings it refers to */}
+        {!awaiting && (
+          <DomainScopeBanner scope={m.domain_scope} suggestions={m.cross_domain_suggestions} onExpand={onFollowUp} busy={busy} isLast={isLast} />
+        )}
+
+        {isLast && followUps.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            {m.follow_ups!.map((q) => (
+            {followUps.map((q) => (
               <button key={q} disabled={busy} onClick={() => onFollowUp(q)} className="rounded-full border border-blue-200 bg-white px-3 py-1 text-xs text-blue-700 hover:bg-blue-50 disabled:opacity-50">
                 {q}
               </button>
@@ -185,6 +208,12 @@ export function AssistantMessage({
       </div>
     </div>
   );
+}
+
+const ANALYSIS_HEADING = /\n\n\*\*Additional analysis[^*\n]*\*\*\n/;
+export function splitAnalysis(content: string): [string, string] {
+  const m = ANALYSIS_HEADING.exec(content);
+  return !m ? [content, ""] : [content.slice(0, m.index), content.slice(m.index + 2)];
 }
 
 function PlanTable({ plan }: { plan: any }) {
@@ -286,7 +315,7 @@ function ExplorationStrip({ message }: { message: ChatMessage }) {
     <div className="overflow-hidden rounded-lg border bg-white">
       <Section title="How the agent answered" icon={<ListTree />} count={[label, m.query_count ? `${m.query_count} queries` : null, m.duration_ms ? msToHuman(m.duration_ms) : null].filter(Boolean).join(" · ")}>
         <div className="space-y-3 text-xs">
-          <Row icon={<Layers />} label="Plan">
+          {!m.plan_view && <Row icon={<Layers />} label="Plan">
             <ol className="space-y-1">
               {(plan.steps ?? []).map((s: any, i: number) => (
                 <li key={i} className="flex items-center gap-2">
@@ -295,7 +324,7 @@ function ExplorationStrip({ message }: { message: ChatMessage }) {
                 </li>
               ))}
             </ol>
-          </Row>
+          </Row>}
           {m.focus?.names?.length ? (
             <Row icon={<Network />} label="In focus now">
               <span className="text-slate-600">
@@ -341,6 +370,7 @@ function AdhocResult({ adhoc }: { adhoc: NonNullable<ChatMessage["meta"]["adhoc"
           </Badge>
         )}
         <span className="ml-auto text-[11px] text-muted-foreground">{adhoc.row_count ?? adhoc.rows?.length ?? 0} rows</span>
+        <CsvButton name={adhoc.explanation ? "ad-hoc-analysis" : "query-results"} columns={adhoc.columns ?? undefined} rows={adhoc.rows ?? []} />
       </div>
       {adhoc.explanation && <p className="px-4 pb-2 text-[13px] text-slate-600">{adhoc.explanation}</p>}
       {adhoc.errors?.length ? <p className="px-4 pb-2 text-xs text-red-700">{adhoc.errors.join("; ")}</p> : null}

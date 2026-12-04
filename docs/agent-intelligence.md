@@ -73,6 +73,37 @@ understand → classify_request ─┬→ explore → generate_findings …     
   conformance, the investigation report for discovery requests, capability-gap recording, and plan finalisation. The
   summary is returned to the UI as `analysis`.
 
+### 3a. Domain-first analysis (`backend/app/agents/domain_scope.py`)
+
+*Enterprise-wide does not mean cross-domain.* Every interactive request is answered within the narrowest relevant InfoSec
+domain (the domain of the question's subject: Vulnerability Management, Security Operations, Third-Party Risk, IAM).
+Within that domain the analysis is enterprise-wide: every application, team, vendor or detection rule is ranked, trended
+and compared. Another domain is used only when:
+
+| `requested_by` | When |
+|---|---|
+| `question` | the question asks for it (*cross-domain*, *across domains*, *correlate with…*) or names things from two domains (*incidents connected to vulnerable servers*, *security concern including incidents*). Shared entities (business services belong to VM and TPRM) and generic words (*signals*, *events*, *service*) do not count; the longest phrase wins (*remediation actions* is TPRM, not VM *remediation*). |
+| `user_approval` | the user picks a recommendation (*Expand this analysis to Security Operations (SOC)*). The chat API re-runs the previous question, with its working set, and adds that domain. |
+| `follow_up` | a follow-up that names nothing outside the previous answer's domains keeps that answer's scope. |
+| `picker` / `job` | the chat domain picker, or a discovery/scheduled job's configured domains. |
+| `default` | otherwise: one domain. |
+
+How the scope is enforced:
+
+* `identify_domain` decides the scope; `select_capabilities`, `refine_capabilities` and `investigate_further` drop
+  capabilities and follow-ups from domains outside it (recorded in the trace as `outside_domain_scope`).
+* `discover_patterns` runs no cross-domain queries for a single-domain answer. It lists, from the ontology alone, which
+  other domains the findings connect to (`cross_domain_suggestions`) and the answer offers them as an explicit choice.
+* Conversational exploration (rank / drill-down / compare) keeps to Vulnerability Management: linked incidents (SOC) and
+  third parties (TPRM) are neither queried nor scored, and the security-concern lens is re-weighted over the remaining
+  factors. Views carry `excluded_domains`.
+* In cross-domain mode each domain in scope keeps at least one analysis (its domain agent), the plan gains a
+  *Correlate findings across …* step, and every cross-domain link checks whether the linked records were also flagged by
+  the other domain's own analyses. Corroborated links are classified `potential` (not a bare hypothesis) and name the
+  corroborating capability and ids.
+* The answer ends with a scope line, and each chat answer returns `domain_scope`, `cross_domain_suggestions` and
+  `plan_view` (scope, data sources, ordered plan steps with status, each capability's playbook steps, and where Python ran).
+
 Checkpoints use LangGraph's `MemorySaver` (see limitations). Plans, steps, lineage and versions are persisted in
 PostgreSQL, so plan inspection, step retry and plan resume work from the database.
 
@@ -135,13 +166,15 @@ shows regressions, fixes and which definitions changed between runs. Failed chec
 
 ## 8. UI
 
-* **Admin portal → Agent Intelligence Studio** (`/admin/studio`) has ten sections: Ontology Studio (existing editor with
-  new fields via the API), Business Glossary, Metric Registry, Analytical Intelligence Catalog (existing catalog, plus
-  governance and usage tab, clone and submit), Playbook Studio (existing editor with the new step types and
-  dependencies), Data Source and Query Registry, Agent Policies, Output Schema Registry, Evaluation and Testing, and
-  Versioning and Governance (review queue with diffs, gaps, observations and the audit trail). Registry items share one
-  page with versions, lifecycle buttons, validation, test (with version comparison), diff, dependencies and history.
-  An *Acting as* picker sets the user and role headers, because there is no login yet.
+* **Admin portal** (`/admin`): the overview and the sidebar are built from one list (`frontend/src/pages/Admin/areas.ts`), so
+  each area appears once under one name. **Agent Intelligence Studio** is the first group: Ontology, Business Glossary,
+  Metric Registry, Analytical Catalog (governance and usage tab, clone and submit), Playbooks (step types and
+  dependencies), Query Registry, Agent Policies and Output Schemas. **Quality & governance**: Evaluation & Testing and
+  Governance (review queue with diffs, gaps, observations and the audit trail). Then Prompt Management, Data Explorer and
+  Settings. The overview also shows what is waiting for review and recent activity; the former hub `/admin/studio`
+  redirects to it. Registry items share one page with versions, lifecycle buttons, validation, test (with version
+  comparison), diff, dependencies and history. An *Acting as* picker sets the user and role headers, because there is
+  no login yet.
 * **Analyst workspace → Analysis Plans** (`/plans`): inspect a plan, approve or reject it, revise it in plain language
   ("also include VM-014", "only the last 30 days", "no Python"), retry failed steps, resume, cancel and see history.
 * **Chat**: each answer shows the governed details (request type, plan link, business terms, metric versions, metric

@@ -61,7 +61,7 @@ export const KINDS: KindMeta[] = [
     testParams: { role: "analyst" },
   },
   {
-    kind: "output_schema", label: "Output schema", plural: "Output & Evidence Schemas", icon: FileJson,
+    kind: "output_schema", label: "Output schema", plural: "Output Schemas", icon: FileJson,
     description: "The structure every answer type must follow: severity, confidence and completeness kept apart; findings, signals and hypotheses distinguished.",
     columns: [{ key: "type", label: "Type" }],
     template: { type: "custom", fields: [{ name: "title", type: "string", required: true }], example: { title: "Example" } },
@@ -92,17 +92,5 @@ export const KINDS: KindMeta[] = [
 export const KIND_MAP: Record<string, KindMeta> = Object.fromEntries(KINDS.map((k) => [k.kind, k]));
 
 /** The ten sections of the Agent Intelligence Studio. */
-export const STUDIO_SECTIONS: { to: string; label: string; icon: LucideIcon; description: string; kind?: string }[] = [
-  { to: "/admin/ontology", label: "Ontology Studio", icon: Network, description: "Entities, attributes, sensitivity, source systems and relationships with business meaning and validation rules." },
-  { to: "/admin/studio/glossary_term", label: "Business Glossary", icon: BookText, kind: "glossary_term", description: KIND_MAP.glossary_term.description },
-  { to: "/admin/studio/metric", label: "Metric Registry", icon: Sigma, kind: "metric", description: KIND_MAP.metric.description },
-  { to: "/admin/catalog", label: "Analytical Intelligence Catalog", icon: Gauge, description: "Capabilities with category, metrics, evidence and validation requirements, follow-ups and output schema." },
-  { to: "/admin/playbooks", label: "Playbook Studio", icon: Workflow, description: "Ordered, conditional steps: SQL, approved queries, metrics, relationships, sandboxed Python, LLM, validation and approvals." },
-  { to: "/admin/studio/query_template", label: "Data Source & Query Registry", icon: Database, kind: "query_template", description: "Approved parameterised queries and the data sources behind them." },
-  { to: "/admin/studio/policy", label: "Agent Policies", icon: ShieldCheck, kind: "policy", description: KIND_MAP.policy.description },
-  { to: "/admin/studio/output_schema", label: "Output Schema Registry", icon: FileJson, kind: "output_schema", description: KIND_MAP.output_schema.description },
-  { to: "/admin/evaluation", label: "Evaluation & Testing", icon: ClipboardCheck, description: "Regression runs over evaluation cases, latency and cost, failures and human feedback." },
-  { to: "/admin/governance", label: "Versioning & Governance", icon: GitBranch, description: "Review queue, approvals, audit trail, capability gaps and agent observations." },
-];
 
 export const GOVERNANCE_ICON = ScrollText;

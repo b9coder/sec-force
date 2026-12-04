@@ -7,8 +7,8 @@ prompts:
   - key: top_four_apps_security_concerns
     title: Top applications by security concern
     text: Show me the top four applications with the highest security concerns
-    description: Ranks applications by combined vulnerability, incident and third-party risk signals.
-    domain: cross_domain
+    description: Ranks every application by Vulnerability Management risk factors; incidents (SOC) are added when you expand the analysis.
+    domain: vulnerability
     category: Risk ranking
     tags: [applications, ranking, posture]
     icon: layers
@@ -160,12 +160,45 @@ prompts:
     title: Analyze application security posture
     text: "Analyze the security posture of {{application_name}} over the last {{time_period}}."
     description: A focused posture review of one application. You choose the application and the period.
-    domain: cross_domain
+    domain: vulnerability
     category: Posture review
     tags: [applications, posture, drill-down]
     icon: layers
     execution_type: diagnostic
-    expected_outcome: Vulnerability, incident and vendor signals for the application with trends and evidence.
+    expected_outcome: Vulnerability signals for the application with trends and evidence; incident and vendor context when you expand the analysis.
     variables:
       - {name: application_name, label: Application, type: text, required: true, description: "Application name, e.g. Policy Engine"}
       - {name: time_period, label: Time period, type: select, required: true, default: 90 days, options: [30 days, 90 days, 6 months, 12 months]}
+
+  # ---- data extraction: the agent returns the records (with CSV download), then analysis
+  - key: vulns_on_asset
+    title: List vulnerabilities on a server
+    text: "Show me list of vulns associated with {{server}}"
+    description: Every vulnerability on one server, with severity, status and due dates, downloadable as CSV, followed by analysis of the applications it hosts.
+    domain: vulnerability
+    category: Data extraction
+    tags: [servers, vulnerabilities, export, csv]
+    icon: server
+    execution_type: retrieval
+    variables:
+      - {name: server, label: Server hostname, type: text, required: true, description: "Hostname, e.g. pro-db-0077"}
+  - key: open_criticals_for_app
+    title: List open critical vulnerabilities of an application
+    text: "List critical open vulnerabilities on {{application_name}}"
+    description: The application's open critical vulnerabilities as a downloadable table, then the analysis.
+    domain: vulnerability
+    category: Data extraction
+    tags: [applications, vulnerabilities, export, csv]
+    icon: layers
+    execution_type: retrieval
+    variables:
+      - {name: application_name, label: Application, type: text, required: true, description: "Application name, e.g. Policy Engine"}
+  - key: export_critical_incidents
+    title: Export critical security incidents
+    text: "Export all critical security incidents"
+    description: Critical incidents with status, asset and analyst as a downloadable table, with what stands out.
+    domain: soc
+    category: Data extraction
+    tags: [incidents, export, csv]
+    icon: server
+    execution_type: retrieval

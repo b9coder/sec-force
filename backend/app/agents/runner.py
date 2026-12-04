@@ -156,7 +156,46 @@ def _finalise(db: Session, inv: Investigation, state: dict[str, Any], ms: int) -
             "blocked_capabilities": state.get("blocked_capabilities", []), "plan": state.get("plan"), "errors": inv.errors,
             "duration_ms": inv.duration_ms, "data_sources": sorted({t for q in state.get("queries", []) for t in q.get("tables", [])}),
             "query_count": len(state.get("queries", [])), "views": _safe(state.get("views") or []), "focus": _safe(state.get("focus")),
-            "analysis": _safe(state.get("analysis"))}
+            "analysis": _safe(state.get("analysis")),
+            # domain-first context the next turn builds on: what was asked, in which domain scope, what was found
+            "domain_scope": _safe(state.get("domain_scope")), "cross_domain_suggestions": _safe(state.get("cross_domain_suggestions") or []),
+            "question": state.get("question"), "basis_focus": _safe((state.get("context") or {}).get("focus")),
+            "findings": _safe([{"capability_id": i.get("capability_id"), "capability_name": i.get("capability_name"), "title": i.get("title"),
+                                "domain": i.get("domain"), "entity_type": i.get("entity_type"),
+                                "ids": [str(e["id"]) for e in i.get("affected_entities") or [] if e.get("id")][:50]}
+                               for i in insights_out if i.get("classification") != "hypothesis"][:8]),
+            "plan_view": _safe(_plan_view(db, state))}
+
+
+def _plan_view(db: Session, state: dict[str, Any]) -> dict[str, Any] | None:
+    """The analytical plan as the user sees it: domain scope, data sources, ordered steps with their status, and where Python ran."""
+    from app.agents import domain_scope
+    from app.models import AnalysisPlan
+
+    scope = state.get("domain_scope") or (state.get("plan") or {}).get("domain_scope")
+    plan_id = (state.get("analysis_plan") or {}).get("id")
+    p = db.get(AnalysisPlan, plan_id) if plan_id else None
+    pbs = {x["capability_id"]: x for x in state.get("playbooks") or []}
+    steps = []
+    if p is not None:
+        for st in sorted(p.steps, key=lambda x: x.seq):
+            ref = st.ref or {}
+            sub = []
+            if ref.get("kind") == "capability" and ref.get("key") in pbs:
+                sub = [{"name": x["name"], "type": x["type"], "python": x["type"] in ("python", "stats", "sandbox")} for x in pbs[ref["key"]]["steps"]]
+            steps.append({"id": st.step_id, "kind": st.kind, "title": st.title, "status": st.status, "duration_ms": st.duration_ms,
+                          "python": st.kind == "python" or bool(ref.get("uses_python")) or any(x["python"] for x in sub), "steps": sub})
+    elif (state.get("plan") or {}).get("kind") == "exploration":
+        steps = [{"id": f"e{i}", "kind": "python" if x["type"] == "python" else x["type"], "title": x["name"], "status": "completed",
+                  "python": x["type"] == "python", "steps": []} for i, x in enumerate(state["plan"].get("steps") or [], 1)]
+    if not steps and not scope:
+        return None
+    sources = sorted({t for q in state.get("queries", []) for t in q.get("tables", [])})
+    planned = sorted({e.get("source_table") for e in state.get("entities") or [] if e.get("source_table")})
+    return {"plan_id": plan_id, "status": p.status if p is not None else None, "category": (state.get("request_class") or {}).get("category"),
+            "domain_scope": scope, "scope_text": domain_scope.describe(scope), "data_sources": sources or planned,
+            "steps": steps, "uses_python": any(x["python"] for x in steps),
+            "python_note": "Python (pandas) runs inside the governed playbook engine and the secure sandbox; it only sees the query results above."}
 
 
 def _trend_dir(s: dict[str, Any]) -> str | None:

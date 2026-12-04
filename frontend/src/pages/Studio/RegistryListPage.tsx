@@ -9,7 +9,7 @@ import { Badge, Button, Dialog, DialogContent, DialogDescription, DialogFooter, 
 import { EmptyState, ErrorState, Loading, PageBody, PageHeader, StatusBadge } from "@/components/common";
 import { timeAgo } from "@/lib/utils";
 import { KIND_MAP } from "./kinds";
-import { IdentityPicker } from "./StudioOverviewPage";
+import { IdentityPicker } from "./IdentityPicker";
 
 const SIBLINGS: Record<string, string[]> = { query_template: ["query_template", "data_source"], data_source: ["query_template", "data_source"],
   capability_revision: ["capability_revision", "playbook_revision"], playbook_revision: ["capability_revision", "playbook_revision"] };
@@ -88,7 +88,7 @@ export default function RegistryListPage() {
         title={meta.plural}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            <Link to="/admin/studio" className="inline-flex items-center gap-1 text-blue-700 hover:underline"><ArrowLeft className="size-3" /> Studio</Link>
+            <Link to="/admin" className="inline-flex items-center gap-1 text-blue-700 hover:underline"><ArrowLeft className="size-3" /> Admin</Link>
             <span>{meta.description}</span>
           </span>
         }

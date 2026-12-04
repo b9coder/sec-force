@@ -181,6 +181,18 @@ Authoring: admin, sme (sme: own drafts only). Publish, unpublish, archive, react
 | GET / PUT | `/api/admin/prompts/settings` | `featured_limit`, `default_tab` |
 | GET | `/api/admin/prompts/analytics` | `from`, `to`, `domain`: totals, most used, low usage, by domain, over time, success rates, bookmark counts |
 
+### exports
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/investigations/{investigation_id}/views/{index}/export.csv` | Every record behind a data-request answer (`analysis.views[index]`, `kind = "records"`). The server re-runs the SQL it stored with that answer (never SQL from the client): re-validated, read-only, capped at the caller's policy `max_rows`, denied attributes masked, denied or over-sensitive entities refused (403). Headers: `X-Row-Count`, `X-Truncated`, `X-Row-Cap`. Each export is written to the Studio audit log. |
+
+Every chat answer also carries `domain_scope` (`mode` single|cross, `primary`, `domains`, `requested_by` default|question|user_approval|follow_up|picker|job, `reason`, `suggested`, `names`), `cross_domain_suggestions` (`domain`, `domain_name`, `why`, `path`, `question`), `plan_view` (`scope_text`, `data_sources`, `steps[]` with `kind`, `title`, `status`, `python` and the capability's playbook `steps`, `uses_python`, `plan_id`), `question` (the question the investigation answered) and `findings` (flagged entity ids per finding). A message such as *“Expand this analysis to Security Operations (SOC)”* re-runs the previous answer's question with that domain added (`domain_scope.requested_by = "user_approval"`); the user message is stored as typed.
+
+`POST /api/chat/conversations/{id}/messages` accepts `fresh: true` to ignore the previous answer's focus. After a records answer the message's `focus` is the working set (`entity_type = "records"`, `spec`, `record_ids`, `scope`, `label`, `title`, `row_count`); the next question refines, analyses or pivots from it unless it names another segment.
+
+A records view (`type = "data_table"`, `kind = "records"`) carries `entity`, `anchor` (`entity`, `ids`, `names`), `filters` (`{column: [values]}`), `columns`, `rows` (preview, up to 200), `row_count`, `truncated`, `row_cap`, `conditions` (`overdue`, `recurring`), `segments` (conditions on related entities: `entity`, `where` [`{column, op: bool|in, value|values}`], `label`, `matched`), `scope` (distinct ids per column, used to scope follow-up analyses), `follow_up`, `mode` (`records` or `analyze`), `profile` (`highlights`, `breakdowns`), `sql`, `hops` (relationship path), `data_sources` and `explanation`.
+
 ### misc
 
 | Method | Path | Summary |

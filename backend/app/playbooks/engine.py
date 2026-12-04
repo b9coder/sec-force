@@ -144,6 +144,16 @@ def _run_step(step: dict[str, Any], ctx: AnalysisContext, scope: dict[str, Any])
             raise PlaybookError("SQL step has no query")
         params = ctx.sql_params()
         params.update(resolve_refs(step.get("params") or {}, scope))
+        if ctx.population:
+            from app.analytics.population import restrict
+
+            query, extra, changed = restrict(query, ctx.population)
+            if changed:
+                params.update(extra)
+                ctx.values["population_restricted"] = True
+                note = f"Restricted to {ctx.population['label']} ({', '.join(sorted(ctx.population['tables']))})"
+                if note not in ctx.calculations:
+                    ctx.calculations.append(note)
         for k, v in list(params.items()):
             if v is None and k in ("ids",):
                 params[k] = []
@@ -199,7 +209,7 @@ def _relationship_step(step: dict[str, Any], ctx: AnalysisContext, scope: dict[s
     out = []
     for rk in rels:
         res = ctx.ontology.execute_relationship(ctx.executor, rk, source_ids=source_ids, limit=limit,
-                                                purpose=f"{ctx.capability.get('id')}: resolve {rk}")
+                                                purpose=f"{ctx.capability.get('id')}: resolve {rk}", population=ctx.population)
         rel = res["relationship"]
         entry = {**rel, "rows": res["row_count"], "truncated": res["truncated"], "sample": res["rows"][:3]}
         out.append(entry)

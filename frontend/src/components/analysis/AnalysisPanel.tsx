@@ -4,6 +4,7 @@ import type { AnalysisSummary } from "@/types";
 import { Badge, Section } from "@/components/ui";
 import { DataTable, SqlBlock } from "@/components/common";
 import { formatValue } from "@/lib/utils";
+import { CsvButton } from "./RecordsView";
 
 const CATEGORY_LABEL: Record<string, string> = {
   retrieval: "Data retrieval", descriptive: "Descriptive / comparative analysis", diagnostic: "Diagnostic analysis", discovery: "Autonomous discovery", unsupported: "Not supported by governed knowledge",
@@ -12,7 +13,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 /** Governed-analysis details of an answer: request type, plan, registered definitions used, metric comparisons, diagnosis, gaps. */
 export function AnalysisPanel({ analysis: a }: { analysis?: AnalysisSummary | null }) {
   if (!a || !a.category) return null;
-  const tables = (a.views ?? []).filter((v: any) => v.type === "data_table");
+  const tables = (a.views ?? []).filter((v: any) => v.type === "data_table" && v.kind !== "records"); // records render with the answer (RecordsView)
   const comps = (a.views ?? []).filter((v: any) => v.type === "metric_comparison");
   const d = a.diagnosis;
   const conformOk = (a.output_conformance ?? []).filter((c) => c.ok).length;
@@ -24,6 +25,7 @@ export function AnalysisPanel({ analysis: a }: { analysis?: AnalysisSummary | nu
             <Table2 className="size-4 text-blue-600" /> {v.title}
             <Badge variant="outline">approved query {v.query?.key} v{v.query?.version}</Badge>
             <span className="text-xs font-normal text-slate-500">{v.row_count} row(s) · {Object.entries(v.params ?? {}).filter(([k]) => !["as_of", "since"].includes(k)).map(([k, x]) => `${k} = ${x}`).join(", ")}</span>
+            <CsvButton className="ml-auto" name={v.title} columns={v.columns} rows={v.rows ?? []} />
           </div>
           <DataTable columns={(v.columns ?? []).filter((c: string) => !c.endsWith("_id"))} rows={v.rows ?? []} maxRows={50} />
           <div className="mt-2"><SqlBlock sql={v.sql} title="Approved SQL" maxHeight={160} /></div>
@@ -34,6 +36,7 @@ export function AnalysisPanel({ analysis: a }: { analysis?: AnalysisSummary | nu
           <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-slate-800">
             <Sigma className="size-4 text-blue-600" /> {v.title}
             {(v.metrics ?? []).map((m: any) => <Badge key={m.key} variant="outline">{m.name} v{m.version}</Badge>)}
+            <CsvButton className="ml-auto" name={v.title} columns={["dimension", ...(v.metrics ?? []).map((m: any) => m.key)]} rows={v.rows ?? []} />
           </div>
           <DataTable
             columns={["dimension", ...(v.metrics ?? []).map((m: any) => m.key)]}

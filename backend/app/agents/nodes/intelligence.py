@@ -15,6 +15,8 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
 from sqlalchemy import select
 
+from app.agents import data_request as dr
+from app.agents import working_set
 from app.agents import planning
 from app.agents.nodes.core import _rt, node
 from app.agents.state import AgentState
@@ -228,10 +230,67 @@ def refine_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
         keep = [c for c in caps if set(c.get("required_metrics") or []) & {m["key"] for m in ctx["metrics"]}]
         caps = (keep or caps)[:2]
         notes.append(f"registered metrics computed by {ctx['dimension']}; {len(caps)} supporting capabilit{'y' if len(caps) == 1 else 'ies'}")
+    # data requests ("show me the vulns on pro-db-0077", "export critical incidents") and follow-ups on the records an earlier answer
+    # returned ("analyze these vulns", "only the overdue ones"): the records come first, and analyses are scoped to them
+    out_extra: dict[str, Any] = {}
+    question = state.get("question") or ""
+    spec, ws = None, None
+    if not state.get("explore"):
+        try:
+            ws = working_set.resolve(rt["ontology"], rt["executor"], question, (state.get("context") or {}).get("focus"))
+            if ws:
+                spec = ws["spec"]
+            elif dr.wants_records(question, cat, bool(ctx.get("query"))):
+                spec = dr.plan(rt["ontology"], rt["executor"], question)
+            elif working_set.ANALYSE.search(question.lower()) and not ctx.get("query") and cat != "diagnostic":
+                # "analyze the vulns of internet-facing apps": analysis of a named segment, not of the whole estate
+                cand = dr.plan(rt["ontology"], rt["executor"], question)
+                if cand and (cand.get("anchor") or cand.get("segments") or cand.get("filters") or cand.get("conditions")):
+                    spec = cand
+        except Exception as e:  # never block the analysis on record planning
+            spec, ws = None, None
+            notes.append(f"record retrieval not planned: {str(e)[:120]}")
+    if spec:
+        mode = ws["mode"] if ws else ("analyze" if working_set.ANALYSE.search(question.lower()) else "records")
+        out_extra["data_request"] = {**spec, "mode": mode, "follow_up": bool(ws), "pivot": bool(ws and ws["pivot"]), "label": (ws or {}).get("label")}
+        if ws:
+            notes.append(f"follow-up on {ws['label']}" + (" (pivot to related records)" if ws["pivot"] else "")
+                         + ("; narrowed" if ws.get("narrowed") else "") + f"; mode {mode}")
+            if cat in ("unsupported", "retrieval") and mode == "analyze":
+                out_extra["request_class"] = {**cls, "category": "discovery", "reasons": list(cls.get("reasons") or []) + ["analysis of the conversation's working set"]}
+                out_extra["business_context"] = {**ctx, "query": None, "unknown_measure": None, "expected_outputs": ["data_table", "security_signal"]}
+                cat = "discovery"
+        else:
+            a = spec.get("anchor")
+            notes.append(f"records requested: {spec['target_name']} records" + (f" for {a['entity']} {', '.join(dict.fromkeys(a['names']))}" if a else ""))
+        # read the records now: the analyses below are scoped to what they contain (their applications, servers, CVEs, components…)
+        try:
+            from app.playbooks.engine import get_as_of
+
+            eff = policies.effective_policy(db, domains=[d["key"] for d in state.get("domains", [])] or None, role=_role(state))
+            records = dr.execute(rt["ontology"], rt["executor"], out_extra["data_request"], policy=eff, as_of=get_as_of(rt["executor"]))
+            records.update(mode=mode, follow_up=bool(ws), working_set_label=(ws or {}).get("label") if ws and not ws.get("narrowed") and not ws.get("pivot") else None)
+            out_extra["records"] = records
+        except Exception as e:
+            records = None
+            notes.append(f"records not read here ({str(e)[:120]}); retried when the plan runs")
+        caps, aside, scope_note = _scoped_capabilities(db, rt, caps, records, mode, spec)
+        set_aside += aside
+        notes.append(scope_note)
+        if records and records.get("scope"):
+            out_extra["scope_by_column"] = records["scope"]
+            if records["scope"].get("application_id"):
+                out_extra["scope_ids"] = records["scope"]["application_id"]
     # a subject-specific diagnosis has nothing to diagnose without a subject
-    if not state.get("scope_ids"):
+    if not (state.get("scope_ids") or out_extra.get("scope_ids")):
         for c in [c for c in caps if c.get("playbook_key") == "posture_deterioration_diagnosis"]:
             set_aside.append({"id": c["id"], "reason": "needs a named subject to diagnose"})
+            caps.remove(c)
+    # domain-first: nothing outside the request's domain scope (another domain only when asked for or approved)
+    in_scope = {d["key"] for d in state.get("domains", [])}
+    if in_scope and state.get("mode", "interactive") == "interactive" and not state.get("requested_capabilities"):
+        for c in [c for c in caps if c.get("domain") not in in_scope]:
+            set_aside.append({"id": c["id"], "reason": f"{c.get('domain')} is outside the domain scope of this request"})
             caps.remove(c)
     # governance: agents only run published capabilities whose playbook is published
     ok = []
@@ -244,9 +303,59 @@ def refine_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
         else:
             ok.append(c)
     caps = ok
-    return {"capabilities": caps, "_summary": "; ".join(notes) or f"Kept {len(caps)} catalog capabilit{'y' if len(caps) == 1 else 'ies'} for a {cat} request.",
+    return {**out_extra, "capabilities": caps, "_summary": "; ".join(notes) or f"Kept {len(caps)} catalog capabilit{'y' if len(caps) == 1 else 'ies'} for a {cat} request.",
             "_details": {"category": cat, "capabilities": [{"id": c["id"], "category": c.get("category"), "why": c.get("selection_reason")} for c in caps],
                          "set_aside": set_aside}}
+
+
+def _scoped_capabilities(db, rt: dict[str, Any], selected: list[dict[str, Any]], records: dict[str, Any] | None, mode: str,
+                         spec: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
+    """Catalog analyses that can be restricted to the records' own ids (applications, servers, CVEs, components…).
+
+    A capability ranks entities by an id column (`parameters.id_column`); it is kept only when the records carry values for that
+    column, and it then runs over those values alone. Enterprise-wide trends and rankings of other entities are set aside:
+    they describe the estate, not these records.
+    """
+    scope = (records or {}).get("scope") or {}
+    limit = 4 if mode == "analyze" else 2
+    if not scope:
+        return selected[:limit], [{"id": c["id"], "reason": "kept to the most relevant analyses for a record request"} for c in selected[limit:]], \
+            f"additional analysis: {min(len(selected), limit)} capabilit{'y' if min(len(selected), limit) == 1 else 'ies'}"
+    target = rt["ontology"].entity(spec["target"])
+    dom = target.domain if target else None
+    active = [capability_to_dict(c) for c in db.scalars(select(Capability).where(Capability.status == "active"))]
+    order = {"application_id": 0, "server_id": 1, "cve_id": 2, "component": 3, "category": 4, "asset_id": 1, "vendor_id": 0, "team_id": 5}
+    picked: list[tuple[float, dict[str, Any]]] = []
+    sel_ids = [c["id"] for c in selected]
+    for c in active:
+        col = (c.get("parameters") or {}).get("id_column")
+        n = len(scope.get(col) or [])
+        if not col or not n or c.get("playbook_key") == "posture_deterioration_diagnosis":
+            continue
+        if c["domain"] != dom and not (c["id"] in sel_ids and col.endswith("_id")):
+            continue  # another domain's analysis only when it ranks the same kind of entity (e.g. applications)
+        score = (10 if c["id"] in sel_ids else 0) - order.get(col, 6) + c.get("priority", 50) / 100
+        picked.append((score, {**c, "selection_reason": f"scoped to the {n} {col.replace('_id', '').replace('_', ' ')}(s) in these records"}))
+    picked.sort(key=lambda x: -x[0])
+    kept, seen_cols = [], {}
+    for _s, c in picked:  # variety: at most two analyses per id column
+        col = c["parameters"]["id_column"]
+        if seen_cols.get(col, 0) >= 2:
+            continue
+        seen_cols[col] = seen_cols.get(col, 0) + 1
+        kept.append(c)
+        if len(kept) >= limit:
+            break
+    apps = scope.get("application_id") or []
+    if mode == "analyze" and len(apps) == 1:  # one application in the set: diagnose its posture too
+        diag = next((c for c in active if c.get("playbook_key") == "posture_deterioration_diagnosis" and c["domain"] == dom), None)
+        if diag:
+            kept.append({**diag, "selection_reason": "the records belong to a single application: diagnose its posture"})
+    kept_ids = {c["id"] for c in kept}
+    aside = [{"id": c["id"], "reason": "describes the whole estate or other entities, not these records"} for c in selected if c["id"] not in kept_ids]
+    cols = sorted({(c.get("parameters") or {}).get("id_column") for c in kept if (c.get("parameters") or {}).get("id_column")})
+    return kept, aside, (f"{len(kept)} analys{'is' if len(kept) == 1 else 'es'} scoped to the records' {', '.join(cols)}" if kept
+                         else "no catalog analysis can be restricted to these records; the answer profiles them directly")
 
 
 # ----------------------------------------------------------------------------- 4. policy enforcement
@@ -432,6 +541,29 @@ def orchestrate_analysis(state: AgentState, config: RunnableConfig) -> dict[str,
         except Exception as e:  # recorded at step level; retryable from the plan page
             _mark(s, "failed", error=f"{type(e).__name__}: {str(e)[:300]}", t0=t0)
             errs.append(f"Approved query failed: {str(e)[:200]}")
+    # requested records (data requests): governed retrieval along ontology relationships, shown before any analysis
+    records = state.get("records")
+    if records:
+        views.insert(0, records)
+        _mark(_step(plan, "query", "records"), "completed", {"rows": records["row_count"], "returned": records["returned"],
+                                                             "truncated": records["truncated"], "path": records["path"]})
+        lines.append(f"{records['row_count']} {records['entity_name'].lower()} record(s) retrieved")
+    elif state.get("data_request"):
+        s, t0 = _step(plan, "query", "records"), time.perf_counter()
+        try:
+            from app.playbooks.engine import get_as_of
+
+            records = dr.execute(rt["ontology"], ex, state["data_request"], policy=eff, as_of=get_as_of(ex))
+            views.insert(0, records)
+            _mark(s, "completed", {"rows": records["row_count"], "returned": records["returned"], "truncated": records["truncated"],
+                                   "path": records["path"]}, t0=t0)
+            lines.append(f"{records['row_count']} {records['entity_name'].lower()} record(s) retrieved")
+        except PermissionError as e:
+            _mark(s, "failed", error=str(e), t0=t0)
+            errs.append(f"Records not retrieved: {e}")
+        except Exception as e:
+            _mark(s, "failed", error=f"{type(e).__name__}: {str(e)[:300]}", t0=t0)
+            errs.append(f"Record retrieval failed: {str(e)[:200]}")
     # registered metrics by dimension
     dim = ctx.get("dimension")
     for m in (ctx.get("metrics") or [])[:3] if cls.get("category") == "descriptive" and dim else []:
@@ -465,7 +597,7 @@ def orchestrate_analysis(state: AgentState, config: RunnableConfig) -> dict[str,
             lines.append(f"explored {len(explored)} relationship(s) of the subject")
     if plan is not None:
         db.commit()
-    out: dict[str, Any] = {"analysis_views": views, "metric_results": metric_results, "retrieval": retrieval}
+    out: dict[str, Any] = {"analysis_views": views, "metric_results": metric_results, "retrieval": retrieval, "records": records}
     if errs:
         out["errors"] = errs
     return {**out, "_summary": "; ".join(lines) or "No additional orchestration needed.", "_status": "error" if errs and not (views or lines) else "ok",
@@ -524,6 +656,8 @@ def guard_adhoc(fn: Callable) -> Callable:
         cls = (state.get("request_class") or {}).get("category")
         if cls == "unsupported":
             why = "the request has no governed definition; inventing SQL for it would invent a metric"
+        elif state.get("records"):
+            why = "the requested records were retrieved through the ontology"
         elif state.get("retrieval") or state.get("metric_results"):
             why = "an approved query or registered metric already answered the request"
         else:
@@ -533,7 +667,7 @@ def guard_adhoc(fn: Callable) -> Callable:
     def wrapper(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         cls = (state.get("request_class") or {}).get("category")
         allowed = (state.get("policy") or {}).get("allow_adhoc_sql", True)
-        if cls == "unsupported" or state.get("retrieval") or state.get("metric_results") or not allowed:
+        if cls == "unsupported" or state.get("retrieval") or state.get("metric_results") or state.get("records") or not allowed:
             return skipped(state, config)
         return fn(state, config)
 
@@ -649,10 +783,15 @@ def investigate_further(state: AgentState, config: RunnableConfig) -> dict[str, 
     started = (getattr(ex, "run_context", None) or {}).get("started", time.time())
     if time.time() - started > float(eff.get("max_duration_seconds", 600)) * 0.7:
         return {"_summary": "Skipped: investigation is close to its time budget.", "_status": "skipped"}
-    cand = []
+    cand, outside = [], []
+    in_scope = {d["key"] for d in state.get("domains", [])}
     for s in top:
         cap = db.get(Capability, s["capability_id"])
         for f in (cap.follow_ups if cap else []) or []:
+            fc = db.get(Capability, f)
+            if in_scope and fc is not None and fc.domain not in in_scope and state.get("mode", "interactive") == "interactive":
+                outside.append({"capability": f, "domain": fc.domain, "because": s["title"]})  # offered, not run
+                continue
             if f not in ran and f not in [c for c, _ in cand]:
                 cand.append((f, s["title"]))
     picks = cand[: min(2, budget_caps)] if budget_q > 10 else []
@@ -691,7 +830,7 @@ def investigate_further(state: AgentState, config: RunnableConfig) -> dict[str, 
     validated = [s for s in new_sigs if (s.get("evidence") or {}).get("rows")]
     return {"signals": list(state.get("signals") or []) + validated, "results": list(state.get("results") or []) + results,
             "_summary": f"Plan revised with {len(added)} follow-up investigation(s): " + ", ".join(f"{a['capability']} ({a['signals']} signal(s))" for a in added),
-            "_details": {"added": added}}
+            "_details": {"added": added, "outside_domain_scope": outside}}
 
 
 # ----------------------------------------------------------------------------- 11. findings + evidence
@@ -715,6 +854,25 @@ def with_requested_count(fn: Callable) -> Callable:
     return wrapper
 
 
+def _scope_note(state: AgentState) -> str:
+    """Which domain(s) the answer used and why; for a single domain, the other domains its findings connect to."""
+    scope = state.get("domain_scope") or {}
+    if not scope or state.get("mode", "interactive") != "interactive" or not scope.get("domains"):
+        return ""
+    names = scope.get("names") or {}
+    doms = [names.get(d, d) for d in scope["domains"]]
+    if scope.get("mode") == "cross":
+        corr = sum(1 for i in state.get("insights") or [] if i.get("correlated_with"))
+        return (f"\n\n_Scope: cross-domain ({', '.join(doms)}). {scope.get('reason', '')}"
+                + (f" {corr} cross-domain link(s) are corroborated by the other domain's own analyses." if corr else "") + "_")
+    sugg = state.get("cross_domain_suggestions") or []
+    text = f"\n\n_Scope: {doms[0]} only, the narrowest relevant domain; other domains were not queried._"
+    if sugg:
+        text += ("\n\n**Related domains (not analysed):** " + " ".join(x["why"] for x in sugg)
+                 + " Choose *" + "* or *".join(x["question"] for x in sugg[:2]) + "* to correlate them with these findings.")
+    return text
+
+
 def findings_with_context(fn: Callable) -> Callable:
     """Narrative for registry-driven answers (approved query, registered metrics, gaps); otherwise the core narrative plus the diagnosis."""
 
@@ -728,9 +886,24 @@ def findings_with_context(fn: Callable) -> Callable:
         return {"narrative": text, "follow_ups": _follow_ups(state), "_summary": "Narrative generated from governed results (approved query / registered metrics / gap)."}
 
     def wrapper(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
+        out = answer(state, config)
+        if state.get("approved") is False:
+            return out
+        note = _scope_note(state)
+        if note:
+            (_rt(config).get("emit") or (lambda *_: None))("token", {"text": note})
+            out["narrative"] = (out.get("narrative") or "") + note
+        sugg = [x["question"] for x in state.get("cross_domain_suggestions") or []]
+        if sugg:
+            out["follow_ups"] = list(dict.fromkeys(sugg[:2] + list(out.get("follow_ups") or [])))[:6]
+        return out
+
+    def answer(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         cls = (state.get("request_class") or {}).get("category")
         if state.get("approved") is False:
             return fn(state, config)
+        if state.get("records") or (state.get("data_request") and not state.get("insights")):
+            return records_first(state, config)
         if cls == "unsupported" or (state.get("retrieval") and not state.get("insights")) or (state.get("metric_results") and not state.get("insights")):
             return own(state, config)
         out = fn(state, config)
@@ -741,8 +914,77 @@ def findings_with_context(fn: Callable) -> Callable:
             out["narrative"] = (out.get("narrative") or "") + extra
         return out
 
+    def records_first(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
+        """Data requests: the requested records lead (count, scope, what stands out), then the additional analysis."""
+        emit = _rt(config).get("emit") or (lambda *_: None)
+        head = _records_narrative(state)
+        emit("token", {"text": head})
+        follow = _follow_ups(state)
+        if not state.get("insights"):
+            if (state.get("records") or {}).get("mode") == "analyze":
+                more = ("\n\n**Additional analysis**\n\nNone of the catalog analyses that can be restricted to these records flagged them "
+                        "against their peers; the profile above is the full picture.")
+                emit("token", {"text": more})
+                head += more
+            extra = _extra_sections(state)
+            if extra:
+                emit("token", {"text": extra})
+            return {"narrative": head + extra, "follow_ups": follow, "_summary": "Narrative generated from the retrieved records and their profile."}
+        v = state.get("records") or {}
+        analyze = v.get("mode") == "analyze"
+        sep = "\n\n**Additional analysis**\n\n" if not analyze else "\n\n**Additional analysis: signals within this set**\n\n"
+        emit("token", {"text": sep})
+        scoped_q = state.get("question", "")
+        if v.get("follow_up"):
+            scoped_q = f"{scoped_q} (scope: {v.get('working_set_label') or v.get('title')}; every finding below is restricted to these records)"
+        out = fn({**state, "question": scoped_q}, config)
+        extra = _extra_sections(state)
+        if extra:
+            emit("token", {"text": extra})
+        out["narrative"] = head + sep + (out.get("narrative") or "") + extra
+        out["follow_ups"] = list(dict.fromkeys(follow + list(out.get("follow_ups") or [])))[:5]
+        return out
+
     wrapper.__name__ = "generate_findings"
     return wrapper
+
+
+def _records_narrative(state: AgentState) -> str:
+    v = state.get("records")
+    req = state.get("data_request") or {}
+    if not v:
+        errs = [e for e in state.get("errors") or [] if e.startswith(("Records not retrieved", "Record retrieval failed"))]
+        return f"**I couldn't retrieve the requested {req.get('target_name', 'records').lower()} records.** " + (errs[-1] if errs else "")
+    plural = dr._plural(v["entity_name"])
+    if v.get("mode") == "analyze" and v["row_count"]:
+        n = v["row_count"]
+        what = f"{n} {plural if n != 1 else v['entity_name'].lower()}"
+        text = (f"**Analysis of {v.get('working_set_label') or 'the ' + what}** — {v['title'][0].lower()}{v['title'][1:]}. "
+                + (f"I re-read the {what}" if v.get("follow_up") else f"I retrieved the {what}")
+                + " and ran only the analyses that can be restricted to them; enterprise-wide trends are left out. "
+                  "The records are in the table below (**Download CSV** exports them).")
+        hl = (v.get("profile") or {}).get("highlights") or []
+        if hl:
+            text += "\n\n**What stands out in this set**\n" + "".join(f"- {h}\n" for h in hl[:10])
+        return text
+    if not v["row_count"]:
+        where = f" for {v['anchor']['entity']} {', '.join(v['anchor']['names'][:3])}" if v.get("anchor") else ""
+        flt = "; ".join(f"{c.replace('_', ' ')} = {', '.join(vals)}" for c, vals in (v.get("filters") or {}).items())
+        return f"**No {plural} found{where}**" + (f" with {flt}" if flt else "") + f". Searched {', '.join(v['data_sources'])}."
+    n = v["row_count"]
+    if n > len(v["rows"]):
+        exported = min(n, v["row_cap"])
+        shown = (f" The table below shows the first {len(v['rows'])}; **Download CSV** exports {'all ' if exported == n else ''}{exported}"
+                 + (f" (capped at {v['row_cap']} rows by policy)" if exported < n else "") + ".")
+    else:
+        shown = " All of them are in the table below, and **Download CSV** exports them."
+    text = f"**Found {n} {plural if n != 1 else v['entity_name'].lower()}** — {v['title'][0].lower() + v['title'][1:]}.{shown}"
+    hl = (v.get("profile") or {}).get("highlights") or []
+    if hl:
+        text += "\n\n**What stands out in these records**\n" + "".join(f"- {h}\n" for h in hl[:8])
+    if v.get("path"):
+        text += f"\n_Retrieved via the ontology relationship path {v['path']}, from {', '.join(v['data_sources'])}._"
+    return text
 
 
 def _fmt(v: Any, fmt: str | None, unit: str | None = None) -> str:
@@ -809,6 +1051,24 @@ def _extra_sections(state: AgentState) -> str:
 def _follow_ups(state: AgentState) -> list[str]:
     cls = (state.get("request_class") or {}).get("category")
     ctx = state.get("business_context") or {}
+    if state.get("records"):
+        v = state["records"]
+        a, ent, pl = v.get("anchor"), v["entity_name"].lower(), dr._plural(v["entity_name"])
+        cols, conds, filters = set(v.get("columns") or []), set(v.get("conditions") or []), v.get("filters") or {}
+        out = []
+        if v.get("mode") != "analyze" and v["row_count"]:
+            out.append(f"Analyze these {pl} and show me interesting insights")
+        if "sla_due_at" in cols and "overdue" not in conds and v["row_count"] > 1:
+            out.append("Show only the ones past their due date")
+        sev = next((b for b in (v.get("profile") or {}).get("breakdowns") or [] if b["column"] == "severity"), None)
+        if sev and len(sev["items"]) > 1 and "severity" not in filters:
+            out.append(f"Show only the {sev['items'][0]['value']} ones")
+        if "is_recurrence" in cols and "recurring" not in conds and any("recurrence" in h for h in (v.get("profile") or {}).get("highlights") or []):
+            out.append("Show only the recurring ones")
+        apps = (v.get("scope") or {}).get("application_id") or []
+        if a and a["entity"] == "application" and len(apps) == 1:
+            out.append(f"Why is the vulnerability posture of {a['names'][0]} deteriorating?")
+        return out[:4]
     if cls == "unsupported":
         return ["Compare remediation performance across application owners.", "Which applications are not remediating vulnerabilities effectively?"]
     if state.get("retrieval"):
@@ -848,7 +1108,9 @@ def assemble_evidence(state: AgentState, config: RunnableConfig) -> dict[str, An
                   "steps": len(plan.steps) if plan else 0}, "methodology": sorted({s.get("methodology", "")[:200] for s in state.get("insights") or [] if s.get("methodology")}),
                   "findings": [{"rank": s.get("rank"), "title": s["title"], "severity": s.get("severity"), "confidence": s.get("confidence"),
                                 "classification": s.get("classification")} for s in state.get("insights") or [] if s.get("classification") != "hypothesis"],
-                  "hypotheses": [s["title"] for s in state.get("insights") or [] if s.get("classification") == "hypothesis"],
+                  "hypotheses": ([s["title"] for s in state.get("insights") or [] if s.get("classification") == "hypothesis"]
+                                 or list(dict.fromkeys(h for s in state.get("insights") or [] for h in (s.get("hypotheses") or [])))[:5]
+                                 or ["No open hypotheses: every result above is an evidence-backed finding."]),
                   "evidence": [{"title": s["title"], "rows": (s.get("evidence") or {}).get("row_count")} for s in state.get("insights") or []],
                   "conclusions": (state.get("narrative") or "")[:1500], "recommendations": [s.get("recommended_action") for s in state.get("insights") or [] if s.get("recommended_action")][:10],
                   "limitations": ["Capabilities run within the policy budget; not every catalog capability was executed.", "Synthetic dataset."]}
@@ -870,8 +1132,14 @@ def assemble_evidence(state: AgentState, config: RunnableConfig) -> dict[str, An
     if plan is not None:
         plan.lineage = registry_safe({**(plan.lineage or {}), **lineage})
         failed = any(s.status == "failed" for s in plan.steps)
+        corr = next((x for x in plan.steps if (x.ref or {}).get("kind") == "cross_domain" and x.status == "pending"), None)
+        if corr is not None:
+            xs = [i for i in state.get("insights") or [] if i.get("cross_domain")]
+            _mark(corr, "completed", {"cross_domain_links": len(xs), "corroborated": sum(1 for i in xs if i.get("correlated_with"))})
         for s in plan.steps:
-            if s.status == "pending":
+            if s.status == "pending" and s.kind in ("validate", "llm") and state.get("approved", True) and not (s.ref or {}).get("kind"):
+                _mark(s, "completed")  # validate_signals and generate_findings have run by now
+            elif s.status == "pending":
                 s.status = "skipped" if state.get("approved", True) else "cancelled"
         if plan.status in ("running", "approved"):
             planning.transition(plan, "failed" if failed and not (state.get("insights") or state.get("analysis_views")) else "completed",

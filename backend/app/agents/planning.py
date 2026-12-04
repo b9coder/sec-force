@@ -240,6 +240,15 @@ def build_plan_spec(state: dict[str, Any], *, classification: dict[str, Any], co
         add("respond", "Explain the limitation and point to related registered metrics", {"metrics": [m["key"] for m in context.get("metrics", [])]})
     else:
         metric_steps = []
+        dreq = state.get("data_request")
+        if dreq:
+            a = dreq.get("anchor")
+            rec = add("query", f"Retrieve the requested {dreq['target_name'].lower()} records"
+                      + (f" for {a['entity']} {', '.join(list(dict.fromkeys(a['names']))[:3])}" if a else ""),
+                      {"kind": "records", "key": "records", "entity": dreq["target"], "anchor": a and {k: a[k] for k in ("entity", "ids")},
+                       "path": [p["relationship"] for p in (a or {}).get("path", [])], "filters": dreq.get("filters") or []})
+            add("validate", "Check the records against the data_table schema", {"kind": "output_schema", "key": "data_table"}, [rec])
+            metric_steps.append(rec)
         if cat == "descriptive" and context.get("metrics") and context.get("dimension"):
             for m in context["metrics"][:3]:
                 if context["dimension"] in m["dimensions"]:
@@ -264,6 +273,12 @@ def build_plan_spec(state: dict[str, Any], *, classification: dict[str, Any], co
             add("capability", "Follow-up investigations of supported factors (within budget)", {"kind": "follow_up", "dynamic": True}, cap_steps,
                 condition="a supported factor recommends a follow-up capability")
         dep = metric_steps + cap_steps
+        ds = state.get("domain_scope") or {}
+        if ds.get("mode") == "cross" and cap_steps:
+            names = [(ds.get("names") or {}).get(d, d) for d in ds.get("domains") or []]
+            dep.append(add("relationship", f"Correlate findings across {', '.join(names)}: follow ontology relationships from flagged entities "
+                           "into the other domains and check which linked records those domains' own analyses flagged",
+                           {"kind": "cross_domain", "domains": ds.get("domains")}, cap_steps))
         if not dep and state.get("entities") and policy.get("allow_adhoc_sql", True):
             dep = [add("sql", "Exploratory governed SQL (no capability matched)", {"kind": "adhoc"})]
         v = add("validate", "Validate signals (evidence, confidence, completeness) and output schemas", {}, dep)
@@ -271,6 +286,7 @@ def build_plan_spec(state: dict[str, Any], *, classification: dict[str, Any], co
     spec = {
         "objective": context.get("objective") or state.get("question", ""),
         "scope": {"domains": [d["key"] for d in state.get("domains", [])], "primary_domain": state.get("primary_domain"),
+                  "domain_scope": {k: (state.get("domain_scope") or {}).get(k) for k in ("mode", "requested_by", "reason", "suggested")},
                   "subject_ids": state.get("scope_ids") or [], "subject_names": context.get("subject_names") or [],
                   "time_window_days": state.get("lookback_days") or (state.get("understanding") or {}).get("time_window_days"),
                   "requested_count": classification.get("requested_count")},

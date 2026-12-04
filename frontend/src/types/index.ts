@@ -385,8 +385,51 @@ export interface MessageMeta {
   duration_ms?: number;
   query_count?: number;
   views?: ExplorationView[];
-  focus?: { entity_type: string; ids: string[]; names: string[]; view?: string } | null;
+  focus?: { entity_type: string; ids?: string[]; names?: string[]; view?: string; label?: string; title?: string; row_count?: number; entity_name?: string } | null;
   analysis?: AnalysisSummary | null;
+  domain_scope?: DomainScope | null;
+  cross_domain_suggestions?: CrossDomainSuggestion[];
+  plan_view?: PlanView | null;
+  question?: string;
+}
+
+/* ---------------------------------------------------------------- domain-first analysis */
+export interface DomainScope {
+  mode: "single" | "cross";
+  primary: string | null;
+  domains: string[];
+  /** default | question | user_approval | follow_up | picker | job */
+  requested_by: string;
+  reason: string;
+  suggested?: string[];
+  names?: Record<string, string>;
+}
+export interface CrossDomainSuggestion {
+  domain: string;
+  domain_name: string;
+  question: string;
+  why: string;
+  path?: string;
+}
+export interface PlanViewStep {
+  id: string;
+  kind: string;
+  title: string;
+  status: string;
+  duration_ms?: number | null;
+  python: boolean;
+  steps: { name: string; type: string; python: boolean }[];
+}
+export interface PlanView {
+  plan_id?: string | null;
+  status?: string | null;
+  category?: string | null;
+  domain_scope?: DomainScope | null;
+  scope_text: string;
+  data_sources: string[];
+  steps: PlanViewStep[];
+  uses_python: boolean;
+  python_note?: string;
 }
 
 /* ---------------------------------------------------------------- conversational exploration views */
@@ -394,7 +437,7 @@ export interface ViewQuery { purpose: string; sql: string; rows?: number; status
 export interface ViewStep { type: string; name: string; detail: string }
 export interface Driver { factor: string; label: string; value: number | null; median: number | null; contribution: number; text: string }
 export interface AppIdentity { id: string; name: string; business_unit: string; criticality: string; environment: string; internet_facing: boolean; owner?: string; team?: string }
-interface ViewBase { title: string; entity_type: string; as_of: string; queries?: ViewQuery[]; analysis_steps?: ViewStep[] }
+interface ViewBase { title: string; entity_type: string; as_of: string; queries?: ViewQuery[]; analysis_steps?: ViewStep[]; excluded_domains?: { domain: string; what: string }[] }
 export interface RankedTableView extends ViewBase {
   type: "ranked_table";
   lens: "risk" | "remediation";

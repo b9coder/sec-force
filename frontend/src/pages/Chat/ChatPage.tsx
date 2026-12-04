@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, MessageSquarePlus, Radar, Send, Square, Trash2 } from "lucide-react";
+import { Bot, Crosshair, MessageSquarePlus, Radar, Send, Square, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, streamPost } from "@/services/api";
 import { useConversations, useDomains } from "@/hooks/queries";
@@ -82,7 +82,7 @@ export default function ChatPage() {
     if (!content || busy) return;
     setInput("");
     const cid = await ensureConversation();
-    await runStream(`/api/chat/conversations/${cid}/messages`, { content, domain }, content, cid);
+    await runStream(`/api/chat/conversations/${cid}/messages`, { content, domain, fresh: scopeCleared }, content, cid);
   }
 
   /** A Prompt Library prompt goes through the same chat workflow as a typed question (POST /api/prompts/{id}/execute). */
@@ -112,6 +112,10 @@ export default function ChatPage() {
   }
 
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
+  // the records the latest answer returned: follow-ups ("analyze these", "only the overdue ones") apply to them until cleared
+  const workingSet = lastAssistant?.meta?.focus?.entity_type === "records" ? lastAssistant.meta.focus : null;
+  const [clearedFor, setClearedFor] = React.useState<string | null>(null);
+  const scopeCleared = !!workingSet && clearedFor === lastAssistant?.id;
 
   return (
     <div className="flex h-full">
@@ -210,6 +214,27 @@ export default function ChatPage() {
         </div>
 
         <div className="border-t bg-white px-5 py-3">
+          {workingSet && (
+            <div className="mx-auto mb-2 flex max-w-4xl items-center gap-2 text-[12px]" data-testid="working-set">
+              <Crosshair className={cn("size-3.5", scopeCleared ? "text-slate-400" : "text-blue-600")} />
+              {scopeCleared ? (
+                <>
+                  <span className="text-slate-500">Next question starts fresh, across all data.</span>
+                  <button className="text-blue-700 hover:underline" onClick={() => setClearedFor(null)}>Keep working on {workingSet.label ?? "the previous records"}</button>
+                </>
+              ) : (
+                <>
+                  <span className="text-slate-600">
+                    Follow-ups apply to <b className="font-medium text-slate-800">{workingSet.label ?? "the previous records"}</b>
+                    {workingSet.title ? <span className="text-slate-500"> · {workingSet.title}</span> : null}
+                  </span>
+                  <button aria-label="Clear working set" className="ml-1 inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 text-slate-500 hover:bg-slate-50" onClick={() => setClearedFor(lastAssistant!.id)}>
+                    <X className="size-3" /> Clear
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           <div className="mx-auto flex max-w-4xl items-end gap-2">
             <Textarea
               rows={2}

@@ -10,7 +10,7 @@ import type { PromptDetail, PromptItem, PromptVariable } from "@/types";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, NativeSelect, Switch, Table, TBody, TD, TH, THead, TR, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from "@/components/ui";
 import { ErrorState, ListInput, Loading, PageBody, PageHeader, StatusBadge } from "@/components/common";
 import { PromptCard } from "@/components/prompts/PromptCard";
-import { IdentityPicker } from "@/pages/Studio/StudioOverviewPage";
+import { IdentityPicker } from "@/pages/Studio/IdentityPicker";
 import { EXECUTION_TYPE_LABELS, PROMPT_ICONS, placeholders, promptIcon, resolvePromptText } from "@/lib/prompts";
 import { formatDateTime } from "@/lib/utils";
 

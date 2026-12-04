@@ -125,6 +125,7 @@ class ConversationIn(BaseModel):
 class ChatIn(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
     domain: str | None = None
+    fresh: bool = False  # ignore the previous answer's focus / working set
 
 
 class DiscoveryIn(BaseModel):

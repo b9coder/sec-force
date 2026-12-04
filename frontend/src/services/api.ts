@@ -33,7 +33,7 @@ export function setIdentity(v: { user: string; role: string } | null) {
   if (v) localStorage.setItem(IDENTITY_KEY, JSON.stringify(v));
   else localStorage.removeItem(IDENTITY_KEY);
 }
-function identityHeaders(): Record<string, string> {
+export function identityHeaders(): Record<string, string> {
   const id = getIdentity();
   return id ? { "X-SecForce-User": id.user, "X-SecForce-Role": id.role } : {};
 }

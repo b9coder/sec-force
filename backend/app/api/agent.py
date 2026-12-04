@@ -62,7 +62,8 @@ def _stream(work: Callable[[Callable[[str, dict], None]], dict[str, Any]]) -> St
 
 def _message_meta(result: dict[str, Any]) -> dict[str, Any]:
     keys = ("investigation_id", "status", "insights", "follow_ups", "adhoc", "domains", "entities", "relationships", "capabilities",
-            "blocked_capabilities", "data_sources", "plan", "errors", "duration_ms", "query_count", "views", "focus", "analysis")
+            "blocked_capabilities", "data_sources", "plan", "errors", "duration_ms", "query_count", "views", "focus", "analysis",
+            "domain_scope", "cross_domain_suggestions", "question", "basis_focus", "findings", "plan_view")
     return _safe({k: result.get(k) for k in keys})
 
 
@@ -105,11 +106,26 @@ def delete_conversation(cid: str, db: Session = Depends(get_db)):
         db.commit()
 
 
+def _previous(c: Conversation) -> dict[str, Any] | None:
+    """The latest answer's question, domain scope, findings and suggestions: follow-ups keep its scope, expansions re-run it."""
+    for m in sorted(c.messages, key=lambda m: m.created_at, reverse=True):
+        if m.role == "assistant" and (m.meta or {}).get("question"):
+            meta = m.meta
+            return {k: meta.get(k) for k in ("question", "domain_scope", "findings", "cross_domain_suggestions", "basis_focus", "focus")}
+    return None
+
+
 def _last_focus(c: Conversation) -> dict[str, Any] | None:
     """The entities the latest answer was about, so "these", "it" or "the second one" can refer to them."""
+    latest = True
     for m in sorted(c.messages, key=lambda m: m.created_at, reverse=True):
-        if m.role == "assistant" and (m.meta or {}).get("focus"):
-            return m.meta["focus"]
+        if m.role != "assistant":
+            continue
+        f = (m.meta or {}).get("focus")
+        # a working set of records only carries over from the latest answer: a later unrelated answer ends it
+        if f and (f.get("entity_type") != "records" or latest):
+            return f
+        latest = False
     return None
 
 
@@ -117,12 +133,12 @@ def _last_focus(c: Conversation) -> dict[str, Any] | None:
 def send_message(cid: str, body: ChatIn, db: Session = Depends(get_db), who: Actor = Depends(current_actor)):
     if not db.get(Conversation, cid):
         raise HTTPException(404, "Conversation not found")
-    return chat_turn(db, cid, body.content, body.domain, who)
+    return chat_turn(db, cid, body.content, body.domain, who, fresh=body.fresh)
 
 
 def chat_turn(db: Session, cid: str, content: str, domain: str | None, who: Actor, *, user_meta: dict[str, Any] | None = None,
               lookback_days: int | None = None, prelude: list[tuple[str, dict]] | None = None,
-              on_finish: Callable[[Session, dict[str, Any] | None], None] | None = None) -> StreamingResponse:
+              on_finish: Callable[[Session, dict[str, Any] | None], None] | None = None, fresh: bool = False) -> StreamingResponse:
     """One chat turn: store the user's message, run the LangGraph investigation, store and stream the answer.
 
     The only way questions reach the agent from the chat UI. Prompt Library executions call this too (with `user_meta`
@@ -136,7 +152,22 @@ def chat_turn(db: Session, cid: str, content: str, domain: str | None, who: Acto
     c.updated_at = utcnow()
     db.commit()
     domains = [domain] if domain and domain != "all" else None
-    context = {"focus": _last_focus(c), "role": who.role, "user": who.user}
+    context = {"focus": None if fresh else _last_focus(c), "role": who.role, "user": who.user}  # fresh: the user cleared the working set
+    question = content
+    previous = None if fresh else _previous(c)
+    if previous:
+        context["previous"] = previous
+        # "Expand this analysis to Security Operations (SOC)": re-run the previous question with that domain added (cross-domain on approval)
+        from app.agents import domain_scope
+        from app.models import Domain
+        from app.ontology.service import OntologyService
+
+        doms = [{"key": d.key, "name": d.name} for d in db.scalars(select(Domain).where(Domain.enabled.is_(True)))]
+        add = domain_scope.expansion(OntologyService(db), doms, content, previous)
+        if add:
+            context["expand_domains"] = add
+            question = previous["question"]
+            context["focus"] = previous.get("basis_focus")  # the working set the previous answer itself was built on
 
     def work(emit):
         for ev in prelude or []:
@@ -144,7 +175,7 @@ def chat_turn(db: Session, cid: str, content: str, domain: str | None, who: Acto
         result = None
         try:
             with SessionLocal() as s:
-                result = start_investigation(s, mode="interactive", question=content, initiated_by="analyst", conversation_id=cid,
+                result = start_investigation(s, mode="interactive", question=question, initiated_by="analyst", conversation_id=cid,
                                              domains=domains, lookback_days=lookback_days, context=context, emit=emit)
                 text = result.get("narrative") or ("Awaiting plan approval." if result.get("status") == "awaiting_approval" else "")
                 m = Message(conversation_id=cid, role="assistant", content=text, investigation_id=result.get("investigation_id"),

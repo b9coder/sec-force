@@ -59,7 +59,7 @@ def check_executable(cap: dict[str, Any], onto: OntologyService) -> list[str]:
 
 def run_capability(db: Session, capability: Capability | dict[str, Any], *, executor: QueryExecutor | None = None,
                    ontology: OntologyService | None = None, llm: Any = None, overrides: dict[str, Any] | None = None,
-                   scope_ids: list[str] | None = None, as_of: date | None = None,
+                   scope_ids: list[str] | None = None, as_of: date | None = None, population: dict[str, Any] | None = None,
                    emit: Callable[[str, dict], None] | None = None,
                    playbook_override: dict[str, Any] | None = None) -> dict[str, Any]:
     cap = capability if isinstance(capability, dict) else capability_to_dict(capability)
@@ -79,7 +79,7 @@ def run_capability(db: Session, capability: Capability | dict[str, Any], *, exec
     pbd = playbook_to_dict(pb) if pb is not None else {"parameters": {}, "steps": [], "name": playbook_override.get("name", "draft"), **playbook_override}
     params = merge_params(pbd, cap, overrides)
     ctx = AnalysisContext(capability=cap, params=params, as_of=as_of or get_as_of(executor), executor=executor,
-                          ontology=ontology, llm=llm, scope_ids=scope_ids, emit=emit)
+                          ontology=ontology, llm=llm, scope_ids=scope_ids, emit=emit, population=population)
     ctx.values["subject_count"] = len(scope_ids or [])
     q0 = len(executor.log)
     try:
@@ -97,6 +97,14 @@ def run_capability(db: Session, capability: Capability | dict[str, Any], *, exec
         s["how_discovered"] = (f"Ran capability {cap['id']} '{cap['name']}' using playbook '{pbd['name']}' over "
                                f"{ctx.values.get('population_size', 'n/a')} {params.get('entity', 'entities')}; "
                                f"{ctx.values.get('flagged_count', 0)} met the detection criteria ({cap.get('detection_criteria')}).")
+        if population and ctx.values.get("population_restricted"):
+            n = population.get("row_count")
+            s["how_discovered"] += (f" Every query was restricted to {population['label']}{f' ({n} records)' if n else ''},"
+                                    " so counts, peer comparisons and trends are within that set only.")
+            s["population"] = {"label": population["label"], "row_count": population.get("row_count"), "tables": sorted(population["tables"])}
+        elif population:  # e.g. a posture diagnosis: needs the whole history and peers, so it is context for the set, not about it
+            s["how_discovered"] += f" This analysis covers the full history and peers, not only {population['label']}; read it as context for that set."
+            s["population"] = None
         s["as_of"] = str(ctx.as_of)
     out["duration_ms"] = int((time.perf_counter() - t0) * 1000)
     out["as_of"] = str(ctx.as_of)

@@ -10,7 +10,7 @@ import type { PromptItem } from "@/types";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, NativeSelect, Switch, Table, TBody, TD, TH, THead, TR, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { EmptyState, ErrorState, Loading, PageBody, PageHeader, StatusBadge } from "@/components/common";
 import { PromptCard } from "@/components/prompts/PromptCard";
-import { IdentityPicker } from "@/pages/Studio/StudioOverviewPage";
+import { IdentityPicker } from "@/pages/Studio/IdentityPicker";
 import { timeAgo } from "@/lib/utils";
 
 const SORTABLE: Record<string, string> = { title: "Prompt", domain: "Domain", category: "Category", status: "Status", featured_order: "Featured", updated: "Last updated" };

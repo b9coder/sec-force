@@ -8,7 +8,7 @@ import type { EvalRunRec } from "@/types";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, NativeSelect } from "@/components/ui";
 import { DataTable, EmptyState, PageBody, PageHeader, Spinner, StatCard, StatusBadge } from "@/components/common";
 import { formatDateTime, msToHuman } from "@/lib/utils";
-import { IdentityPicker } from "./StudioOverviewPage";
+import { IdentityPicker } from "./IdentityPicker";
 
 export default function EvaluationPage() {
   const cases = useRegistry("eval_case", "?status=published");
@@ -32,7 +32,7 @@ export default function EvaluationPage() {
       <PageHeader
         icon={<ClipboardCheck className="size-4" />}
         title="Evaluation & Testing"
-        description={<span className="flex items-center gap-2"><Link to="/admin/studio" className="inline-flex items-center gap-1 text-blue-700 hover:underline"><ArrowLeft className="size-3" /> Studio</Link> Run evaluation cases through the real agent before and after changing definitions.</span>}
+        description={<span className="flex items-center gap-2"><Link to="/admin" className="inline-flex items-center gap-1 text-blue-700 hover:underline"><ArrowLeft className="size-3" /> Admin</Link> Run evaluation cases through the real agent before and after changing definitions.</span>}
         actions={
           <>
             <IdentityPicker />

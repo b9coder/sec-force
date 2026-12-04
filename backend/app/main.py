@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import agent, catalog, dashboard, evaluation, explorer, jobs, ontology, plans, prompts, settings, studio
+from app.api import agent, catalog, dashboard, evaluation, explorer, exports, jobs, ontology, plans, prompts, settings, studio
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
@@ -36,7 +36,7 @@ app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origin_list
                    allow_methods=["*"], allow_headers=["*"])
 
 for r in (ontology.router, catalog.router, agent.router, jobs.router, dashboard.router, explorer.router, settings.router, studio.router,
-          plans.router, evaluation.router, prompts.router, prompts.admin_router):
+          plans.router, evaluation.router, prompts.router, prompts.admin_router, exports.router):
     app.include_router(r)
 
 

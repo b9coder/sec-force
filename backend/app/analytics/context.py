@@ -18,6 +18,7 @@ class AnalysisContext:
     ontology: Any = None  # OntologyService
     llm: Any = None  # LLM client (optional)
     scope_ids: list[str] | None = None
+    population: dict[str, Any] | None = None  # working set every query is restricted to (analytics.population)
     frames: dict[str, pd.DataFrame] = field(default_factory=dict)
     values: dict[str, Any] = field(default_factory=dict)
     steps: list[dict[str, Any]] = field(default_factory=list)

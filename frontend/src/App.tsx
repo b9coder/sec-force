@@ -16,7 +16,6 @@ const JobDetailPage = lazy(() => import("@/pages/ScheduledJobs/JobDetailPage"));
 const DataExplorerPage = lazy(() => import("@/pages/DataExplorer/DataExplorerPage"));
 const SettingsPage = lazy(() => import("@/pages/Settings/SettingsPage"));
 const AdminOverviewPage = lazy(() => import("@/pages/Admin/AdminOverviewPage"));
-const StudioOverviewPage = lazy(() => import("@/pages/Studio/StudioOverviewPage"));
 const RegistryListPage = lazy(() => import("@/pages/Studio/RegistryListPage"));
 const RegistryItemPage = lazy(() => import("@/pages/Studio/RegistryItemPage"));
 const GovernancePage = lazy(() => import("@/pages/Studio/GovernancePage"));
@@ -58,7 +57,7 @@ export default function App() {
         <Route path="playbooks/:key" element={<PlaybookEditorPage />} />
         <Route path="explorer" element={<DataExplorerPage />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="studio" element={<StudioOverviewPage />} />
+        <Route path="studio" element={<Navigate to="/admin" replace />} /> {/* the former Studio hub: its areas are on the Admin overview */}
         <Route path="studio/:kind" element={<RegistryListPage />} />
         <Route path="studio/:kind/:key" element={<RegistryItemPage />} />
         <Route path="governance" element={<GovernancePage />} />

@@ -209,7 +209,8 @@ class OntologyService:
 
     # ------------------------------------------------------------------ execution
     def execute_relationship(self, executor: QueryExecutor, rel_key: str | int, *, source_ids: list[str] | None = None,
-                             target_ids: list[str] | None = None, limit: int = 500, purpose: str | None = None) -> dict[str, Any]:
+                             target_ids: list[str] | None = None, limit: int = 500, purpose: str | None = None,
+                             population: dict[str, Any] | None = None) -> dict[str, Any]:
         rel = self.relationship(rel_key)
         if rel is None:
             raise RelationshipError(f"Relationship '{rel_key}' is not defined in the ontology")
@@ -231,6 +232,11 @@ class OntologyService:
         v = executor.validate(base)
         if not v.ok:
             raise RelationshipError(f"Implementation of '{rel.key}' failed validation: {'; '.join(v.errors)}")
+        if population:  # an analysis of a working set resolves the relationship within that set (analytics.population)
+            from app.analytics.population import restrict
+
+            sql, extra, _ = restrict(sql, population)
+            params.update(extra)
         res = executor.run(sql, params, purpose=purpose or f"Resolve relationship {rel.name}", provider=impl.provider, max_rows=limit)
         return {"relationship": {"key": rel.key, "name": rel.name, "source": rel.source_entity, "target": rel.target_entity,
                                  "cardinality": rel.cardinality, "domain": rel.domain},

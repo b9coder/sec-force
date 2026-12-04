@@ -7,7 +7,7 @@ import { useAudit, useGaps, useObservations, useReviewQueue } from "@/hooks/stud
 import { Badge, Button, Card, CardContent, Input, NativeSelect, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { DataTable, EmptyState, PageBody, PageHeader, StatusBadge } from "@/components/common";
 import { formatDateTime, timeAgo } from "@/lib/utils";
-import { IdentityPicker } from "./StudioOverviewPage";
+import { IdentityPicker } from "./IdentityPicker";
 
 function ReviewButtons({ path, statuses, current }: { path: string; statuses: string[]; current: string }) {
   const [note, setNote] = React.useState("");
@@ -32,8 +32,8 @@ export default function GovernancePage() {
     <>
       <PageHeader
         icon={<GitBranch className="size-4" />}
-        title="Versioning & Governance"
-        description={<span className="flex items-center gap-2"><Link to="/admin/studio" className="inline-flex items-center gap-1 text-blue-700 hover:underline"><ArrowLeft className="size-3" /> Studio</Link> Approvals, audit trail, capability gaps and what evaluation and analysts flagged.</span>}
+        title="Governance"
+        description={<span className="flex items-center gap-2"><Link to="/admin" className="inline-flex items-center gap-1 text-blue-700 hover:underline"><ArrowLeft className="size-3" /> Admin</Link> Approvals, audit trail, capability gaps and what evaluation and analysts flagged.</span>}
         actions={<IdentityPicker />}
       />
       <PageBody>

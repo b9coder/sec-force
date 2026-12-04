@@ -18,6 +18,8 @@ class AgentState(TypedDict, total=False):
     domains: list[dict[str, Any]]
     primary_domain: str | None  # domain of the question's subject; its analyses lead, others are cross-domain context
     subject_entity: str | None
+    domain_scope: dict[str, Any] | None  # single | cross, which domains, who asked for it and why (agents/domain_scope.py)
+    cross_domain_suggestions: list[dict[str, Any]]  # domains the findings connect to, offered for the user to approve
     entities: list[dict[str, Any]]
     relationships: list[dict[str, Any]]
     capabilities: list[dict[str, Any]]
@@ -40,6 +42,9 @@ class AgentState(TypedDict, total=False):
     policy: dict[str, Any]  # effective (merged) agent policy for this request
     analysis_plan: dict[str, Any]  # persisted AnalysisPlan reference
     retrieval: dict[str, Any] | None  # approved-query result
+    data_request: dict[str, Any] | None  # "show me / list / export <records> [for <named thing>]": target, anchor, filters
+    scope_by_column: dict[str, list[str]] | None  # working-set ids per column (application_id, server_id, cve_id…) for scoped analyses
+    records: dict[str, Any] | None  # the retrieved records view (data_table, kind=records) with its export spec
     metric_results: list[dict[str, Any]]
     analysis_views: list[dict[str, Any]]
     diagnosis: dict[str, Any] | None

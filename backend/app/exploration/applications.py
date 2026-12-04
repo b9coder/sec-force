@@ -107,6 +107,19 @@ Q_EXCEPTIONS = """SELECT rx.exception_id, rx.application_id, rx.vulnerability_id
 FROM secdata.risk_exceptions rx WHERE rx.application_id = ANY(:ids)"""
 
 
+OTHER_DOMAIN_FACTORS = {"incidents_90"}  # factors that read another domain's data (Security Operations)
+
+
+def _without(lens: dict[str, Any], drop: set[str]) -> dict[str, Any]:
+    """The lens without `drop`, its remaining weights scaled back to the same total."""
+    w = {k: v for k, v in lens["weights"].items() if k not in drop}
+    total, kept = sum(lens["weights"].values()), sum(w.values()) or 1.0
+    return {**lens, "weights": {k: round(v * total / kept, 4) for k, v in w.items()},
+            "columns": [c for c in lens["columns"] if c not in drop],
+            "groups": {g: [k for k in ks if k not in drop] for g, ks in lens["groups"].items() if [k for k in ks if k not in drop]},
+            "description": lens["description"].replace("open findings, linked incidents,", "open findings,")}
+
+
 def _frame(res) -> pd.DataFrame:
     return pd.DataFrame(res.rows, columns=res.columns)
 
@@ -120,16 +133,23 @@ class ApplicationRiskModel:
 
     entity_type = "application"
 
-    def __init__(self, executor) -> None:
+    def __init__(self, executor, cross_domain: bool = True) -> None:
+        """`cross_domain=False` keeps the model inside Vulnerability Management: incidents (SOC) and third parties (TPRM) are
+        neither queried nor scored, and the risk lens is re-weighted over the remaining factors."""
         self.ex = executor
+        self.cross_domain = cross_domain
+        self.lenses = LENSES if cross_domain else {k: _without(v, OTHER_DOMAIN_FACTORS) for k, v in LENSES.items()}
+        self.factor_keys = [k for k in FACTORS if cross_domain or k not in OTHER_DOMAIN_FACTORS]
         self.as_of: date = get_as_of(executor)
         self.now = pd.Timestamp(self.as_of, tz="UTC") + pd.Timedelta(days=1) - pd.Timedelta(seconds=1)
         self.steps: list[dict[str, Any]] = []
         self.apps = _frame(executor.run(Q_APPS, {}, purpose="Load the application estate", max_rows=5000))
         self.vulns = _frame(executor.run(Q_VULNS, {}, purpose="Load vulnerabilities for every application", max_rows=20000))
         self.findings = _frame(executor.run(Q_FINDINGS, {}, purpose="Load security findings", max_rows=20000))
-        self.incidents = _frame(executor.run(Q_INCIDENTS, {"since": self.as_of - timedelta(days=365)},
-                                             purpose="Link security incidents to applications through servers and assets", max_rows=20000))
+        self.incidents = (_frame(executor.run(Q_INCIDENTS, {"since": self.as_of - timedelta(days=365)},
+                                              purpose="Link security incidents to applications through servers and assets", max_rows=20000))
+                          if cross_domain else pd.DataFrame(columns=["application_id", "incident_id", "title", "category", "severity", "status",
+                                                                     "occurred_at", "hostname"]))
         for df, cols in ((self.vulns, ["detected_at", "sla_due_at", "remediated_at"]), (self.findings, ["found_at", "closed_at"]),
                          (self.incidents, ["occurred_at"])):
             for c in cols:
@@ -137,8 +157,8 @@ class ApplicationRiskModel:
         self.metrics = self._metrics()
         self._step("python", "Compute per-application metrics",
                    f"{len(self.apps)} applications, {len(self.vulns)} vulnerabilities, {len(self.findings)} findings and "
-                   f"{self.incidents['incident_id'].nunique() if len(self.incidents) else 0} linked incidents analysed with pandas "
-                   f"(as of {self.as_of}).")
+                   + (f"{self.incidents['incident_id'].nunique() if len(self.incidents) else 0} linked incidents" if cross_domain
+                      else "no data from other domains") + f" analysed with pandas (as of {self.as_of}).")
 
     # ------------------------------------------------------------------ metrics
     def _step(self, kind: str, name: str, detail: str) -> None:
@@ -200,14 +220,14 @@ class ApplicationRiskModel:
 
     def medians(self) -> dict[str, float | None]:
         out = {}
-        for k in FACTORS:
+        for k in self.factor_keys:
             s = self.metrics[k].dropna()
             out[k] = float(s.median()) if len(s) else None
         return out
 
     def scores(self, lens: str) -> pd.DataFrame:
         """Weighted, normalised factor terms per application (each 0-100 * weight) and the total score."""
-        cfg = LENSES[lens]
+        cfg = self.lenses[lens]
         m = self.metrics
         terms = pd.DataFrame(index=m.index)
         for k, w in cfg["weights"].items():
@@ -244,7 +264,7 @@ class ApplicationRiskModel:
     def _drivers(self, app_id: str, terms: pd.DataFrame, lens: str, medians: dict[str, Any], n: int = 3) -> list[dict[str, Any]]:
         row, m = terms.loc[app_id], self.metrics.loc[app_id]
         out = []
-        for k in sorted(LENSES[lens]["weights"], key=lambda k: -row[k]):
+        for k in sorted(self.lenses[lens]["weights"], key=lambda k: -row[k]):
             if row[k] <= 0:
                 continue
             f, val = FACTORS[k], m[k]
@@ -262,13 +282,24 @@ class ApplicationRiskModel:
         return {"id": app_id, "name": m["name"], "business_unit": m["business_unit"], "criticality": m["criticality"],
                 "environment": m["environment"], "internet_facing": bool(m["internet_facing"]), "owner": m["owner_name"], "team": m["team_name"]}
 
+    def excluded(self, view: str = "profile", lens: str | None = None) -> list[dict[str, str]]:
+        """What a single-domain (Vulnerability Management) view leaves out, so the user can ask for it."""
+        if self.cross_domain:
+            return []
+        out = []
+        if view != "rank" or OTHER_DOMAIN_FACTORS & set(LENSES[lens or "risk"]["weights"]):
+            out.append({"domain": "soc", "what": "linked security incidents"})
+        if view == "profile":
+            out.append({"domain": "third_party", "what": "third parties supporting the application"})
+        return out
+
     def names(self) -> dict[str, str]:
         return dict(zip(self.apps["application_id"], self.apps["name"]))
 
     # ------------------------------------------------------------------ views
     def rank(self, lens: str = "risk", limit: int = 10, business_unit: str | None = None,
              criticality: str | None = None) -> dict[str, Any]:
-        cfg = LENSES[lens]
+        cfg = self.lenses[lens]
         terms = self.scores(lens)
         med = self.medians()
         pool = self.metrics
@@ -299,14 +330,14 @@ class ApplicationRiskModel:
             "factors": [{"key": k, "label": FACTORS[k].label, "weight": w} for k, w in cfg["weights"].items()],
             "groups": list(cfg["groups"]),
             "medians": {k: _num(med[k]) for k in cfg["columns"]},
-            "rows": rows,
+            "rows": rows, "excluded_domains": self.excluded("rank", lens),
         }
 
     def profile(self, app_id: str) -> dict[str, Any]:
         m = self.metrics.loc[app_id]
         med = self.medians()
         lenses = {}
-        for lens, cfg in LENSES.items():
+        for lens, cfg in self.lenses.items():
             terms = self.scores(lens)
             order = terms["score"].rank(ascending=False, method="min")
             lenses[lens] = {"label": cfg["label"], "score": float(terms.loc[app_id, "score"]), "rank": int(order.loc[app_id]),
@@ -342,7 +373,8 @@ class ApplicationRiskModel:
                       "occurred": _d(r.occurred_at), "host": r.hostname} for r in inc.head(15).itertuples()]
         ids = [app_id]
         servers = self.ex.run(Q_SERVERS, {"ids": ids}, purpose=f"Servers hosting {m['name']}").rows
-        vendors = self.ex.run(Q_THIRD_PARTIES, {"ids": ids}, purpose=f"Third parties supporting {m['name']}'s business services").rows
+        vendors = (self.ex.run(Q_THIRD_PARTIES, {"ids": ids}, purpose=f"Third parties supporting {m['name']}'s business services").rows
+                   if self.cross_domain else [])
         try:  # risk_exceptions is only readable when a domain pack registers it
             exceptions = self.ex.run(Q_EXCEPTIONS, {"ids": ids}, purpose=f"Risk exceptions for {m['name']}").rows
         except SQLValidationError:
@@ -352,7 +384,8 @@ class ApplicationRiskModel:
                    f"trend and linked {len(incidents)} incidents, {len(servers)} servers and {len({r['vendor_id'] for r in vendors})} third parties.")
         kpis = [{"key": k, "label": FACTORS[k].label, "value": _num(m[k]), "median": _num(med[k]), "format": FACTORS[k].fmt,
                  "worse": _worse(k, m[k], med[k])}
-                for k in ("open_critical", "aged_90", "overdue", "sla_breach_rate", "remediation_rate", "mttr_days", "open_findings", "incidents_90")]
+                for k in ("open_critical", "aged_90", "overdue", "sla_breach_rate", "remediation_rate", "mttr_days", "open_findings", "incidents_90")
+                if k in self.factor_keys]
         return {
             "type": "entity_profile", "entity_type": "application", "as_of": str(self.as_of), "entity": self._identity(app_id),
             "title": f"{m['name']}: risk profile", "lenses": lenses, "kpis": kpis,
@@ -362,13 +395,14 @@ class ApplicationRiskModel:
             "signals": self._signals(app_id, med),
             "vulnerabilities": vuln_rows, "trend": trend, "aging": aging, "findings": findings, "incidents": incidents,
             "servers": servers, "third_parties": _dedupe(vendors, "vendor_id"), "exceptions": exceptions,
+            "excluded_domains": self.excluded(),
         }
 
     def _signals(self, app_id: str, med: dict[str, Any]) -> list[dict[str, Any]]:
         """Factors where this application stands out from the estate (above the 75th or 90th percentile)."""
         m, out = self.metrics.loc[app_id], []
         for k, f in FACTORS.items():
-            if k == "exposure":
+            if k == "exposure" or k not in self.factor_keys:
                 continue
             col = self.metrics[k].astype(float).dropna()
             val = m[k]
@@ -391,15 +425,15 @@ class ApplicationRiskModel:
 
     def compare(self, app_ids: list[str]) -> dict[str, Any]:
         med = self.medians()
-        terms = {lens: self.scores(lens) for lens in LENSES}
-        keys = ["open_critical", "open_high", "aged_90", "overdue", "sla_breach_rate", "remediation_rate", "mttr_days", "recurring",
-                "backlog_growth", "open_findings", "incidents_90", "exposure"]
+        terms = {lens: self.scores(lens) for lens in self.lenses}
+        keys = [k for k in ["open_critical", "open_high", "aged_90", "overdue", "sla_breach_rate", "remediation_rate", "mttr_days", "recurring",
+                            "backlog_growth", "open_findings", "incidents_90", "exposure"] if k in self.factor_keys]
         p75 = {k: float(self.metrics[k].astype(float).quantile(0.25 if FACTORS[k].kind == "inverse_rate" else 0.75)) for k in keys}
         entities = []
         for a in app_ids:
             m = self.metrics.loc[a]
-            entities.append({**self._identity(a), "scores": {lens: float(terms[lens].loc[a, "score"]) for lens in LENSES},
-                             "ranks": {lens: int(terms[lens]["score"].rank(ascending=False, method="min").loc[a]) for lens in LENSES},
+            entities.append({**self._identity(a), "scores": {lens: float(terms[lens].loc[a, "score"]) for lens in self.lenses},
+                             "ranks": {lens: int(terms[lens]["score"].rank(ascending=False, method="min").loc[a]) for lens in self.lenses},
                              "metrics": {k: _num(m[k]) for k in keys},
                              "why": self._drivers(a, terms["risk"], "risk", med, n=3),
                              "why_remediation": self._drivers(a, terms["remediation"], "remediation", med, n=2)})
@@ -411,7 +445,7 @@ class ApplicationRiskModel:
             matrix.append({"factor": k, "label": FACTORS[k].label, "format": FACTORS[k].fmt, "median": _num(med[k]),
                            "values": vals, "worst": worst})
         # what each score is made of: the weighted factor points per application (stacked bar)
-        groups = LENSES["risk"]["groups"]
+        groups = self.lenses["risk"]["groups"]
         chart = [{"name": e["name"], **{g: round(sum(float(terms["risk"].loc[e["id"], k]) for k in ks), 1) for g, ks in groups.items()}}
                  for e in entities]
         shared = []
@@ -434,7 +468,7 @@ class ApplicationRiskModel:
                           + (", ".join(labels[:-1]) + " and " + labels[-1] if len(labels) > 1 else labels[0]) + ".") if labels else ""
         return {"type": "comparison", "entity_type": "application", "as_of": str(self.as_of), "shared_summary": shared_summary,
                 "title": "Comparison: " + ", ".join(e["name"] for e in entities), "entities": entities, "matrix": matrix,
-                "chart": chart, "chart_series": list(groups), "shared": shared}
+                "chart": chart, "chart_series": list(groups), "shared": shared, "excluded_domains": self.excluded("compare")}
 
 
 def _num(v: Any) -> Any:

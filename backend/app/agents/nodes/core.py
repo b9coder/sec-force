@@ -15,7 +15,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
 from sqlalchemy import select
 
-from app.agents import grouping
+from app.agents import domain_scope, grouping
 from app.agents.units import durations_in_days
 from app.agents.state import AgentState
 from app.exploration import intent as explore_intent
@@ -204,13 +204,24 @@ def identify_domain(state: AgentState, config: RunnableConfig) -> dict[str, Any]
             primary = keys[0]
         if primary:
             keys = [primary] + [k for k in keys if k != primary]
+    # domain-first: the narrowest relevant domain unless cross-domain analysis was asked for or approved (agents/domain_scope.py)
+    ctx = state.get("context") or {}
+    scope = domain_scope.decide(onto, [{"key": k, "name": d.name} for k, d in all_domains.items()], state.get("question", ""),
+                                mode=state.get("mode", "interactive"), requested=state.get("requested_domains") or None, primary=primary,
+                                previous=ctx.get("previous"), expand=ctx.get("expand_domains"), llm_domains=keys)
+    if state.get("requested_capabilities"):  # a job that names its capabilities is scoped by them
+        scope = {**scope, "domains": list(dict.fromkeys(scope["domains"] + keys)), "requested_by": "job"}
+        scope["mode"] = "cross" if len(scope["domains"]) > 1 else "single"
+    keys = scope["domains"] or keys[:1]
+    primary = scope.get("primary") or primary
     doms = [{"key": k, "name": all_domains[k].name, "color": all_domains[k].color} for k in keys]
-    summary = f"Analysing {', '.join(d['name'] for d in doms) or 'no specific domain'} (from {how})."
-    if primary and len(doms) > 1:
-        summary += (f" Primary: {all_domains[primary].name}" + (f", because the question asks about {_plural(subject.name).lower()}" if subject else "")
-                    + "; other domains are cross-domain context.")
-    return {"domains": doms, "primary_domain": primary, "subject_entity": subject.key if subject else None, "_summary": summary,
-            "_details": {"domains": [d["name"] for d in doms], "primary_domain": primary,
+    summary = domain_scope.describe(scope) or f"Analysing {', '.join(d['name'] for d in doms) or 'no specific domain'} (from {how})."
+    if primary and len(doms) > 1 and subject:
+        summary += f" Led by {all_domains[primary].name}, because the question asks about {_plural(subject.name).lower()}."
+    return {"domains": doms, "primary_domain": primary, "subject_entity": subject.key if subject else None, "domain_scope": scope, "_summary": summary,
+            "_details": {"domains": [d["name"] for d in doms], "primary_domain": primary, "scope": scope.get("mode"),
+                         "requested_by": scope.get("requested_by"), "reason": scope.get("reason"),
+                         "not_used": [scope["names"].get(k, k) for k in scope.get("suggested") or []],
                          "subject": f"{subject.name} ({subject.matched_on})" if subject else None}}
 
 
@@ -298,18 +309,46 @@ def select_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
             # A cross-domain question: make sure the subject's own domain is analysed, not only the context domains.
             for score, c, why in _primary_candidates(state, active, onto, primary, exclude=seen)[:PRIMARY_EXTRA]:
                 chosen.append((score + PRIMARY_BOOST, c, why))
+                seen.add(c["id"])
+            # ... and every other domain in scope gets its own domain agent (its best-matching capability)
+            for d in state["domains"][1:]:
+                if not any(c["domain"] == d["key"] for _, c, _ in chosen):
+                    cands = _primary_candidates(state, active, onto, d["key"], exclude=seen)[:1] or sorted(
+                        [(float(c.get("priority", 50)) / 10, c, f"highest-priority {d['name']} analysis")
+                         for c in active.values() if c["domain"] == d["key"] and c["id"] not in seen and c.get("category") != "diagnostic"
+                         and c.get("playbook_key") != "posture_deterioration_diagnosis"], key=lambda x: -x[0])[:1]
+                    for score, c, why in cands:
+                        chosen.append((score, c, f"{d['name']} agent for the cross-domain analysis: {why}"))
+                        seen.add(c["id"])
         budget = int(limits.get("max_capabilities_per_run", 4))
+        if len(state.get("domains", [])) > 1:
+            budget = max(budget, len(state["domains"]) + 1)
     grouping_check = None
     if mode == "interactive" and not state.get("requested_capabilities") and state.get("understanding", {}).get("intent") != "discovery":
         chosen, grouping_check = _apply_grouping(state, active, onto, chosen)
     chosen.sort(key=lambda x: -x[0])
+    in_scope = {d["key"] for d in state.get("domains", [])}
+    outside = []
+    if mode == "interactive" and in_scope and not state.get("requested_capabilities"):
+        # domain-first: another domain's capability runs only when that domain is in scope (asked for or approved)
+        outside = [{"id": c["id"], "name": c["name"], "domain": c["domain"]} for _, c, _ in chosen if c["domain"] not in in_scope]
+        chosen = [x for x in chosen if x[1]["domain"] in in_scope]
     selected, blocked = [], []
+    runnable = []
     for score, c, why in chosen:
         problems = check_executable(c, onto)
         if problems:
             blocked.append({"id": c["id"], "name": c["name"], "reason": "; ".join(problems)})
             continue
-        if len(selected) < budget:
+        runnable.append((score, c, why))
+    if mode == "interactive" and len(in_scope) > 1:
+        # cross-domain: each domain in scope keeps its best analysis (its domain agent) before the budget is filled by score
+        for d in state.get("domains", []):
+            best = next(((sc, c, why) for sc, c, why in runnable if c["domain"] == d["key"]), None)
+            if best and len(selected) < budget:
+                selected.append({**best[1], "selection_reason": best[2], "selection_score": round(best[0], 2)})
+    for score, c, why in runnable:
+        if len(selected) < budget and c["id"] not in {x["id"] for x in selected}:
             selected.append({**c, "selection_reason": why, "selection_score": round(score, 2)})
     summary = (f"Selected {len(selected)} capabilit{'y' if len(selected) == 1 else 'ies'}: " + ", ".join(f"{c['id']} {c['name']}" for c in selected)
                if selected else "No catalog capability matches; will explore the ontology directly.")
@@ -318,9 +357,12 @@ def select_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
                    f"{grouping_check['label']} instead of answering per application.")
     if blocked:
         summary += f" {len(blocked)} blocked by ontology state."
+    if outside:
+        summary += f" {len(outside)} from other domains not run (outside the domain scope): " + ", ".join(dict.fromkeys(c["id"] for c in outside)) + "."
     return {"capabilities": selected, "blocked_capabilities": blocked, "_summary": summary, "grouping": grouping_check,
             "_details": {"selected": [{"id": c["id"], "name": c["name"], "why": c["selection_reason"]} for c in selected],
-                         "blocked": blocked, "budget": budget, "candidates": len(chosen), "grouping_check": grouping_check}}
+                         "blocked": blocked, "budget": budget, "candidates": len(chosen), "grouping_check": grouping_check,
+                         "outside_domain_scope": outside}}
 
 
 GROUP_BOOST = 100.0  # capabilities that group by what the question asks for rank ahead of everything else
@@ -386,7 +428,8 @@ def build_plan(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     est = sum(s["sql_steps"] for s in steps) + 4
     plan = {"steps": steps, "estimated_queries": est, "query_budget": int(limits.get("max_queries_per_run", 80)),
             "row_limit": int(limits.get("max_rows_per_query", 5000)),
-            "adhoc": not steps, "cross_domain": bool(_rt(config)["agent_cfg"].get("cross_domain_discovery", True)),
+            "adhoc": not steps, "domain_scope": state.get("domain_scope"),
+            "cross_domain": bool(_rt(config)["agent_cfg"].get("cross_domain_discovery", True)) and (state.get("domain_scope") or {}).get("mode") == "cross",
             "lookback_days": state.get("lookback_days") or state.get("understanding", {}).get("time_window_days")}
     return {"plan": plan, "_summary": f"{len(steps)} capability run(s), ~{est} governed queries (budget {plan['query_budget']}).",
             "_details": plan}
@@ -405,6 +448,15 @@ def approve_plan(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
             "_status": "ok" if approved else "stopped"}
 
 
+def _scope_for(state: AgentState, cap: dict[str, Any]) -> list[str] | None:
+    """Ids a capability is restricted to: the working set's values for the column it ranks by, else the named subject."""
+    col = (cap.get("parameters") or {}).get("id_column")
+    by_col = state.get("scope_by_column") or {}
+    if by_col:
+        return by_col.get(col) or (state.get("scope_ids") if cap.get("playbook_key") == "posture_deterioration_diagnosis" else None)
+    return state.get("scope_ids")
+
+
 # ----------------------------------------------------------------------------- 9. execute
 @node("execute_playbooks", "Execute playbooks")
 def execute_playbooks(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
@@ -417,12 +469,17 @@ def execute_playbooks(state: AgentState, config: RunnableConfig) -> dict[str, An
     lb = state.get("lookback_days") or state.get("understanding", {}).get("time_window_days")
     if lb:
         overrides["lookback_days"] = int(lb)
+    population = None
+    if state.get("records"):  # analyses of a working set compute every metric over that set, not the whole estate
+        from app.analytics.population import from_records
+
+        population = from_records(state["records"], rt["ontology"])
     for c in state.get("capabilities", []):
         emit("capability_start", {"id": c["id"], "name": c["name"]})
         try:
             r = run_capability(rt["db"], c, executor=rt["executor"], ontology=rt["ontology"],
                                llm=rt["llm"] if rt["llm_cfg"].get("enable_hypotheses", True) else None,
-                               overrides=overrides, scope_ids=state.get("scope_ids"), emit=emit)
+                               overrides=overrides, scope_ids=_scope_for(state, c), emit=emit, population=population)
         except SQLValidationError as e:  # query budget
             r = {"capability_id": c["id"], "capability_name": c["name"], "status": "error", "error": str(e), "signals": [], "steps": []}
         dom_name = next((d["name"] for d in state.get("domains", []) if d["key"] == c["domain"]), c["domain"])
@@ -608,21 +665,45 @@ def compare_baselines(state: AgentState, config: RunnableConfig) -> dict[str, An
 @node("discover_patterns", "Discover cross-domain patterns")
 def discover_patterns(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     rt = _rt(config)
-    if not rt["agent_cfg"].get("cross_domain_discovery", True):
-        return {"_summary": "Cross-domain discovery disabled in settings.", "_status": "skipped"}
     onto: OntologyService = rt["ontology"]
     ex = rt["executor"]
     signals = list(state.get("signals", []))
     max_hops = int(rt["agent_cfg"].get("max_relationship_hops", 3))
     new_signals, explored = [], []
     dom_names = {d.key: d.name for d in rt["db"].scalars(select(Domain))}
+    scope = state.get("domain_scope") or {}
+    in_scope = {d["key"] for d in state.get("domains", [])}
     candidates = sorted([s for s in signals if s.get("entity_type") and onto.entity(s["entity_type"]) and
                          any(e.get("id") for e in s.get("affected_entities", []))],
                         key=lambda s: (bool(state.get("primary_domain")) and s.get("domain") != state.get("primary_domain"), -s["priority"]))[:3]
+    if scope and scope.get("mode") != "cross":
+        # domain-first: no cross-domain queries. Say which other domains the findings connect to, for the user to approve.
+        sugg = _cross_domain_suggestions(state, onto, candidates, dom_names, max_hops)
+        return {"cross_domain_suggestions": sugg, "_status": "skipped",
+                "_summary": f"Not run: {domain_scope.describe(scope).split('.')[0]}." + (
+                    f" Can be expanded to {', '.join(x['domain_name'] for x in sugg)} if you approve." if sugg else ""),
+                "_details": {"scope": scope.get("mode"), "suggestions": sugg}}
+    if not rt["agent_cfg"].get("cross_domain_discovery", True):
+        return {"_summary": "Cross-domain discovery disabled in settings.", "_status": "skipped"}
+    if len(in_scope) > 1:  # start from every domain agent's strongest findings, so links can be checked in both directions
+        pool = sorted([s for s in signals if s.get("entity_type") and onto.entity(s["entity_type"]) and s.get("classification") != "hypothesis"
+                       and any(e.get("id") for e in s.get("affected_entities", []))], key=lambda s: -s["priority"])
+        per = [x for d in in_scope for x in [s for s in pool if s.get("domain") == d][:2]]
+        candidates = sorted(per, key=lambda s: -s["priority"])[:4] or candidates
+    if not candidates and (state.get("context") or {}).get("previous"):
+        # an approved expansion starts from the previous answer's findings
+        for f in ((state.get("context") or {}).get("previous") or {}).get("findings") or []:
+            if f.get("entity_type") and onto.entity(f["entity_type"]) and f.get("ids"):
+                candidates.append({"capability_id": f.get("capability_id"), "capability_name": f.get("capability_name") or f.get("title"),
+                                   "title": f.get("title"), "domain": f.get("domain"), "entity_type": f["entity_type"], "priority": 0,
+                                   "time_period": None, "affected_entities": [{"id": i} for i in f["ids"]]})
+        candidates = candidates[:3]
     for s in candidates:
         ids = [e["id"] for e in s["affected_entities"] if e.get("id")]
         paths = onto.find_paths(s["entity_type"], max_hops=max_hops)
         paths = [p for p in paths if _endpoint(p, s["entity_type"]) in SIGNAL_ENDPOINTS]
+        if in_scope and scope.get("requested_by") != "job":  # only the domains the user asked for or approved
+            paths = [p for p in paths if getattr(onto.entity(_endpoint(p, s["entity_type"])), "domain", None) in in_scope]
         paths.sort(key=lambda p: (SIGNAL_ENDPOINTS.index(_endpoint(p, s["entity_type"])), len(p)))
         for path in paths[:2]:
             try:
@@ -645,8 +726,17 @@ def discover_patterns(state: AgentState, config: RunnableConfig) -> dict[str, An
             explored.append({"signal": s["capability_id"], "path": chain, "linked": len(cur), "endpoint": end})
             if not cur or not end_ent:
                 continue
-            raw = {"severity": "medium" if len(cur) < 10 else "high", "business_impact": 0.6, "deviation_z": 1.0, "persistence": 0.4,
-                   "completeness": 1.0, "sample_size": len(cur), "min_sample": 3, "kind": "hypothesis"}
+            # correlate: which linked records the other domain's own agent flagged independently
+            linked = set(cur)
+            corr = []
+            for o in signals:
+                if o is s or o.get("cross_domain") or o.get("domain") != end_ent.domain or o.get("entity_type") != end:
+                    continue
+                hit = sorted(linked & {str(e.get("id")) for e in o.get("affected_entities", []) if e.get("id")})
+                if hit:
+                    corr.append({"capability_id": o.get("capability_id"), "title": o.get("title"), "ids": hit[:10], "count": len(hit)})
+            raw = {"severity": "medium" if len(cur) < 10 else "high", "business_impact": 0.6, "deviation_z": 1.0 + (0.5 if corr else 0),
+                   "persistence": 0.4, "completeness": 1.0, "sample_size": len(cur), "min_sample": 3, "kind": "hypothesis"}
             sc = score_signal(raw)
             src_name = onto.entity(s["entity_type"]).name
             new_signals.append({
@@ -655,9 +745,14 @@ def discover_patterns(state: AgentState, config: RunnableConfig) -> dict[str, An
                 "title": f"Cross-domain link: {_plural(src_name)} flagged by {s['capability_name']} connect to {len(cur)} {_plural(end_ent.name) if len(cur) != 1 else end_ent.name} in {dom_names.get(end_ent.domain, end_ent.domain)}",
                 "summary": (f"Following the ontology path {' → '.join(chain)}, the entities flagged by {s['capability_id']} connect to {len(cur)} "
                             f"{end_ent.name} records in the {end_ent.domain} domain. This is a correlation through shared infrastructure or "
-                            f"dependencies, not evidence of causation; it is worth a joint review."),
+                            f"dependencies, not evidence of causation; it is worth a joint review."
+                            + "".join(f" Correlation: {c['count']} of them {'is' if c['count'] == 1 else 'are'} also flagged by {c['capability_id']} "
+                                      f"('{c['title']}'): {', '.join(c['ids'][:5])}." for c in corr)),
                 "severity": raw["severity"], "entity_type": end, "affected_entities": [{"type": end, "id": i, "name": i, "metrics": {}} for i in cur[:8]],
+                "correlated_with": corr,
                 "affected_count": len(cur), "metrics": [{"label": "Linked records", "value": len(cur), "format": "int"},
+                                                       *([{"label": f"Also flagged by {dom_names.get(end_ent.domain, end_ent.domain)} analyses",
+                                                           "value": sum(c["count"] for c in corr), "format": "int"}] if corr else []),
                                                        {"label": "Source entities", "value": len(ids), "format": "int"},
                                                        {"label": "Relationship hops", "value": len(chain), "format": "int"}],
                 "trend": None, "evidence": {"columns": ["hop", "rows", "ids"], "rows": evidence, "row_count": len(evidence),
@@ -666,7 +761,7 @@ def discover_patterns(state: AgentState, config: RunnableConfig) -> dict[str, An
                 "time_period": s.get("time_period"), "methodology": "Ontology path traversal using query-backed relationship implementations.",
                 "detection_criteria": "Any linked records across a domain boundary within the hop limit.",
                 "scores": sc["components"], "priority": sc["priority"], "confidence": sc["confidence"], "confidence_label": sc["confidence_label"],
-                "classification": "hypothesis", "hypotheses": [f"Shared {chain[0].split()[-1] if chain else 'dependencies'} may connect the two risk areas."],
+                "classification": "potential" if corr else "hypothesis", "hypotheses": [f"Shared {chain[0].split()[-1] if chain else 'dependencies'} may connect the two risk areas."],
                 "relationships": [{"key": rel.key, "name": rel.name, "source": rel.source_entity, "target": rel.target_entity} for rel, _ in path],
                 "sql": [], "data_sources": sorted({onto.entity(rel.source_entity).source_table for rel, _ in path} | {onto.entity(rel.target_entity).source_table for rel, _ in path}),
                 "how_discovered": f"Cross-domain exploration from signal '{s['title']}' over {len(chain)} relationship hop(s).",
@@ -674,6 +769,32 @@ def discover_patterns(state: AgentState, config: RunnableConfig) -> dict[str, An
             })
     return {"signals": signals + new_signals, "_summary": f"Explored {len(explored)} ontology path(s); {len(new_signals)} cross-domain pattern(s) found.",
             "_details": {"paths": explored}}
+
+
+def _cross_domain_suggestions(state: AgentState, onto: OntologyService, candidates: list[dict[str, Any]], dom_names: dict[str, str],
+                              max_hops: int) -> list[dict[str, Any]]:
+    """Other domains this answer's findings (or its subject) connect to through the ontology. No data is queried."""
+    in_scope = {d["key"] for d in state.get("domains", [])}
+    starts = [(s["entity_type"], s.get("capability_id"), s.get("title")) for s in candidates]
+    rec = state.get("records") or {}
+    for key in (rec.get("entity"), state.get("subject_entity")):
+        if key and onto.entity(key) and key not in [x[0] for x in starts]:
+            starts.append((key, None, None))
+    out: dict[str, dict[str, Any]] = {}
+    for start, cap, title in starts[:4]:
+        src = onto.entity(start)
+        for path in sorted(onto.find_paths(start, max_hops=max_hops), key=len):
+            end = onto.entity(_endpoint(path, start))
+            if not end or end.domain in in_scope or end.domain in out or end.key not in SIGNAL_ENDPOINTS:
+                continue
+            name = dom_names.get(end.domain, end.domain)
+            chain = " → ".join(f"{r.source_entity} {r.name} {r.target_entity}" + ("" if f else " (reverse)") for r, f in path)
+            out[end.domain] = {"domain": end.domain, "domain_name": name, "from_entity": src.name if src else start, "to_entity": end.name,
+                               "from_capability": cap, "from_signal": title, "path": chain, "hops": len(path),
+                               "question": f"Expand this analysis to {name}",
+                               "why": f"The {_plural(src.name).lower() if src else start} in this answer connect to {_plural(end.name).lower()} "
+                                      f"in {name} ({len(path)} relationship hop{'s' if len(path) != 1 else ''})."}
+    return list(out.values())[:3]
 
 
 def _endpoint(path, start: str) -> str:
@@ -727,7 +848,13 @@ def explore(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     """Rank, drill into or compare applications: validated SQL for the data, pandas for the analysis."""
     rt = _rt(config)
     req = state.get("explore") or {}
-    model = ApplicationRiskModel(rt["executor"])
+    # domain-first: application rankings, profiles and comparisons stay in Vulnerability Management unless other domains are asked for
+    ctx = state.get("context") or {}
+    all_domains = {d.key: d for d in rt["db"].scalars(select(Domain).where(Domain.enabled.is_(True)))}
+    scope = domain_scope.decide(rt["ontology"], [{"key": k, "name": d.name} for k, d in all_domains.items()], state.get("question", ""),
+                                primary="vulnerability", previous=ctx.get("previous"), expand=ctx.get("expand_domains"),
+                                requested=state.get("requested_domains") or None)
+    model = ApplicationRiskModel(rt["executor"], cross_domain=scope["mode"] == "cross")
     action, lens = req.get("action"), req.get("lens", "risk")
     if action == "rank":
         view = model.rank(lens, req.get("limit", 10), req.get("business_unit"), req.get("criticality"))
@@ -748,9 +875,15 @@ def explore(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
 
     view = _safe(view)
     focus = explore_intent.focus_from_view(view, (state.get("context") or {}).get("focus"))
-    return {"views": [view], "focus": focus, "plan": plan, "insights": [], "capabilities": [], "_summary": summary,
+    plan["domain_scope"] = scope
+    names = {k: d.name for k, d in all_domains.items()}
+    sugg = [{"domain": x["domain"], "domain_name": names.get(x["domain"], x["domain"]), "question": f"Expand this analysis to {names.get(x['domain'], x['domain'])}",
+             "why": f"Leaves out {x['what']} ({names.get(x['domain'], x['domain'])})."} for x in view.get("excluded_domains") or [] if x["domain"] in names]
+    doms = [{"key": k, "name": names[k], "color": all_domains[k].color} for k in scope["domains"] if k in all_domains]
+    return {"views": [view], "focus": focus, "plan": plan, "insights": [], "capabilities": [], "_summary": summary + " " + domain_scope.describe(scope),
+            "domain_scope": scope, "domains": doms, "primary_domain": scope.get("primary"), "cross_domain_suggestions": sugg,
             "_details": {"action": action, "lens": lens, "steps": model.steps, "queries": len(view["queries"]),
-                         "factors": list(LENSES[lens]["weights"]) if action == "rank" else None}}
+                         "factors": list(model.lenses[lens]["weights"]) if action == "rank" else None, "scope": scope.get("mode")}}
 
 
 @node("generate_findings", "Generate executive findings")
@@ -796,6 +929,12 @@ def respond(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     if state.get("views"):
         v = state["views"][0]
         return {"_summary": f"Returned an interactive {v['type'].replace('_', ' ')} with its evidence."}
-    return {"focus": explore_intent.focus_from_insights(state.get("insights", [])),
+    if state.get("records"):  # follow-ups ("analyze these", "only the overdue ones") stay on these records
+        from app.agents.working_set import focus_from_records
+
+        focus = focus_from_records(state["records"], state.get("data_request"))
+    else:
+        focus = explore_intent.focus_from_insights(state.get("insights", []))
+    return {"focus": focus,
             "_summary": f"Returned {len(state.get('insights', []))} insight(s) with evidence"
                         + (" and an exploratory result." if state.get("adhoc") else ".")}

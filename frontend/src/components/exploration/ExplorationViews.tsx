@@ -244,6 +244,9 @@ function EntityProfile({ view, onAsk, busy }: { view: EntityProfileView; onAsk: 
   const e = view.entity;
   const { risk, remediation } = view.lenses;
   const maxContribution = Math.max(...risk.drivers.map((d) => d.contribution), ...remediation.drivers.map((d) => d.contribution), 1);
+  const excluded = view.excluded_domains ?? [];
+  const noSoc = excluded.some((x) => x.domain === "soc");
+  const noTprm = excluded.some((x) => x.domain === "third_party");
   return (
     <Frame
       icon={<Search />}
@@ -294,14 +297,19 @@ function EntityProfile({ view, onAsk, busy }: { view: EntityProfileView; onAsk: 
           </div>
         ))}
       </div>
+      {excluded.length > 0 && (
+        <p data-testid="excluded-domains" className="text-[11.5px] text-slate-500">
+          Vulnerability Management only: {excluded.map((x) => x.what).join(" and ")} belong to other domains and are not included unless you expand the analysis.
+        </p>
+      )}
       <Tabs defaultValue="drivers">
         <TabsList className="flex-wrap">
           <TabsTrigger value="drivers">Risks and signals</TabsTrigger>
           <TabsTrigger value="vulns">Vulnerabilities ({view.summary.open_vulns})</TabsTrigger>
           <TabsTrigger value="trend">Trend and aging</TabsTrigger>
           <TabsTrigger value="findings">Findings ({view.findings.length})</TabsTrigger>
-          <TabsTrigger value="incidents">Incidents ({view.summary.incidents_365 ?? view.incidents.length})</TabsTrigger>
-          <TabsTrigger value="deps">Servers and third parties</TabsTrigger>
+          {!noSoc && <TabsTrigger value="incidents">Incidents ({view.summary.incidents_365 ?? view.incidents.length})</TabsTrigger>}
+          <TabsTrigger value="deps">{noTprm ? "Servers" : "Servers and third parties"}</TabsTrigger>
         </TabsList>
         <TabsContent value="drivers" className="space-y-4 pt-3">
           <div className="grid gap-4 md:grid-cols-2">
@@ -360,7 +368,7 @@ function EntityProfile({ view, onAsk, busy }: { view: EntityProfileView; onAsk: 
         </TabsContent>
         <TabsContent value="deps" className="space-y-3 pt-3">
           <DataTable columns={["server_id", "hostname", "environment", "datacenter", "criticality"]} rows={view.servers} emptyText="No servers linked" />
-          <DataTable columns={["vendor_name", "risk_rating", "current_risk_score", "service_name", "dependency_level"]} rows={view.third_parties} emptyText="No third parties linked" />
+          {!noTprm && <DataTable columns={["vendor_name", "risk_rating", "current_risk_score", "service_name", "dependency_level"]} rows={view.third_parties} emptyText="No third parties linked" />}
           {view.exceptions.length > 0 && <DataTable columns={["exception_id", "vulnerability_id", "reason", "status", "expires_at"]} rows={view.exceptions} />}
         </TabsContent>
       </Tabs>

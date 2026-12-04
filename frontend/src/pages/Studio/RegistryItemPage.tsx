@@ -9,7 +9,7 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, 
 import { DataTable, ErrorState, KeyValue, Loading, PageBody, PageHeader, StatusBadge } from "@/components/common";
 import { formatDateTime } from "@/lib/utils";
 import { KIND_MAP } from "./kinds";
-import { IdentityPicker } from "./StudioOverviewPage";
+import { IdentityPicker } from "./IdentityPicker";
 import { JsonEditor } from "./RegistryListPage";
 
 const LIFECYCLE = ["draft", "in_review", "approved", "published"];

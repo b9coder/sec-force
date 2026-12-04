@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, MessageSquareText, BookOpen, BrainCircuit, ClipboardCheck, GitBranch, ListChecks, Bot, CalendarClock, Database, LayoutDashboard, LayoutGrid, Network, Search, Settings, ShieldHalf, SlidersHorizontal, Workflow, type LucideIcon } from "lucide-react";
 import { api } from "@/services/api";
 import { cn } from "@/lib/utils";
+import { ADMIN_GROUPS } from "@/pages/Admin/areas";
 
-type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
+type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; section?: string };
 
 /* The analyst portal: asking questions and acting on the results. */
 const ANALYST_NAV: NavItem[] = [
@@ -20,15 +21,7 @@ const ANALYST_NAV: NavItem[] = [
 export const ADMIN_SECTIONS = ["ontology", "catalog", "playbooks", "explorer", "settings"] as const;
 const ADMIN_NAV: NavItem[] = [
   { to: "/admin", label: "Overview", icon: LayoutGrid, end: true },
-  { to: "/admin/studio", label: "Agent Intelligence Studio", icon: BrainCircuit },
-  { to: "/admin/prompts", label: "Prompt Management", icon: MessageSquareText },
-  { to: "/admin/ontology", label: "Ontology", icon: Network },
-  { to: "/admin/catalog", label: "Analytical Catalog", icon: BookOpen },
-  { to: "/admin/playbooks", label: "Playbooks", icon: Workflow },
-  { to: "/admin/explorer", label: "Data Explorer", icon: Database },
-  { to: "/admin/evaluation", label: "Evaluation", icon: ClipboardCheck },
-  { to: "/admin/governance", label: "Governance", icon: GitBranch },
-  { to: "/admin/settings", label: "Settings", icon: Settings },
+  ...ADMIN_GROUPS.flatMap((g) => g.areas.map((a, i) => ({ to: a.to, label: a.label, icon: a.icon, section: i === 0 ? g.title : undefined }))),
 ];
 
 function Shell({ nav, title, subtitle, admin, switchTo }: { nav: NavItem[]; title: string; subtitle: string; admin?: boolean; switchTo: { to: string; label: string; icon: LucideIcon } }) {
@@ -56,8 +49,10 @@ function Shell({ nav, title, subtitle, admin, switchTo }: { nav: NavItem[]; titl
             Changes here affect every analyst and scheduled job.
           </div>
         )}
-        <nav className="flex-1 space-y-0.5 px-2 py-2">
+        <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-2">
           {nav.map((n) => (
+            <React.Fragment key={n.to}>
+            {n.section && <div className="px-3 pb-1 pt-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">{n.section}</div>}
             <NavLink
               key={n.to}
               to={n.to}
@@ -72,6 +67,7 @@ function Shell({ nav, title, subtitle, admin, switchTo }: { nav: NavItem[]; titl
               <n.icon className="size-4" />
               {n.label}
             </NavLink>
+            </React.Fragment>
           ))}
         </nav>
         <div className="px-2 pb-2">

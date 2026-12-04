@@ -1,12 +1,12 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
 import {
-  BarChart3, BookOpen, Brain, Database, FlaskConical, GitBranch, Lightbulb, ListChecks, MessageSquare, Network, Route, Sigma, Table2, Target, ThumbsDown, ThumbsUp, TrendingDown, TrendingUp, TriangleAlert, Users, Workflow,
+  BarChart3, BookOpen, ChevronDown, Brain, Database, FlaskConical, GitBranch, Lightbulb, ListChecks, MessageSquare, Network, Route, Sigma, Table2, Target, ThumbsDown, ThumbsUp, TrendingDown, TrendingUp, TriangleAlert, Users, Workflow,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/services/api";
 import type { Insight } from "@/types";
-import { Badge, Button, Section, Textarea } from "@/components/ui";
+import { Badge, Button, Section, Textarea, Tip } from "@/components/ui";
 import { ClassificationBadge, ConfidenceMeter, DataTable, DomainBadge, KeyValue, SeverityBadge, SqlBlock, StatusBadge } from "@/components/common";
 import { TrendChart } from "@/components/charts";
 import { cn, formatValue } from "@/lib/utils";
@@ -28,12 +28,12 @@ const RATINGS = [
   { key: "needs_investigation", label: "Needs investigation", icon: FlaskConical },
 ] as const;
 
-function Feedback({ insight }: { insight: Insight }) {
+/** The card's footer: the evidence toggle on the left, icon-only feedback on the right (labels on hover). */
+function Footer({ insight, left }: { insight: Insight; left: React.ReactNode }) {
   const [rating, setRating] = React.useState<string | null>(insight.feedback?.[0]?.rating ?? null);
   const [comment, setComment] = React.useState("");
   const [open, setOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
-  if (!insight.id) return null;
   const submit = async (r: string, c = "") => {
     setBusy(true);
     try {
@@ -49,21 +49,28 @@ function Feedback({ insight }: { insight: Insight }) {
     }
   };
   return (
-    <div className="border-t bg-slate-50/60 px-4 py-2.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-[11px] text-muted-foreground">Was this signal helpful?</span>
-        {RATINGS.map((r) => (
-          <Button
-            key={r.key}
-            size="sm"
-            variant={rating === r.key ? "default" : "outline"}
-            disabled={busy}
-            onClick={() => (r.key === "useful" ? submit(r.key) : (setOpen(true), setRating(r.key)))}
-          >
-            <r.icon />
-            {r.label}
-          </Button>
-        ))}
+    <div className="border-t bg-slate-50/60 px-4 py-1.5">
+      <div className="flex items-center gap-2">
+        {left}
+        {insight.id && (
+          <div className="ml-auto flex items-center gap-0.5" role="group" aria-label="Was this signal helpful?">
+            {RATINGS.map((r) => (
+              <Tip key={r.key} content={r.label}>
+                <Button
+                  size="icon-sm"
+                  variant={rating === r.key ? "default" : "ghost"}
+                  aria-label={r.label}
+                  aria-pressed={rating === r.key}
+                  className={rating === r.key ? "" : "text-slate-500 hover:text-slate-900"}
+                  disabled={busy}
+                  onClick={() => (r.key === "useful" ? submit(r.key) : (setOpen(true), setRating(r.key)))}
+                >
+                  <r.icon />
+                </Button>
+              </Tip>
+            ))}
+          </div>
+        )}
       </div>
       {open && rating && (
         <div className="mt-2 flex gap-2">
@@ -97,6 +104,15 @@ export function TrendPill({ insight }: { insight: Insight }) {
 export function InsightCard({ insight, defaultExpanded = false, index }: { insight: Insight; defaultExpanded?: boolean; index?: number }) {
   const i = insight;
   const ev = i.evidence ?? { columns: [], rows: [], row_count: 0, calculations: [] };
+  const [details, setDetails] = React.useState(false);
+  const detailCount = [
+    plural(i.affected_count ?? i.affected_entities?.length, "entity", "entities"),
+    plural(ev.row_count, "evidence row", "evidence rows"),
+    plural(i.sql?.length, "query", "queries"),
+    plural(i.hypotheses?.length, "hypothesis", "hypotheses"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <div className={cn("overflow-hidden rounded-lg border bg-white shadow-[var(--shadow-card)]", i.classification === "hypothesis" && "border-violet-200")}>
       <div className="px-4 pt-3.5 pb-3">
@@ -151,22 +167,9 @@ export function InsightCard({ insight, defaultExpanded = false, index }: { insig
             {i.baseline_comparison && <p className="mt-1 text-xs text-muted-foreground">{i.baseline_comparison}</p>}
           </Section>
         ) : null}
-        {/* One collapsed panel holds all the detail sections, so the card stays short until the analyst wants them. */}
-        <Section
-          title="Evidence and details"
-          icon={<BookOpen />}
-          count={
-            [
-              plural(i.affected_count ?? i.affected_entities?.length, "entity", "entities"),
-              plural(ev.row_count, "evidence row", "evidence rows"),
-              plural(i.sql?.length, "query", "queries"),
-              plural(i.hypotheses?.length, "hypothesis", "hypotheses"),
-            ]
-              .filter(Boolean)
-              .join(" · ") || undefined
-          }
-        >
-        <div className="border-l pl-2">
+        {/* The detail sections stay hidden until the analyst opens them from the footer's "Evidence and details" link. */}
+        {details && (
+        <div data-testid="insight-details" className="my-1 ml-5 mr-4 border-l pl-2">
         <Section title="Affected entities" icon={<Users />} count={i.affected_count ?? i.affected_entities?.length}>
           {i.affected_entities?.length ? (
             <DataTable
@@ -271,9 +274,24 @@ export function InsightCard({ insight, defaultExpanded = false, index }: { insig
           </Section>
         )}
         </div>
-        </Section>
+        )}
       </div>
-      <Feedback insight={i} />
+      <Footer
+        insight={i}
+        left={
+          <button
+            type="button"
+            aria-expanded={details}
+            onClick={() => setDetails((d) => !d)}
+            className="inline-flex min-w-0 items-center gap-1 text-[11.5px] text-slate-500 hover:text-slate-900"
+          >
+            <BookOpen className="size-3.5 shrink-0" />
+            <span className="font-medium">Evidence and details</span>
+            {detailCount && <span className="truncate text-slate-400">({detailCount})</span>}
+            <ChevronDown className={cn("size-3.5 shrink-0 transition-transform", !details && "-rotate-90")} />
+          </button>
+        }
+      />
     </div>
   );
 }
