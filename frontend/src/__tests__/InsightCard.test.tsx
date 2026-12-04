@@ -31,6 +31,10 @@ describe("InsightCard", () => {
     expect(screen.getByText("164")).toBeInTheDocument();
     expect(screen.getByText(/Escalate to owners/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Needs investigation/ })).toBeInTheDocument();
+    // feedback is icon-only: the label is the accessible name and the hover tooltip, not visible text
+    expect(screen.queryByText("Needs investigation")).not.toBeInTheDocument();
+    expect(screen.queryByText("Was this signal helpful?")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("insight-details")).not.toBeInTheDocument();
     // the detail sections sit inside one collapsed "Evidence and details" panel
     expect(screen.queryByText("Possible explanations (hypotheses)")).not.toBeInTheDocument();
     expect(screen.getByText("(1 entity · 1 evidence row · 1 hypothesis)")).toBeInTheDocument();

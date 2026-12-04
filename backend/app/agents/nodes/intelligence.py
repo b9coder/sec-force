@@ -866,11 +866,9 @@ def _scope_note(state: AgentState) -> str:
         return (f"\n\n_Scope: cross-domain ({', '.join(doms)}). {scope.get('reason', '')}"
                 + (f" {corr} cross-domain link(s) are corroborated by the other domain's own analyses." if corr else "") + "_")
     sugg = state.get("cross_domain_suggestions") or []
-    text = f"\n\n_Scope: {doms[0]} only, the narrowest relevant domain; other domains were not queried._"
-    if sugg:
-        text += ("\n\n**Related domains (not analysed):** " + " ".join(x["why"] for x in sugg)
-                 + " Choose *" + "* or *".join(x["question"] for x in sugg[:2]) + "* to correlate them with these findings.")
-    return text
+    # the related domains and the expand buttons are in the domain panel under the answer (cross_domain_suggestions)
+    return (f"\n\n_Scope: {doms[0]} only, the narrowest relevant domain; other domains were not queried"
+            + (f" (related: {', '.join(x['domain_name'] for x in sugg)})" if sugg else "") + "._")
 
 
 def findings_with_context(fn: Callable) -> Callable:

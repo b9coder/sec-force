@@ -11,12 +11,37 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 /** Governed-analysis details of an answer: request type, plan, registered definitions used, metric comparisons, diagnosis, gaps. */
-export function AnalysisPanel({ analysis: a }: { analysis?: AnalysisSummary | null }) {
+/** One-line summary of the governance details (request type, schema conformance). */
+export function governanceCount(a: AnalysisSummary): string {
+  const ok = (a.output_conformance ?? []).filter((c) => c.ok).length;
+  return [CATEGORY_LABEL[a.category] ?? a.category, `${ok}/${a.output_conformance?.length ?? 0} outputs conform`].join(" · ");
+}
+
+/** How the request was governed: type, plan, business terms, metrics, Python sandbox, policy and output schemas. */
+export function GovernanceDetails({ analysis: a }: { analysis: AnalysisSummary }) {
+  return (
+    <div className="space-y-2 text-xs text-slate-700">
+      <div><b>Request type:</b> {CATEGORY_LABEL[a.category] ?? a.category}{a.subtype ? ` (${a.subtype})` : ""}, {a.complexity} complexity. {(a.reasons ?? []).join("; ")}</div>
+      {a.plan_id && <div><b>Plan:</b> <Link className="text-blue-700 hover:underline" to={`/plans/${a.plan_id}`}>{a.plan_id}</Link> ({a.plan_status})</div>}
+      {(a.terms ?? []).length > 0 && (
+        <div className="flex flex-wrap items-center gap-1"><BookText className="size-3.5" /><b>Business terms:</b>
+          {a.terms.map((t) => <Badge key={t.name} variant="outline" title={t.definition}>{t.name} v{t.version}</Badge>)}
+        </div>
+      )}
+      {(a.metrics ?? []).length > 0 && <div><b>Registered metrics:</b> {a.metrics.map((m) => `${m.name} v${m.version}`).join(", ")}</div>}
+      <div><b>Python sandbox:</b> {a.python_used ? "used (isolated, audited)" : "not used"} · <b>Policy:</b> role {a.policy?.role ?? "—"}, ≤{a.policy?.max_queries} queries, ≤{a.policy?.max_rows} rows, ad-hoc SQL {a.policy?.allow_adhoc_sql ? "allowed" : "not allowed"}</div>
+      {(a.output_conformance ?? []).length > 0 && (
+        <div><b>Output schemas:</b> {a.output_conformance.map((c) => `${c.schema}${c.version ? ` v${c.version}` : ""} ${c.ok ? "✓" : `✗ (${c.issues.join("; ")})`}`).filter((x, i, arr) => arr.indexOf(x) === i).join(", ")}</div>
+      )}
+    </div>
+  );
+}
+
+export function AnalysisPanel({ analysis: a, governance = true }: { analysis?: AnalysisSummary | null; governance?: boolean }) {
   if (!a || !a.category) return null;
   const tables = (a.views ?? []).filter((v: any) => v.type === "data_table" && v.kind !== "records"); // records render with the answer (RecordsView)
   const comps = (a.views ?? []).filter((v: any) => v.type === "metric_comparison");
   const d = a.diagnosis;
-  const conformOk = (a.output_conformance ?? []).filter((c) => c.ok).length;
   return (
     <div className="space-y-3">
       {tables.map((v: any, i: number) => (
@@ -71,24 +96,13 @@ export function AnalysisPanel({ analysis: a }: { analysis?: AnalysisSummary | nu
           <span>Recorded as capability gap #{a.gap.id} for SME review{a.gap.occurrences > 1 ? ` (asked ${a.gap.occurrences} times)` : ""}. No metric or SQL was invented to answer it.</span>
         </div>
       )}
-      <div className="overflow-hidden rounded-lg border bg-white">
-        <Section title="How this was governed" icon={<ClipboardList />} count={[CATEGORY_LABEL[a.category] ?? a.category, `${conformOk}/${a.output_conformance?.length ?? 0} outputs conform`].join(" · ")}>
-          <div className="space-y-2 text-xs text-slate-700">
-            <div><b>Request type:</b> {CATEGORY_LABEL[a.category] ?? a.category}{a.subtype ? ` (${a.subtype})` : ""}, {a.complexity} complexity. {(a.reasons ?? []).join("; ")}</div>
-            {a.plan_id && <div><b>Plan:</b> <Link className="text-blue-700 hover:underline" to={`/plans/${a.plan_id}`}>{a.plan_id}</Link> ({a.plan_status})</div>}
-            {(a.terms ?? []).length > 0 && (
-              <div className="flex flex-wrap items-center gap-1"><BookText className="size-3.5" /><b>Business terms:</b>
-                {a.terms.map((t) => <Badge key={t.name} variant="outline" title={t.definition}>{t.name} v{t.version}</Badge>)}
-              </div>
-            )}
-            {(a.metrics ?? []).length > 0 && <div><b>Registered metrics:</b> {a.metrics.map((m) => `${m.name} v${m.version}`).join(", ")}</div>}
-            <div><b>Python sandbox:</b> {a.python_used ? "used (isolated, audited)" : "not used"} · <b>Policy:</b> role {a.policy?.role ?? "—"}, ≤{a.policy?.max_queries} queries, ≤{a.policy?.max_rows} rows, ad-hoc SQL {a.policy?.allow_adhoc_sql ? "allowed" : "not allowed"}</div>
-            {(a.output_conformance ?? []).length > 0 && (
-              <div><b>Output schemas:</b> {a.output_conformance.map((c) => `${c.schema}${c.version ? ` v${c.version}` : ""} ${c.ok ? "✓" : `✗ (${c.issues.join("; ")})`}`).filter((x, i, arr) => arr.indexOf(x) === i).join(", ")}</div>
-            )}
-          </div>
-        </Section>
-      </div>
+      {governance && (
+        <div className="overflow-hidden rounded-lg border bg-white">
+          <Section title="How this was governed" icon={<ClipboardList />} count={governanceCount(a)}>
+            <GovernanceDetails analysis={a} />
+          </Section>
+        </div>
+      )}
     </div>
   );
 }

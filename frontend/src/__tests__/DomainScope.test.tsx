@@ -36,20 +36,32 @@ describe("Domain-first answers", () => {
     const banner = screen.getByTestId("domain-scope");
     expect(banner).toHaveTextContent("Vulnerability Management");
     expect(banner).toHaveTextContent("narrowest relevant domain");
-    expect(banner).toHaveTextContent("Related domains (not analysed)");
+    expect(banner).toHaveTextContent("Expand to:");
+    // compact: the reason and why each domain is related show on hover, not as text
+    expect(banner).not.toHaveTextContent("Other domains are not used");
+    expect(screen.getByRole("button", { name: /Expand to Security Operations/ })).toHaveAttribute("title", expect.stringContaining("3 relationship hops"));
     // the expansion appears once (in the banner), the other follow-up stays a chip
-    expect(screen.getAllByText(/Expand to Security Operations \(SOC\)/)).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /Expand to Security Operations \(SOC\)/ })).toHaveLength(1);
     expect(screen.getByText("Which teams are getting worse?")).toBeInTheDocument();
+    // the scope panel comes after the answer, just before the follow-up chips
+    const chip = screen.getByText("Which teams are getting worse?");
+    expect(screen.getByText("3 teams are missing SLAs.").compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(banner.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Expand to Security Operations/ }));
     expect(ask).toHaveBeenCalledWith("Expand this analysis to Security Operations (SOC)");
   });
 
   it("makes the analytical plan visible: scope, data sources, steps and where Python ran", () => {
     wrap(<AssistantMessage message={message({ domain_scope: SINGLE, plan_view: PLAN })} busy={false} isLast onFollowUp={() => {}} onApprove={() => {}} />);
-    const plan = screen.getByTestId("analytical-plan");
-    expect(plan).toHaveTextContent("Analytical plan");
-    expect(plan).toHaveTextContent("Python");
-    fireEvent.click(screen.getByText("Analytical plan"));
+    // one compact row of toggles; the plan opens below it
+    const bar = screen.getByTestId("answer-details");
+    expect(bar).toHaveTextContent("Analytical plan");
+    expect(screen.queryByText("secdata.teams")).not.toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: /Analytical plan/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("title", expect.stringContaining("Python"));  // counts appear on hover
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Single domain: Vulnerability Management. Narrowest relevant domain.")).toBeInTheDocument();
     expect(screen.getByText("secdata.teams")).toBeInTheDocument();
     expect(screen.getByText("VM-003 SLA Compliance")).toBeInTheDocument();
@@ -61,9 +73,9 @@ describe("Domain-first answers", () => {
     const cross = { ...SINGLE, mode: "cross", domains: ["vulnerability", "soc"], requested_by: "user_approval", reason: "You asked to expand the analysis." };
     wrap(<AssistantMessage message={message({ domain_scope: cross, cross_domain_suggestions: [] })} busy={false} isLast onFollowUp={() => {}} onApprove={() => {}} />);
     const banner = screen.getByTestId("domain-scope");
-    expect(banner).toHaveTextContent("Cross-domain analysis");
+    expect(banner).toHaveTextContent("Cross-domain");
     expect(banner).toHaveTextContent("Security Operations (SOC)");
     expect(banner).toHaveTextContent("expanded with your approval");
-    expect(screen.queryByText("Related domains (not analysed)", { exact: false })).not.toBeInTheDocument();
+    expect(banner).not.toHaveTextContent("Expand to:");
   });
 });

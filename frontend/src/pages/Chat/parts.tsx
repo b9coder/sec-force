@@ -1,11 +1,11 @@
 import * as React from "react";
-import { AnalysisPanel } from "@/components/analysis/AnalysisPanel";
+import { AnalysisPanel, GovernanceDetails, governanceCount } from "@/components/analysis/AnalysisPanel";
 import { CsvButton, RecordsView } from "@/components/analysis/RecordsView";
-import { AnalyticalPlan, DomainScopeBanner } from "@/components/analysis/PlanAndScope";
+import { DomainScopeBanner, PlanDetails, planCount } from "@/components/analysis/PlanAndScope";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Bot, Check, CheckCircle2, CircleDashed, Database, GitBranch, Layers, ListTree, Loader2, Network, Play, ShieldAlert, Sparkles, X } from "lucide-react";
+import { Bot, Check, CheckCircle2, ChevronDown, CircleDashed, ClipboardList, ListChecks, Database, GitBranch, Layers, ListTree, Loader2, Network, Play, ShieldAlert, Sparkles, X } from "lucide-react";
 import type { ChatMessage, Insight } from "@/types";
 import { Badge, Button, Section } from "@/components/ui";
 import { DataTable, DomainBadge, SqlBlock } from "@/components/common";
@@ -163,11 +163,7 @@ export function AssistantMessage({
           </div>
         )}
 
-        <ContextStrip message={message} />
-
-        {!awaiting && <AnalyticalPlan plan={m.plan_view} />}
-
-        {!awaiting && <AnalysisPanel analysis={m.analysis} />}
+        {!awaiting && <AnalysisPanel analysis={m.analysis} governance={false} />}
 
         {(m.views ?? []).map((v, i) => (
           <ExplorationViewCard key={i} view={v} onAsk={onFollowUp} busy={busy} />
@@ -190,6 +186,19 @@ export function AssistantMessage({
             {m.errors!.length} step(s) reported issues: {m.errors!.slice(0, 3).join("; ")}
           </div>
         )}
+
+        {/* how the answer was produced: one compact row of toggles instead of three full-width panels */}
+        <DetailsBar
+          items={[
+            answerDetail(message),
+            !awaiting && m.plan_view && (m.plan_view.steps?.length || m.plan_view.domain_scope)
+              ? { key: "plan", label: "Analytical plan", icon: <ListChecks />, count: planCount(m.plan_view), content: <PlanDetails plan={m.plan_view} /> }
+              : null,
+            !awaiting && m.analysis?.category
+              ? { key: "governance", label: "How this was governed", icon: <ClipboardList />, count: governanceCount(m.analysis), content: <GovernanceDetails analysis={m.analysis} /> }
+              : null,
+          ]}
+        />
 
         {/* domain scope and the option to expand into related domains, after the findings it refers to */}
         {!awaiting && (
@@ -235,18 +244,54 @@ function PlanTable({ plan }: { plan: any }) {
   );
 }
 
-function ContextStrip({ message }: { message: ChatMessage }) {
+interface Detail {
+  key: string;
+  label: string;
+  icon: React.ReactNode;
+  count?: string;
+  content: React.ReactNode;
+}
+
+/** Collapsed details of an answer as one row of small toggles; the chosen one opens below the row. */
+function DetailsBar({ items }: { items: (Detail | null | false | undefined)[] }) {
+  const list = items.filter(Boolean) as Detail[];
+  const [open, setOpen] = React.useState<string | null>(null);
+  if (!list.length) return null;
+  const cur = list.find((d) => d.key === open);
+  return (
+    <div data-testid="answer-details" className="rounded-lg border bg-white">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-3 py-1.5">
+        {list.map((d) => (
+          <button
+            key={d.key}
+            type="button"
+            aria-expanded={open === d.key}
+            title={d.count ? `${d.label}: ${d.count}` : d.label}
+            onClick={() => setOpen(open === d.key ? null : d.key)}
+            className={cn("inline-flex items-center gap-1 text-[11.5px] hover:text-slate-900 [&_svg]:size-3.5 [&_svg]:shrink-0", open === d.key ? "text-slate-900" : "text-slate-500")}
+          >
+            {d.icon}
+            <span className="font-medium">{d.label}</span>
+            <ChevronDown className={cn("transition-transform", open !== d.key && "-rotate-90")} />
+          </button>
+        ))}
+      </div>
+      {cur && <div className="border-t px-4 py-3">{cur.content}</div>}
+    </div>
+  );
+}
+
+function answerDetail(message: ChatMessage): Detail | null {
   const m = message.meta ?? {};
-  if (m.views?.length) return <ExplorationStrip message={message} />;
+  if (m.views?.length) return explorationDetail(message);
   const hasAny = m.domains?.length || m.entities?.length || m.capabilities?.length;
   if (!hasAny) return null;
-  return (
-    <div className="overflow-hidden rounded-lg border bg-white">
-      <Section
-        title="How the agent answered"
-        icon={<ListTree />}
-        count={[m.capabilities?.length ? `${m.capabilities.length} capabilities` : null, m.query_count ? `${m.query_count} queries` : null, m.duration_ms ? msToHuman(m.duration_ms) : null].filter(Boolean).join(" · ")}
-      >
+  return {
+    key: "answer",
+    label: "How the agent answered",
+    icon: <ListTree />,
+    count: [m.capabilities?.length ? `${m.capabilities.length} capabilities` : null, m.query_count ? `${m.query_count} queries` : null, m.duration_ms ? msToHuman(m.duration_ms) : null].filter(Boolean).join(" · "),
+    content: (
         <div className="space-y-3 text-xs">
           <Row icon={<Layers />} label="Domains">
             <div className="flex flex-wrap gap-1">
@@ -302,18 +347,20 @@ function ContextStrip({ message }: { message: ChatMessage }) {
             </Link>
           )}
         </div>
-      </Section>
-    </div>
-  );
+    ),
+  };
 }
 
-function ExplorationStrip({ message }: { message: ChatMessage }) {
+function explorationDetail(message: ChatMessage): Detail {
   const m = message.meta ?? {};
   const plan = m.plan ?? {};
   const label = { rank: "Enterprise-wide ranking", drilldown: "Drill-down", compare: "Comparison" }[plan.action as string] ?? "Exploration";
-  return (
-    <div className="overflow-hidden rounded-lg border bg-white">
-      <Section title="How the agent answered" icon={<ListTree />} count={[label, m.query_count ? `${m.query_count} queries` : null, m.duration_ms ? msToHuman(m.duration_ms) : null].filter(Boolean).join(" · ")}>
+  return {
+    key: "answer",
+    label: "How the agent answered",
+    icon: <ListTree />,
+    count: [label, m.query_count ? `${m.query_count} queries` : null, m.duration_ms ? msToHuman(m.duration_ms) : null].filter(Boolean).join(" · "),
+    content: (
         <div className="space-y-3 text-xs">
           {!m.plan_view && <Row icon={<Layers />} label="Plan">
             <ol className="space-y-1">
@@ -341,9 +388,8 @@ function ExplorationStrip({ message }: { message: ChatMessage }) {
             </Link>
           )}
         </div>
-      </Section>
-    </div>
-  );
+    ),
+  };
 }
 
 function Row({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
