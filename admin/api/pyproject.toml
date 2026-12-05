@@ -3,7 +3,7 @@ name = "secforce-admin-api"
 version = "1.0.0"
 description = "SecForce admin API: Agent Intelligence Studio, ontology, catalog, playbooks, prompts administration, evaluation, data explorer, settings and the internal metadata API"
 requires-python = ">=3.12"
-dependencies = ["secforce-shared", "uvicorn[standard]>=0.30"]
+dependencies = ["secforce-shared", "uvicorn[standard]>=0.30", "langgraph>=1.2", "langchain-core>=1.8"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

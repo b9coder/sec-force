@@ -279,7 +279,7 @@ class KnowledgeIndex:
         return Record(a.kind, a.key, a.name, a.domain, a.description or "", a.status, a.version, published_version, syn, a.spec or {}, refs,
                       provides, a.owner or "", a.updated_at.isoformat() if a.updated_at else None,
                       eff_to.isoformat() if eff_to else None,
-                      extra={"created_by": a.created_by, "approved_by": a.approved_by, "validation_ok": (a.validation or {}).get("ok")})
+                      extra={"created_by": a.created_by, "change_note": a.change_note, "approved_by": a.approved_by, "validation_ok": (a.validation or {}).get("ok")})
 
     # ------------------------------------------------------------------ tf-idf
     def _build_tfidf(self) -> None:

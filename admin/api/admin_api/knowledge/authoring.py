@@ -111,6 +111,7 @@ def extract_subject(text: str, operation: str, component: str | None) -> str:
         return re.split(r"\b(?:that|which|to|based|for|with)\b", m.group(1))[0].strip()
     pats = [
         r"what (?:constitutes|makes|counts as|is considered)\s+(?:a|an|the)?\s*(.+)",
+        r"\b(?:create|add|write|draft|make)\s+(?:a|an|the|new|our)?\s*(?:new\s+)?([\w\- ]{3,60}?)\s+(?:security context\s+)?definition\b",
         r"\bdefin(?:e|ition)(?: of| for)?\s+(?:a|an|the)?\s*(.+?)(?:\s+based on|\s+using|\s+where|\s+as\b|$)",
         r"\bmetric (?:to measure|for|measuring|that measures)\s+(.+)",
         r"\bmeasure\s+(.+)",
@@ -125,8 +126,11 @@ def extract_subject(text: str, operation: str, component: str | None) -> str:
         m = re.search(p, t, re.I)
         if m:
             s = m.group(1).strip()
+            if re.fullmatch(r"(new\s+)?(security context|security|context)", s, re.I):
+                continue
             s = re.sub(r"^(a|an|the)\s+", "", s, flags=re.I)
             s = re.sub(r"\s+(in|across) (the )?(system|registry|catalog)$", "", s, flags=re.I)
+            s = re.sub(r"\s+(over|in|within|for|across) (a |the )?(last |past |rolling )?\d+[- ]?(day|week|month|quarter)s?( window| period)?$", "", s, flags=re.I)
             return s[:90]
     return t[:90]
 
@@ -163,7 +167,7 @@ def decompose(db: Session, message: str, idx: KnowledgeIndex, llm: Any = None, p
             if out.operation in dict(OPS) and op == "explain":
                 op = out.operation
     subject = extract_subject(message, op, comps[0] if comps else None)
-    if pending and op in ("create", "explain") and not re.search(r"\b(create|define|add|new|build|playbook|metric|capability)\b", low):
+    if pending and (choice or (op in ("create", "explain") and not re.search(r"\b(create|define|add|new|build|playbook|metric|capability)\b", low))):
         op, comps, subject = pending.get("operation", "create"), pending.get("components") or comps, pending.get("subject") or subject
     onto = OntologyService(db)
     ents = [m.key for m in onto.resolve_terms(subject + " " + message, limit=4) if m.score >= 0.4]
@@ -258,7 +262,9 @@ def parse_criteria(text: str, entity: str, onto: OntologyService, llm: Any = Non
         if len(tokens(clause)) == 0 or re.fullmatch(r"\s*(any|all|either|both|mandatory|alternatives?)\s*", clause.lower()):
             continue
         rule = None
-        for ent_key, attrs in [(entity, own)] + [(k, v) for k, v in rels.items() if any(f" {nm}" in cl for nm in ent_names.get(k, []))]:
+        named = [(k, v) for k, v in rels.items() if any(f" {nm}" in cl for nm in ent_names.get(k, []))]
+        # a clause that names a related entity ("supports a business service whose criticality ...") is about that entity
+        for ent_key, attrs in named + [(entity, own)]:
             for a in sorted(attrs, key=lambda x: -x["important"]):
                 names = [a["name"].replace("_", " "), a["name"].replace("_", "-"), a["name"], *[s.lower() for s in a["synonyms"]]]
                 hit = next((nm for nm in names if nm and re.search(rf"(?<![a-z]){re.escape(nm)}(?![a-z])", cl)), None)
@@ -389,6 +395,10 @@ def build_security_context(db: Session, idx: KnowledgeIndex, intent: Intent, fac
         return {"items": [], "questions": questions, "recommendations": recs, "same_concept": [r.summary() for r in same]}
     ent = onto.entity(entity)
     criteria_text = facts.get("criteria") or ""
+    if not criteria_text:  # "... based on internet-facing status": the request itself states the criterion
+        m = re.search(r"\b(?:based on|defined by|determined by|using|where|when)\s+(.{3,200})$", (facts.get("text") or "").strip().rstrip(".?!"), re.I)
+        if m and parse_criteria(m.group(1), entity, onto)["conditions"]:
+            criteria_text = facts["criteria"] = m.group(1)
     if not criteria_text:
         implied = re.sub(rf"\b({'|'.join(re.escape(s.lower()) for s in [ent.name, *(ent.synonyms or [])] if s)})s?\b", "", subject.lower()).strip()
         if implied and parse_criteria(implied, entity, onto)["conditions"]:
@@ -455,7 +465,7 @@ def build_security_context(db: Session, idx: KnowledgeIndex, intent: Intent, fac
                   f"{describe_conditions(cond)}." if category != "risk_prioritization" else
                   f"Raise remediation priority for {ent.name.lower()}s when {describe_conditions(cond)}. This is a risk-elevating factor and does "
                   f"not by itself make {'an' if ent.name[0].lower() in 'aeiou' else 'a'} {ent.name.lower()} critical.")
-    refs = [r.key for r in same if r.kind == "security_context" and r.key != key]
+    refs = [r.key for r in same if r.kind == "security_context" and r.key != key and r.status not in ("rejected", "superseded", "retired")]
     spec = {"category": category, "definition": definition, "applies_to": {"entity": entity, "related": sorted({r["entity"] for r in cond["rules"] if r.get("entity")})},
             "scope": {"domains": [] if scope_shared else [domain], "notes": facts.get("scope") or "domain-specific (default)"},
             "conditions": cond, "keywords": sorted({*tokens(subject)} - {"a", "an"})[:6], "references": refs,
@@ -568,6 +578,9 @@ def build_capability(db: Session, idx: KnowledgeIndex, intent: Intent, facts: di
     hits = [h for h in idx.search(f"{subject} {facts.get('text', '')}", kinds=["capability"], domain=domain, limit=5, min_score=0.1)]
     caps = [idx.get("capability", h["key"]) for h in hits]
     caps = [c for c in caps if c]
+    probe = f"{subject} {facts.get('text', '')}"
+    # the closest existing capability by meaning (live records first), not just the first search hit
+    caps.sort(key=lambda c: (c.is_live, idx.similarity(probe, c.text())), reverse=True)
     template = caps[0] if caps else None
     recs, questions = [], []
     items: list[Draft] = []
@@ -593,7 +606,11 @@ def build_capability(db: Session, idx: KnowledgeIndex, intent: Intent, facts: di
         d = reuse(out_schema, "Output contract the capability's signals must conform to.")
         d.action, d.title = "verify", "Validate the expected output contract (security_signal)"
         items.append(d)
-    strong = template is not None and (idx.similarity(f"{subject} {facts.get('text', '')}", template.text()) >= 0.25 or hits[0]["score"] >= 0.45)
+    top_score = next((h["score"] for h in hits if template and h["key"] == template.key), 0)
+    runner_up = max([h["score"] for h in hits if template and h["key"] != template.key] or [0])
+    # strong: the subject itself is close to the capability, or the capability clearly dominates the search
+    strong = template is not None and (idx.similarity(subject, template.text()) >= 0.22 or top_score >= 0.45
+                                       or (top_score >= 0.25 and top_score >= 1.5 * runner_up))
     if strong and intent.choice not in ("create_distinct",) and not facts.get("distinct"):
         recs.append({"type": "reuse", "severity": "warning",
                      "message": f"The catalog already has {template.key} '{template.name}': {template.description} "

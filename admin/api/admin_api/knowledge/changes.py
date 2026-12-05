@@ -186,8 +186,12 @@ def draft(db: Session, cs: KmChangeSet, who: Actor, llm: Any = None) -> dict[str
         kind = draft_kind(i.target_kind)
         note = f"Knowledge Manager change set {cs.id}: {i.reason or cs.title}"[:900]
         try:
-            open_v = next((v for v in registry.versions(db, kind, i.target_key) if v.status in registry.EDITABLE and v.created_by == who.user
-                           and (v.validation or {}).get("details", {}).get("knowledge_manager", {}).get("change_set") == cs.id), None)
+            # rework an editable version instead of competing with it: this change set's own draft, the same author's earlier
+            # Knowledge Manager draft, or a version an approver rejected (the registry keeps rejected versions editable)
+            open_v = next((v for v in registry.versions(db, kind, i.target_key) if v.status in registry.EDITABLE and (
+                v.status == "rejected" or (v.created_by == who.user and (
+                    (v.validation or {}).get("details", {}).get("knowledge_manager", {}).get("change_set") == cs.id
+                    or (v.change_note or "").startswith("Knowledge Manager"))))), None)
             if open_v is not None:
                 a = registry.update(db, open_v, actor=who.user, role=who.role, name=p.get("name"), spec=p.get("spec") or {}, domain=p.get("domain"),
                                     description=p.get("description") or "", change_note=note)

@@ -149,7 +149,7 @@ def agent_db(services):
 
 # Paths the admin web server sends to the admin API; everything else under /api goes to the chat API.
 # Keep in step with admin/web/nginx.conf and chat/web/nginx.conf.
-ADMIN_PREFIXES = ("/api/domains", "/api/ontology", "/api/capabilities", "/api/playbooks", "/api/studio", "/api/evaluation",
+ADMIN_PREFIXES = ("/api/domains", "/api/ontology", "/api/capabilities", "/api/playbooks", "/api/studio", "/api/knowledge-manager", "/api/evaluation",
                   "/api/explorer", "/api/settings", "/api/admin/", "/api/feedback", "/internal/metadata")
 
 

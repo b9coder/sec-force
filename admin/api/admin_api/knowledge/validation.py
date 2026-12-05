@@ -313,7 +313,9 @@ class Validator:
     def _lifecycle(self, p: Proposal) -> list[dict[str, Any]]:
         out = []
         existing = self.idx.find(p.kind, p.key) if p.kind not in STAGED_KINDS else self.idx.get(p.kind, self._staged_key(p))
-        if p.action == "create" and existing is not None:
+        own_draft = (existing is not None and p.artifact_version is not None and existing.version == p.artifact_version
+                     and not existing.published_version)  # the change set's own draft of this new record
+        if p.action == "create" and existing is not None and not own_draft:
             out.append(finding("lifecycle", "error", "already_exists", f"{KIND_LABELS.get(p.kind, p.kind)} '{p.key}' already exists",
                                related=[rel(existing)], guidance="Update the existing record (a new draft version) instead of creating another one.",
                                options=[{"action": "update_existing", "label": f"Update '{existing.name}' instead"}]))
@@ -328,7 +330,14 @@ class Validator:
                                    "approver publishes it"))
         if p.kind not in STAGED_KINDS:
             for v in self.idx.versions.get(f"{p.registry_kind}:{p.key}", []):
-                if v.status in ("draft", "in_review", "approved", "rejected") and v.version != p.artifact_version:
+                if v.version == p.artifact_version:
+                    continue
+                if v.status == "rejected" or (v.status == "draft" and v.extra.get("created_by") == getattr(self.actor, "user", None)
+                                              and (v.extra.get("change_note") or "").startswith("Knowledge Manager")):
+                    out.append(finding("lifecycle", "info", "reworks_version", f"drafting reworks the {v.status} v{v.version} of '{p.key}' "
+                                       "instead of opening a competing version", related=[rel(v)]))
+                    break
+                if v.status in ("draft", "in_review", "approved"):
                     out.append(finding("lifecycle", "error", "open_version",
                                        f"'{p.key}' already has an unpublished v{v.version} ({v.status}, by {v.extra.get('created_by')})",
                                        related=[rel(v)], guidance="Edit that version, or ask its author to withdraw it, so two drafts do not compete.",
@@ -376,7 +385,7 @@ class Validator:
     def _candidates(self, p: Proposal) -> list[Record]:
         kinds = self.COMPARABLE.get(p.kind, (p.kind,))
         return [r for r in self.idx.records if r.kind in kinds and not (live_kind(r.kind) == live_kind(p.kind) and r.key == p.key)
-                and r.status not in ("superseded", "rejected")
+                and r.status not in ("superseded", "rejected", "retired", "inactive")
                 and (not p.domain or not r.domain or r.domain in (p.domain, "shared", "cross_domain") or p.domain in ("shared", "cross_domain"))]
 
     def _duplicates(self, p: Proposal) -> list[dict[str, Any]]:

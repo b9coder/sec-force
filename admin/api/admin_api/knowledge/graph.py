@@ -63,20 +63,32 @@ def _step(node: str, summary: str, t0: float, **details: Any) -> list[dict[str, 
 ANSWERING_NEW = re.compile(r"^\s*(help me|create|define|add|review|check|identify|improve|build|find|show|list|what|which|i want|i need|can you)\b", re.I)
 
 
+META_SENTENCE = re.compile(r"\b(any one|either one|one of these|all of these|all are|every one|mandatory|enough|sufficient|alternative|specific to|"
+                           r"shared across|all domains|cross[- ]domain|domain[- ]specific|applies to all)\b", re.I)
+
+
+def criteria_only(text: str) -> str:
+    """Keep the sentences that state criteria; drop the ones answering 'mandatory or alternative?' and 'which scope?'."""
+    parts = [s.strip() for s in re.split(r"(?<=[.;!?])\s+", text) if s.strip()]
+    return " ".join(s for s in parts if not META_SENTENCE.search(s)).strip()
+
+
 # ----------------------------------------------------------------------------- nodes
 def understand_intent(state: KMState, config) -> KMState:
     t0 = time.perf_counter()
     ctx = _ctx(config)
     msg = state["message"]
     pending = state.get("pending") or {}
-    answering = bool(pending.get("questions") or pending.get("awaiting_choice") or pending.get("options")) and not ANSWERING_NEW.match(msg)
+    open_ask = bool(pending.get("questions") or pending.get("awaiting_choice") or pending.get("options"))
+    picks_option = bool(pending.get("awaiting_choice") or pending.get("options")) and any(re.search(pat, msg.lower()) for _, pat in authoring.CHOICES)
+    answering = open_ask and (picks_option or not ANSWERING_NEW.match(msg))
     intent = authoring.decompose(ctx.db, msg, ctx.index, ctx.llm, pending if answering else None)
     facts = dict(pending.get("facts") or {}) if answering else {"text": msg}
     if answering:
         low = msg.lower()
         asked = {q["id"] for q in pending.get("questions") or []}
         if "criteria" in asked and intent.choice is None:
-            facts["criteria"] = msg
+            facts["criteria"] = criteria_only(msg) or msg
         if "match" in asked or "criteria" in asked:
             if re.search(r"\b(all|mandatory|must|every|both)\b", low):
                 facts["match"] = "all"
@@ -153,6 +165,7 @@ def plan_changes(state: KMState, config) -> KMState:
         gen = ctx.call("generate_knowledge_record", intent=intent, facts=facts)
     except ToolDenied as e:
         return {"status": "error", "reply": str(e), "steps": _step("plan_changes", str(e), t0)}
+    gen = {**gen, "items": [i.as_item() if hasattr(i, "as_item") else i for i in gen.get("items") or []]}
     blocking_q = [q for q in gen.get("questions") or [] if not q.get("optional")]
     status = "questions" if blocking_q or gen.get("awaiting_choice") else "planned"
     return {"generated": gen, "facts": facts, "questions": gen.get("questions") or [], "recommendations": gen.get("recommendations") or [],
@@ -184,7 +197,7 @@ def validate_proposals(state: KMState, config) -> KMState:
         findings += res["findings"]
     s = summarize(findings)
     return {"findings": findings, "steps": _step("validate_proposals", f"{s['errors']} blocking, {s['warnings']} warning(s) across "
-                                                 f"{len([d for d in s['by_dimension'].values() if any(d.values())])} dimension(s)", t0, summary=s)}
+                                                 f"{len([d for d in s['by_dimension'].values() if any(d.values())])} dimension(s)", t0, validation=s)}
 
 
 def stage_change_set(state: KMState, config) -> KMState:
