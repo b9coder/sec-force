@@ -11,17 +11,36 @@ import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } fro
 import { EmptyState, PageBody, PageHeader, Spinner } from "@shared/components/common";
 import { cn, timeAgo } from "@shared/lib/utils";
 import { IdentityPicker } from "@/pages/Studio/IdentityPicker";
-import { KM, type KmChangeSet, type KmMessage, type KmSession, type KmTurn, findingsOf, useKmMeta, useKmSession, useKmSessions } from "./model";
+import { KM, type KmChangeSet, type KmMessage, type KmSession, type KmTurn, findingsOf, useKmChangeSet, useKmChangeSets, useKmMeta, useKmSession, useKmSessions } from "./model";
 import { ChangePlanPanel, GovernancePanel, PreviewPanel, ValidationPanel } from "./panels";
 
 const LAST_SESSION = "secforce.km.session";
 
-function SessionList({ active, onPick, onNew }: { active: string | null; onPick: (id: string) => void; onNew: () => void }) {
+function ApprovalQueue({ active, onPick }: { active: string | null; onPick: (id: string) => void }) {
+  const submitted = useKmChangeSets("submitted");
+  const approved = useKmChangeSets("approved");
+  const rows = [...(submitted.data ?? []), ...(approved.data ?? [])];
+  return (
+    <div className="border-t p-1.5" aria-label="Awaiting approval">
+      <div className="px-1.5 py-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Awaiting approval ({rows.length})</div>
+      {rows.length === 0 && <p className="px-2 pb-2 text-xs text-slate-500">Nothing to review.</p>}
+      {rows.map((c) => (
+        <button key={c.id} onClick={() => onPick(c.id)} className={cn("block w-full rounded-md px-2 py-1.5 text-left text-sm", c.id === active ? "bg-amber-50 text-amber-900" : "hover:bg-slate-50")}>
+          <div className="truncate font-medium">{c.title}</div>
+          <div className="text-[11px] text-slate-500">{c.status} · {c.items} items · by {c.created_by}</div>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SessionList({ active, onPick, onNew, canApprove, reviewing, onReview }: { active: string | null; onPick: (id: string) => void; onNew: () => void;
+  canApprove: boolean; reviewing: string | null; onReview: (id: string) => void }) {
   const sessions = useKmSessions();
   const qc = useQueryClient();
   const archive = useApiMutation((id: string) => api.del(`${KM}/sessions/${id}`), { invalidate: [["km", "sessions"]], success: "Conversation archived" });
   return (
-    <aside className="flex min-h-0 flex-col rounded-lg border bg-white" aria-label="Knowledge sessions">
+    <aside className="hidden min-h-0 flex-col rounded-lg border bg-white xl:flex" aria-label="Knowledge sessions">
       <div className="flex items-center justify-between border-b px-3 py-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Conversations</span>
         <Button size="sm" variant="ghost" onClick={onNew} aria-label="New conversation"><MessageSquarePlus className="size-4" /></Button>
@@ -41,6 +60,7 @@ function SessionList({ active, onPick, onNew }: { active: string | null; onPick:
           </div>
         ))}
       </div>
+      {canApprove && <ApprovalQueue active={reviewing} onPick={onReview} />}
     </aside>
   );
 }
@@ -144,7 +164,7 @@ function Conversation({ session, pending, sending, onSend }: { session: KmSessio
   const send = (t: string) => { if (t.trim() && !sending) { onSend(t.trim()); setText(""); } };
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant")?.id;
   return (
-    <section className="flex min-h-0 flex-col rounded-lg border bg-slate-50/60" aria-label="Conversation">
+    <section className="flex h-[70vh] min-h-0 flex-col rounded-lg border bg-slate-50/60 lg:h-auto" aria-label="Conversation">
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         {messages.length === 0 && !pending && (
           <EmptyState icon={<BrainCircuit className="size-8 text-violet-500" />} title="What knowledge do you want to work on?"
@@ -181,7 +201,9 @@ export default function KnowledgeManagerPage() {
   const [pending, setPending] = React.useState<string | null>(null);
   const [tab, setTab] = React.useState("plan");
   const [selected, setSelected] = React.useState<number | null>(null);
-  const cs: KmChangeSet | null | undefined = session.data?.change_set;
+  const [reviewId, setReviewId] = React.useState<string | null>(null);
+  const reviewed = useKmChangeSet(reviewId);
+  const cs: KmChangeSet | null | undefined = reviewId ? reviewed.data : session.data?.change_set;
 
   React.useEffect(() => { if (session.error) { localStorage.removeItem(LAST_SESSION); setSessionId(null); } }, [session.error]);
   React.useEffect(() => { if (sessionId) localStorage.setItem(LAST_SESSION, sessionId); }, [sessionId]);
@@ -204,9 +226,11 @@ export default function KnowledgeManagerPage() {
       if (r.change_set) setTab(findingsOf(r.change_set).some((f) => f.severity === "error") ? "validation" : "plan");
     },
   });
-  const send = (t: string) => { setPending(t); turn.mutate(t, { onError: () => setPending(null) }); };
-  const refresh = () => qc.invalidateQueries({ queryKey: ["km", "session", sessionId] });
-  const newSession = () => { setSessionId(null); localStorage.removeItem(LAST_SESSION); setSelected(null); };
+  const send = (t: string) => { setReviewId(null); setPending(t); turn.mutate(t, { onError: () => setPending(null) }); };
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["km", "session", sessionId] }); qc.invalidateQueries({ queryKey: ["km", "change-set"] }); qc.invalidateQueries({ queryKey: ["km", "change-sets"] }); };
+  const newSession = () => { setSessionId(null); setReviewId(null); localStorage.removeItem(LAST_SESSION); setSelected(null); };
+  const pickSession = (id: string) => { setReviewId(null); setSessionId(id); };
+  const review = (id: string) => { setReviewId(id); setTab("governance"); };
   const errors = findingsOf(cs).filter((f) => f.severity === "error").length;
   const actor = meta.data?.actor;
 
@@ -215,6 +239,7 @@ export default function KnowledgeManagerPage() {
       <PageHeader icon={<BrainCircuit className="size-5" />} title="AI Knowledge Manager"
         description="Create, validate and govern security context, ontology, metrics, capabilities, playbooks, data access and agent policies through conversation. Drafts go through approval; nothing reaches the analysis agent until a person publishes it."
         actions={<div className="flex items-center gap-3">
+          <Button size="sm" variant="outline" onClick={newSession}><MessageSquarePlus className="mr-1 size-3.5" /> New conversation</Button>
           {meta.data && <Badge variant="outline" className="text-[11px]" title={`Agent identity: ${meta.data.agent}`}>{meta.data.llm.live ? meta.data.llm.model : "deterministic mode"}</Badge>}
           <IdentityPicker />
         </div>} />
@@ -224,8 +249,8 @@ export default function KnowledgeManagerPage() {
             You are acting as <b>{actor.role}</b>: you can explore and review knowledge, but only an admin or SME can draft changes{actor.can_approve ? "; you can approve and publish change sets" : ""}.
           </p>
         )}
-        <div className="grid h-[calc(100vh-190px)] min-h-[560px] grid-cols-1 gap-3 lg:grid-cols-[220px_minmax(0,1fr)_minmax(380px,480px)]">
-          <SessionList active={sessionId} onPick={setSessionId} onNew={newSession} />
+        <div className="grid min-h-[560px] grid-cols-1 gap-3 lg:h-[calc(100vh-190px)] lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)] xl:grid-cols-[220px_minmax(0,1fr)_minmax(380px,480px)]">
+          <SessionList active={reviewId ? null : sessionId} onPick={pickSession} onNew={newSession} canApprove={!!actor?.can_approve} reviewing={reviewId} onReview={review} />
           <Conversation session={session.data} pending={pending} sending={turn.isPending} onSend={send} />
           <section className="flex min-h-0 flex-col rounded-lg border bg-white" aria-label="Change set">
             <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
@@ -236,6 +261,7 @@ export default function KnowledgeManagerPage() {
                 <TabsTrigger value="governance">Governance</TabsTrigger>
               </TabsList>
               <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+                {reviewId && cs && <p className="mb-2 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800">Reviewing {cs.id} from {cs.created_by}'s conversation.</p>}
                 {!cs ? (
                   <p className="px-1 py-6 text-center text-sm text-slate-500">
                     {session.data?.change_sets?.length ? "This conversation's last change set is closed." : "When a request needs changes, the dependency-aware plan, record previews, validation and approval status appear here."}

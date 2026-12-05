@@ -338,10 +338,13 @@ class Validator:
                                        "instead of opening a competing version", related=[rel(v)]))
                     break
                 if v.status in ("draft", "in_review", "approved"):
+                    guide = {"in_review": f"v{v.version} is awaiting approval. An approver can approve it (then this change becomes the next version) "
+                                          "or reject it (then this change reworks it). Two versions must not compete for the same record.",
+                             "approved": f"v{v.version} is approved but not yet published. Publish or reject it first."}.get(
+                        v.status, "Edit that draft, or ask its author to withdraw it, so two drafts do not compete.")
                     out.append(finding("lifecycle", "error", "open_version",
                                        f"'{p.key}' already has an unpublished v{v.version} ({v.status}, by {v.extra.get('created_by')})",
-                                       related=[rel(v)], guidance="Edit that version, or ask its author to withdraw it, so two drafts do not compete.",
-                                       options=[{"action": "edit_open_version", "label": f"Work on v{v.version} instead"}]))
+                                       related=[rel(v)], guidance=guide))
                     break
         for rk, keys in p.refs.items():
             for k in keys:

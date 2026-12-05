@@ -60,6 +60,12 @@ export const useKmSessions = () => useQuery({ queryKey: ["km", "sessions"], quer
 export const useKmSession = (id?: string | null) =>
   useQuery({ queryKey: ["km", "session", id], queryFn: () => api.get<KmSession>(`${KM}/sessions/${id}`), enabled: !!id });
 
+export interface KmChangeSetRow { id: string; title: string; status: string; domain: string | null; created_by: string; items: number; session_id: string | null; updated_at: string | null }
+export const useKmChangeSets = (status: string, enabled = true) =>
+  useQuery({ queryKey: ["km", "change-sets", status], queryFn: () => api.get<KmChangeSetRow[]>(`${KM}/change-sets?status=${status}`), enabled });
+export const useKmChangeSet = (id?: string | null) =>
+  useQuery({ queryKey: ["km", "change-set", id], queryFn: () => api.get<KmChangeSet>(`${KM}/change-sets/${id}`), enabled: !!id });
+
 export const COMPONENT_LABEL: Record<string, string> = {
   security_context: "Security Context", ontology: "Ontology & Semantics", metrics: "Metrics & Business Rules", analytical_catalog: "Analytical Catalog",
   playbooks: "Analytical Playbooks", data_access: "Data Access & Queries", policies: "Policies & Output Contracts",

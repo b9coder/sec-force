@@ -11,6 +11,10 @@ The admin portal and its API: everything that defines what the agent knows, can 
 sources, policies, output schemas, governance), evaluation, prompt management, data explorer, settings, the domain
 packs (`admin_api/domains/*/`) and their loader, and the database bootstrap (`scripts/bootstrap.sh`).
 
+**Hosts the Security Knowledge Manager** (`admin_api/knowledge/`, `/api/knowledge-manager`, page *AI Knowledge Manager*):
+a separate LangGraph agent that plans, validates and drafts knowledge changes across all seven components for human
+approval. It never imports `secforce_agent` and never publishes on its own. See [docs/knowledge-manager.md](../docs/knowledge-manager.md).
+
 **Serves the agent** every admin-managed definition through the metadata API
 (`admin_api/routers/metadata.py`, `GET /internal/metadata/v1/...`). When you add a metadata table or column the
 agent needs, add it to `secforce_shared/metadata.py` and this router.

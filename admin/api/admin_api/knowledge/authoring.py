@@ -450,8 +450,11 @@ def build_security_context(db: Session, idx: KnowledgeIndex, intent: Intent, fac
     domain = "shared" if scope_shared else (intent.domain or ent.domain)
     existing_label = [r for r in same if r.kind == "security_context"]
     action, key, base_version = "create", None, None
+    keep_name = None
     if intent.choice in ("extend_existing", "revise_existing") and existing_label:
-        target = existing_label[0]
+        # the definition that owns the classification is the one to change
+        target = next((r for r in existing_label if (r.spec.get("classification") or {}).get("label")), existing_label[0])
+        keep_name = target.name
         action, key, base_version = "update", target.key, target.published_version
         if intent.choice == "extend_existing" and target.spec.get("conditions"):
             cond = {"match": "any", "rules": [target.spec["conditions"], cond]}
@@ -480,7 +483,7 @@ def build_security_context(db: Session, idx: KnowledgeIndex, intent: Intent, fac
     items = verify_entities(idx, [entity] + [r["entity"] for r in cond["rules"] if r.get("entity")])
     sc = Draft("security_context", "security_context", key, action, f"{'Update' if action == 'update' else 'Create'} security context: {term}",
                "The definition you asked for; conditions are built only from attributes that exist in the ontology.",
-               {"name": term if category != "risk_prioritization" else f"{title_case(subject)} (risk-elevating factor)", "domain": domain,
+               {"name": keep_name or (term if category != "risk_prioritization" else f"{title_case(subject)} (risk-elevating factor)"), "domain": domain,
                 "description": definition, "spec": spec}, prov, [i.target_key for i in items], base_version)
     for g in [r for r in same if r.kind == "glossary_term" and r.is_live]:
         recs.append({"type": "alignment", "message": f"The business glossary already defines '{g.name}' ({g.key}): \"{(g.spec.get('definition') or '')[:180]}\". "
