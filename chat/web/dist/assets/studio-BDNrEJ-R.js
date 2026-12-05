@@ -1,0 +1,1 @@
+import{A as e,kt as t}from"./index-BGxvUPG9.js";var n=(n=``)=>t({queryKey:[`plans`,n],queryFn:()=>e.get(`/api/plans${n}`),refetchInterval:15e3}),r=n=>t({queryKey:[`plan`,n],queryFn:()=>e.get(`/api/plans/${n}`),enabled:!!n});export{n,r as t};
