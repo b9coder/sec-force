@@ -1,7 +1,25 @@
-# Local stack: PostgreSQL, API + scheduler, web UI and Mailpit (SMTP sink with a web inbox).
-#   cp .env.example .env   # optional: add OPENROUTER_API_KEY, ANTHROPIC_API_KEY or OPENAI_API_KEY
-#   docker compose up --build
-#   UI http://localhost:8080 · API http://localhost:8000/docs · Mailpit http://localhost:8025
+# SecForce: three team-owned projects on one shared PostgreSQL database.
+#   cp .env.example .env      # optional: OPENROUTER_API_KEY, ANTHROPIC_API_KEY or OPENAI_API_KEY (used by the agent)
+#   docker compose -p secforce up --build
+#
+#   Chat UI     http://localhost:8080   (chat/web  → chat-api, admin-owned /api paths → admin-api)
+#   Admin UI    http://localhost:8081/admin   (admin/web → admin-api)
+#   Chat API    http://localhost:8001/docs
+#   Admin API   http://localhost:8002/docs   (+ /internal/metadata/v1 for the agent)
+#   Agent API   http://localhost:8003/docs   (internal: called by chat-api and admin-api)
+#   Mailpit     http://localhost:8025
+#
+# Ports 8000 and 5173 are left free for other projects.
+x-db: &db
+  DATABASE_URL: postgresql+psycopg://secforce:secforce@postgres:5432/secforce
+  ANALYTICS_DATABASE_URL: postgresql+psycopg://secforce_reader:secforce_reader@postgres:5432/secforce
+x-internal: &internal
+  INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-secforce-local-internal-token}
+  AGENT_API_URL: http://agent:8000
+  ADMIN_API_URL: http://admin-api:8000
+  CHAT_API_URL: http://chat-api:8000
+  CORS_ORIGINS: http://localhost:8080,http://localhost:8081
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -11,35 +29,76 @@ services:
       POSTGRES_PASSWORD: secforce
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/10-roles.sql:ro
+      - ./shared/postgres/init.sql:/docker-entrypoint-initdb.d/10-roles.sql:ro
     ports: ["5432:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U secforce -d secforce"]
       interval: 3s
       retries: 30
 
-  backend:
-    build: ./backend
+  # one-shot: shared migrations, sample data on first start, domain packs (metadata)
+  bootstrap:
+    build: { context: ., dockerfile: admin/api/Dockerfile }
+    command: ["/app/bootstrap.sh"]
+    environment:
+      <<: *db
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  # Team 2 · Admin: Agent Intelligence Studio, ontology, catalog, settings; owns all metadata
+  admin-api:
+    build: { context: ., dockerfile: admin/api/Dockerfile }
+    environment:
+      <<: [*db, *internal]
+    depends_on:
+      bootstrap: { condition: service_completed_successfully }
+    ports: ["8002:8000"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')\""]
+      interval: 5s
+      retries: 20
+
+  # Team 3 · Agent: investigations, analytics, playbooks, sandbox. Reads metadata from admin-api; holds the LLM keys.
+  agent:
+    build: { context: ., dockerfile: agent/Dockerfile }
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://secforce:secforce@postgres:5432/secforce
-      ANALYTICS_DATABASE_URL: postgresql+psycopg://secforce_reader:secforce_reader@postgres:5432/secforce
+      <<: [*db, *internal]
+    depends_on:
+      admin-api: { condition: service_healthy }
+    ports: ["8003:8000"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen(urllib.request.Request('http://localhost:8000/health', headers={'X-Internal-Token': '${INTERNAL_API_TOKEN:-secforce-local-internal-token}'}))\""]
+      interval: 5s
+      retries: 20
+
+  # Team 1 · Chat: conversations, plans, prompt library, dashboard, jobs and email; asks the agent
+  chat-api:
+    build: { context: ., dockerfile: chat/api/Dockerfile }
+    env_file: .env
+    environment:
+      <<: [*db, *internal]
       # dev = outbox + .eml files; set EMAIL_MODE=smtp to deliver through Mailpit below.
       EMAIL_MODE: ${EMAIL_MODE:-dev}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       APP_BASE_URL: http://localhost:8080
-      CORS_ORIGINS: http://localhost:8080,http://localhost:5173
     volumes:
       - outbox:/data/email_outbox
     depends_on:
-      postgres: { condition: service_healthy }
-    ports: ["8000:8000"]
+      agent: { condition: service_healthy }
+    ports: ["8001:8000"]
 
-  frontend:
-    build: ./frontend
-    depends_on: [backend]
+  chat-web:
+    build: { context: ., dockerfile: chat/web/Dockerfile }
+    depends_on: [chat-api, admin-api]
     ports: ["8080:80"]
+
+  admin-web:
+    build: { context: ., dockerfile: admin/web/Dockerfile }
+    depends_on: [chat-api, admin-api]
+    ports: ["8081:80"]
 
   mailpit:
     image: axllent/mailpit:latest
