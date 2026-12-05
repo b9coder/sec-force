@@ -631,3 +631,74 @@ class PromptUsage(Base):
     domain: Mapped[str] = mapped_column(String(64), index=True)
     outcome: Mapped[str] = mapped_column(String(30), default="running")  # running | completed | completed_with_errors | awaiting_approval | failed | error
     executed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+# --------------------------------------------------------------------------- Security Knowledge Manager
+class KmSession(Base, TimestampMixin):
+    """A conversation in the AI Knowledge Manager workspace (one per topic; history and working state persist)."""
+
+    __tablename__ = "km_sessions"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True, default=lambda: new_id("kms"))
+    title: Mapped[str] = mapped_column(String(300), default="New knowledge session")
+    owner: Mapped[str] = mapped_column(String(200), index=True)
+    domain: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="active")  # active | archived
+    state: Mapped[dict] = mapped_column(JSONB, default=dict)  # working memory: pending questions, facts, active change set
+
+    messages: Mapped[list["KmMessage"]] = relationship(cascade="all, delete-orphan", order_by="KmMessage.created_at")
+
+
+class KmMessage(Base):
+    __tablename__ = "km_messages"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True, default=lambda: new_id("kmm"))
+    session_id: Mapped[str] = mapped_column(ForeignKey("km_sessions.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(20))  # user | assistant
+    content: Mapped[str] = mapped_column(Text, default="")
+    meta: Mapped[dict] = mapped_column(JSONB, default=dict)  # intent, discoveries, questions, suggestions, change set ref, trace
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class KmChangeSet(Base, TimestampMixin):
+    """One multi-component change proposed by the Knowledge Manager, tracked and governed as a unit.
+
+    proposed -> drafted -> (validated | invalid) -> submitted -> approved -> published | partially_published
+    plus discarded and failed. Items point at real registry versions once drafted; nothing here is a second source of
+    truth for knowledge: the registry rows (and the ontology tables, for staged ontology items) are.
+    """
+
+    __tablename__ = "km_change_sets"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True, default=lambda: new_id("cs"))
+    session_id: Mapped[str | None] = mapped_column(ForeignKey("km_sessions.id", ondelete="SET NULL"), nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String(300))
+    objective: Mapped[str] = mapped_column(Text, default="")
+    domain: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(30), default="proposed", index=True)
+    created_by: Mapped[str] = mapped_column(String(200), default="system")
+    submitted_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    published_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    validation: Mapped[dict] = mapped_column(JSONB, default=dict)  # summary: counts per dimension and severity, at
+    history: Mapped[list] = mapped_column(JSONB, default=list)  # [{at, actor, role, action, from, to, note}]
+
+    items: Mapped[list["KmChangeItem"]] = relationship(cascade="all, delete-orphan", order_by="KmChangeItem.seq")
+
+
+class KmChangeItem(Base, TimestampMixin):
+    __tablename__ = "km_change_items"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    change_set_id: Mapped[str] = mapped_column(ForeignKey("km_change_sets.id", ondelete="CASCADE"), index=True)
+    seq: Mapped[int] = mapped_column(Integer, default=0)
+    component: Mapped[str] = mapped_column(String(40))  # security_context | ontology | metrics | analytical_catalog | playbooks | data_access | policies
+    target_kind: Mapped[str] = mapped_column(String(40))  # registry kind, or ontology_entity | ontology_attribute | ontology_relationship
+    target_key: Mapped[str] = mapped_column(String(200))
+    action: Mapped[str] = mapped_column(String(20))  # create | update | reuse | retire | verify
+    status: Mapped[str] = mapped_column(String(20), default="planned")  # planned | drafted | valid | invalid | submitted | approved | published | failed | skipped | reused | verified
+    title: Mapped[str] = mapped_column(String(300), default="")
+    reason: Mapped[str] = mapped_column(Text, default="")
+    depends_on: Mapped[list] = mapped_column(JSONB, default=list)  # target keys of items in the same change set
+    proposed: Mapped[dict] = mapped_column(JSONB, default=dict)  # {name, domain, description, spec}
+    provenance: Mapped[dict] = mapped_column(JSONB, default=dict)  # field -> user | existing | agent (+ notes)
+    base_version: Mapped[int | None] = mapped_column(Integer, nullable=True)  # published version an update starts from
+    artifact_version: Mapped[int | None] = mapped_column(Integer, nullable=True)  # registry version holding the draft
+    validation: Mapped[dict] = mapped_column(JSONB, default=dict)  # {ok, findings: [...], at}
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
