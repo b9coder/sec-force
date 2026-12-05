@@ -92,6 +92,10 @@ def _v_glossary(db, a, spec):
 
 def _v_metric(db, a, spec):
     errors, warnings, details = metrics.validate_spec(db, spec)
+    from secforce_shared.studio.metric_service import validate_contract
+
+    e2, w2 = validate_contract(db, spec)
+    errors, warnings = errors + e2, warnings + w2
     for e in spec.get("required_entities") or []:
         if not db.scalar(select(OntologyEntity).where(OntologyEntity.key == e)):
             errors.append(f"required entity '{e}' is not in the ontology")
@@ -106,6 +110,19 @@ def _v_source(db, a, spec):
     errors, warnings = [], []
     if not spec.get("provider"):
         errors.append("'provider' is required")
+    if spec.get("provider") in ("http", "mcp"):
+        url = spec.get("base_url" if spec["provider"] == "http" else "url") or ""
+        if not url.startswith(("https://", "http://")):
+            errors.append(f"'{'base_url' if spec['provider'] == 'http' else 'url'}' must be an http(s) URL")
+        elif url.startswith("http://") and not any(h in url for h in ("localhost", "127.0.0.1", ".internal", ".svc")):
+            warnings.append("plain http outside the internal network: use https")
+        auth = spec.get("auth") or {}
+        if auth.get("type", "none") != "none" and not auth.get("env"):
+            errors.append("auth needs 'env': the environment variable that holds the credential")
+        if any(k in auth for k in ("token", "secret", "password", "key", "value")):
+            errors.append("auth must name an environment variable, never contain the credential")
+        if spec.get("read_only") is False:
+            errors.append("metric data sources are read-only")
     for k in ("password", "secret", "api_key", "token"):
         if any(k in str(x).lower() for x in (spec.get("connection") or {}).keys()):
             errors.append("connection details must reference an environment variable, never contain secrets")
@@ -230,6 +247,18 @@ def _v_playbook(db, a, spec):
 def test(db: Session, a: StudioArtifact, params: dict[str, Any]) -> dict[str, Any]:
     spec = a.spec or {}
     ex = QueryExecutor(db, max_queries=40)
+    if a.kind == "metric" and params.get("output"):  # the metric service contract: value | breakdown | trend | raw
+        from secforce_shared.studio.metric_service import retrieve
+
+        req = {k: params.get(k) for k in ("output", "filters", "dimension", "period", "window_days", "as_of", "subject_ids",
+                                          "page", "page_size", "sort", "descending")}
+        out = retrieve(db, ex, {"metric": a.key, "version": a.version, **req}, spec_override=spec)
+        n = out["row_count"]
+        summary = (f"value {out.get('value')}" if out["output"] == "value" else f"{n} row(s)") + (
+            f", page {out['pagination']['page']} of {out['pagination']['pages'] or '?'} ({out['pagination']['total']} records)"
+            if out.get("pagination") else "") + f" from {out['source']['type']}; " + (
+            "validation passed" if out["validation"]["ok"] else "; ".join(out["validation"]["issues"]))
+        return {"ok": out["validation"]["ok"] and (n > 0 or out["output"] == "raw"), "summary": summary, "output": out}
     if a.kind == "metric":
         out = metrics.compute_metric(db, ex, a.key, dimension=params.get("dimension"), filters=params.get("filters"),
                                      window_days=params.get("window_days"), spec_override=spec, version=a.version)

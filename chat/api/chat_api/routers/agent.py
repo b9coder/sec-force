@@ -306,6 +306,19 @@ def delete_investigation(inv_id: str, db: Session = Depends(get_db)):
         db.commit()
 
 
+# ----------------------------------------------------------------------------- metric service
+@router.post("/metrics/retrieve")
+def retrieve_metric(body: dict[str, Any]):
+    """Retrieve a published metric: {metric, output: value|breakdown|trend|raw, filters, dimension, period, page, page_size, ...}."""
+    body = {k: v for k, v in body.items() if k != "spec"}  # drafts are tested from the admin Studio only
+    return agent_client.retrieve_metric(body)
+
+
+@router.get("/metrics/{key}")
+def describe_metric(key: str):
+    return agent_client.describe_metric(key)
+
+
 # ----------------------------------------------------------------------------- insights
 def _insight_dict(x: Insight, db: Session) -> dict[str, Any]:
     fb = db.scalars(select(InsightFeedback).where(InsightFeedback.insight_id == x.id).order_by(InsightFeedback.created_at.desc())).all()

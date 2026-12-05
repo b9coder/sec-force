@@ -65,10 +65,12 @@ function Line({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
+const QUERY_KIND: Record<string, string> = { api: "API call", mcp: "MCP tool call" };
+
 function QueryBlock({ q, n }: { q: TrailQuery; n?: number }) {
   return (
     <div className="space-y-1">
-      <SqlBlock sql={q.sql} title={`${n ? `${n}. ` : ""}SQL · ${q.purpose}`} maxHeight={220}
+      <SqlBlock sql={q.sql} title={`${n ? `${n}. ` : ""}${QUERY_KIND[q.kind ?? ""] ?? "SQL"} · ${q.purpose}`} maxHeight={220}
         meta={<span className={cn(q.status !== "ok" && "text-red-400")}>{q.status} · {q.rows ?? 0} rows · {q.duration_ms ?? 0} ms</span>} />
       {(q.tables?.length || (q.params && Object.keys(q.params).length)) ? (
         <p className="text-[11px] text-slate-500">
@@ -82,6 +84,8 @@ function QueryBlock({ q, n }: { q: TrailQuery; n?: number }) {
 }
 
 function stepKind(st: TrailStep): { label: string; cls: string } {
+  const ext = st.queries.find((q) => q.kind === "api" || q.kind === "mcp")?.kind;
+  if (ext) return { label: ext === "api" ? "API" : "MCP", cls: "border-emerald-200 bg-emerald-50 text-emerald-800" };
   if (st.type === "sql" || st.type === "query" || st.type === "metric") return { label: "SQL", cls: "border-sky-200 bg-sky-50 text-sky-800" };
   if (st.type === "sandbox") return { label: "Python sandbox", cls: "border-violet-200 bg-violet-50 text-violet-800" };
   if (st.python) return { label: st.type === "llm" ? "LLM" : "Python", cls: "border-violet-200 bg-violet-50 text-violet-800" };

@@ -51,6 +51,15 @@ The `result` event of `POST /api/chat/conversations/{cid}/messages` (and each as
 (`{entity_type, ids, names, view}`), which the next message in the conversation uses to resolve "these", "it" and
 ordinals. See [conversational-exploration.md](conversational-exploration.md) for the view fields.
 
+### Metric service
+
+```jsonc
+// POST /api/metrics/retrieve   (see metric-service.md)
+{"metric": "mean_time_to_remediate", "output": "raw",            // value | breakdown | trend | raw
+ "filters": [{"field": "severity", "op": "in", "value": ["critical", "high"]}, {"field": "cvss_score", "op": "gte", "value": 7}],
+ "page": 1, "page_size": 50, "sort": "cvss_score", "descending": true}
+```
+
 ## Endpoints
 
 ### ontology
@@ -107,6 +116,8 @@ ordinals. See [conversational-exploration.md](conversational-exploration.md) for
 | GET | `/api/investigations` | List Investigations |
 | GET | `/api/investigations/graph` | Graph Definition |
 | GET | `/api/investigations/{inv_id}` | Get Investigation |
+| POST | `/api/metrics/retrieve` | Metric service: a published metric's value, breakdown, trend or paginated raw records, with typed filters, from SQL, a REST API or an MCP server |
+| GET | `/api/metrics/{key}` | What a metric can be asked: outputs, dimensions, periods, filter parameters, raw columns and its source |
 | GET | `/api/investigations/{inv_id}/trail` | Execution trail: the question, domain, context, capabilities, plan, every SQL query and Python step, signals and the answer, in order |
 | DELETE | `/api/investigations/{inv_id}` | Delete Investigation |
 | GET | `/api/insights` | List Insights |

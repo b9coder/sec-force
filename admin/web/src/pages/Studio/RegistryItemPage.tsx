@@ -12,6 +12,7 @@ import { KIND_MAP } from "./kinds";
 import { IdentityPicker } from "./IdentityPicker";
 import { JsonEditor } from "./RegistryListPage";
 import { GlossaryForm } from "./GlossaryForm";
+import { MetricRetrievalForm } from "./MetricRetrievalForm";
 
 const LIFECYCLE = ["draft", "in_review", "approved", "published"];
 
@@ -40,6 +41,15 @@ function TestOutput({ test }: { test: StudioItem["last_test"] }) {
         <span className="font-medium">{test.summary}</span>
         <span className="text-slate-400">{formatDateTime(test.at)}</span>
       </div>
+      {out.output && (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-slate-600">
+          <span>Output: <b>{out.output}</b></span>
+          {out.value !== undefined && out.output === "value" && <span>Value: <b>{String(out.value)}</b>{out.metric?.unit ? ` ${out.metric.unit}` : ""} (n={out.sample_size ?? "?"})</span>}
+          {out.pagination && <span>Page {out.pagination.page} of {out.pagination.pages ?? "?"} · {out.pagination.total ?? "?"} records{out.pagination.has_more ? " · more available" : ""}</span>}
+          {out.time_window && <span>Window: {String(out.time_window.start ?? "").slice(0, 10)} to {String(out.time_window.end ?? "").slice(0, 10)}</span>}
+          {out.source?.type && <span>Source: {out.source.type}{out.source.request && out.source.type !== "sql" ? ` · ${out.source.request}` : ""}</span>}
+        </div>
+      )}
       {test.comparison?.rows && (
         <div>
           <div className="mb-1 font-semibold text-slate-700">Compared with published v{test.comparison.published_version}</div>
@@ -202,6 +212,12 @@ export default function RegistryItemPage() {
               </TabsContent>
               <TabsContent value="test" className="space-y-3">
                 {meta?.testHint && <p className="text-xs text-slate-600">{meta.testHint} Tests never change what agents use.</p>}
+                {kind === "metric" && (() => {
+                  let parsed: Record<string, any> | null = null;
+                  try { parsed = JSON.parse(testParams || "{}"); } catch { parsed = null; }
+                  return parsed ? <MetricRetrievalForm spec={v.spec} params={parsed} onChange={(p) => setTestParams(JSON.stringify(p, null, 2))} />
+                    : <p className="text-xs text-amber-700">Fix the JSON below to use the form.</p>;
+                })()}
                 <Field label="Test parameters (JSON)"><JsonEditor rows={4} value={testParams} onChange={setTestParams} /></Field>
                 <TestOutput test={v.last_test} />
               </TabsContent>

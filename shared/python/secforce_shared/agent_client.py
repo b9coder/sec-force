@@ -157,3 +157,12 @@ def evaluate_context(item: dict[str, Any], *, question: str | None = None, limit
 def retrieve_context(question: str, *, domains: list[str] | None = None, entities: list[str] | None = None) -> dict[str, Any]:
     """Which published security context the agent would use for a question, and why."""
     return call("POST", "/v1/context/retrieve", json_body={"question": question, "domains": domains, "entities": entities}, timeout=60)
+
+
+def retrieve_metric(request: dict[str, Any]) -> dict[str, Any]:
+    """A metric's value, breakdown, trend or raw records through the metric service."""
+    return call("POST", "/v1/metrics/retrieve", json_body=request, timeout=120)
+
+
+def describe_metric(key: str) -> dict[str, Any]:
+    return call("GET", f"/v1/metrics/{key}", timeout=30)

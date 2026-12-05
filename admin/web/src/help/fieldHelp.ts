@@ -52,6 +52,15 @@ const registry: FieldHelpMap = {
   "Definition (read-only: create a new draft to change it)": "Published and reviewed versions cannot be edited. Create a new draft from the live version to change it.",
   "Test parameters (JSON)": "Inputs for the test run, as JSON, e.g. a dimension for a metric or parameters for a query. Tests never change what agents use.",
   "Review note (sent with approve / reject)": "A note recorded in the audit trail with your approve or reject action.",
+  Output:
+    "What the metric service should return: value (one number), breakdown (one value per dimension member), trend (one value per period) or raw (the records behind the metric, a page at a time). Empty runs the classic test with the published-version comparison. A metric definition can limit these with \"outputs\"; for an API or MCP metric, each output needs a mapping under source.outputs.",
+  Dimension: "Breaks the result down by one of the metric's dimensions, e.g. team or severity. Required for the breakdown output.",
+  Period: "The bucket size of the trend: day, week, month or quarter.",
+  "Window (days)": "How far back to look, in days. Empty uses the metric's own time window.",
+  Page: "Which page of raw records to return, starting at 1.",
+  "Page size": "Records per page. Capped by the metric's raw.max_page_size.",
+  "Sort by": "A raw column to order the records by. Rows with equal values are kept in a stable order across pages.",
+  Direction: "Ascending or descending order for the sort column.",
 };
 
 const capability: FieldHelpMap = {

@@ -212,6 +212,52 @@ def run_capability(body: RunCapabilityIn, db=Depends(get_db)):
                     playbook_override=body.playbook_override))
 
 
+class MetricRequestIn(BaseModel):
+    """One metric retrieval: the metric, the output wanted, filters and paging (shared/studio/metric_service.py)."""
+
+    metric: str
+    version: int | None = None
+    output: str = "value"  # value | breakdown | trend | raw
+    filters: list[dict[str, Any]] | dict[str, Any] | None = None  # [{field, op, value}] or {field: value}
+    dimension: str | None = None
+    period: str | None = None  # day | week | month | quarter (trend)
+    window_days: int | None = None
+    as_of: str | None = None
+    subject_ids: list[str] | None = None
+    page: int | None = None
+    page_size: int | None = None
+    sort: str | None = None
+    descending: bool | None = None
+    spec: dict[str, Any] | None = None  # a draft definition under test (admin Studio); never used by agents
+
+
+@app.post("/v1/metrics/retrieve")
+def retrieve_metric(body: MetricRequestIn, db=Depends(get_db)):
+    """Value, breakdown, trend or paginated raw records of a registered metric, from SQL, a REST API or an MCP server."""
+    from secforce_shared.data_access.executor import QueryExecutor
+    from secforce_shared.studio.metric_service import retrieve
+    from secforce_shared.studio.metrics import MetricError
+
+    req = body.model_dump(exclude={"spec"})
+    try:
+        return safe(retrieve(db, QueryExecutor(db, max_queries=20), req, spec_override=body.spec))
+    except MetricError as e:
+        return JSONResponse(status_code=400, content={"detail": str(e)})
+
+
+@app.get("/v1/metrics/{key}")
+def describe_metric(key: str, db=Depends(get_db)):
+    """What can be asked of a published metric: outputs, dimensions, periods, filter parameters and its source."""
+    from secforce_shared.studio import registry
+    from secforce_shared.studio.metric_service import describe
+
+    art = registry.published(db, "metric", key)
+    if art is None:
+        return JSONResponse(status_code=404, content={"detail": f"metric '{key}' has no published version"})
+    return safe({"key": art.key, "version": art.version, "name": art.name, "definition": (art.spec or {}).get("definition"),
+                 "unit": (art.spec or {}).get("unit"), **describe(art.spec or {})})
+
+
 class ResolveTermsIn(BaseModel):
     text: str
     extra: list[dict[str, Any]] = []

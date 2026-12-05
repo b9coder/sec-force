@@ -708,6 +708,8 @@ export interface PromptDetail extends PromptItem {
 /* ---------------------------------------------------------------- execution trail (agent/secforce_agent/agents/trail.py) */
 export interface TrailQuery {
   purpose: string;
+  /** sql (default), api (REST call) or mcp (MCP tool call) */
+  kind?: string;
   sql: string;
   tables?: string[];
   params?: Record<string, unknown>;
