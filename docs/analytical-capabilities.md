@@ -45,7 +45,7 @@ A capability is a governed, reusable analysis. It declares **what** it needs fro
 
 * **Evidence is required.** A signal without evidence rows is dropped by `validate_signals`.
 * **Classification** (`score_signal`). A signal is *confirmed* when confidence is at least 0.6, data completeness at least 0.8, and the deviation is material (peer z-score at least 1, or persistence against the entity's own baseline at least 0.6). A signal that meets the detection criteria without that strength is *potential*. A *hypothesis* comes from LLM or rule reasoning or from cross-domain correlation, and its confidence is capped at 0.45.
-* **Scoring** (`app/analytics/scoring.py`): business impact, security severity, trend deterioration, statistical deviation, persistence, confidence and data completeness are combined into a weighted priority from 0 to 100. Severity reflects impact; confidence reflects the strength of the evidence (deviation, persistence, completeness, sample size). They are never merged.
+* **Scoring** (`agent/secforce_agent/analytics/scoring.py`): business impact, security severity, trend deterioration, statistical deviation, persistence, confidence and data completeness are combined into a weighted priority from 0 to 100. Severity reflects impact; confidence reflects the strength of the evidence (deviation, persistence, completeness, sample size). They are never merged.
 
 ## Catalog (40 capabilities)
 

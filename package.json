@@ -1,0 +1,16 @@
+{
+  "name": "secforce",
+  "private": true,
+  "workspaces": [
+    "shared/web",
+    "chat/web",
+    "admin/web"
+  ],
+  "scripts": {
+    "dev:chat": "npm run dev -w @secforce/chat-web",
+    "dev:admin": "npm run dev -w @secforce/admin-web",
+    "build": "npm run build -w @secforce/chat-web -w @secforce/admin-web",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces"
+  }
+}

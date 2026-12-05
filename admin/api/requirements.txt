@@ -1,0 +1,6 @@
+# Beyond shared/python/requirements.txt: the AI Knowledge Manager's own LangGraph workflow and language-model clients
+# (pinned to the same versions as the Data Analysis Agent's service, so both agents share one toolchain, not one runtime).
+langgraph==1.2.25
+langchain-core==1.8.5
+langchain-anthropic==1.7.13
+langchain-openai==1.8.5

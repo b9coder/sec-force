@@ -12,7 +12,8 @@ __pycache__/
 
 # node
 node_modules/
-frontend/dist/
+chat/web/dist/
+admin/web/dist/
 *.tsbuildinfo
 
 # runtime output

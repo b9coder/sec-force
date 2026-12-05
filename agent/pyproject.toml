@@ -1,0 +1,28 @@
+[project]
+name = "secforce-agent"
+version = "1.0.0"
+description = "SecForce agent service: LangGraph investigations, analytics, playbooks, exploration and the Python sandbox"
+requires-python = ">=3.12"
+dependencies = [
+  "secforce-shared",
+  "uvicorn[standard]>=0.30",
+  "langgraph>=0.2.60",
+  "langchain-core>=0.3",
+  "langchain-anthropic>=0.3",
+  "langchain-openai>=0.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --import-mode=importlib"
+markers = ["integration: needs the PostgreSQL database with sample data loaded"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["secforce_agent*"]

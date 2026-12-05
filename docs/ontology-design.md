@@ -17,7 +17,7 @@ Keeping the semantic relationship separate from its implementation means the mea
 
 ## Domain packs
 
-Each domain is a folder under `backend/app/domains/<domain>/`:
+Each domain is a folder under `admin/api/admin_api/domains/<domain>/`:
 
 ```
 ontology.yaml      domain metadata, table registry, entities, attributes, relationships + SQL
@@ -25,7 +25,7 @@ capabilities.yaml  analytical capabilities (see analytical-capabilities.md)
 playbooks.yaml     optional domain playbooks (shared ones live in _shared/)
 ```
 
-`python -m app.seed.load_domains` upserts every pack. Records edited in the UI are marked `is_custom` (entities, relationships) or carry a higher version (capabilities, playbooks) and are **not** overwritten unless `--force` is passed.
+`python -m admin_api.seed.load_domains` upserts every pack. Records edited in the UI are marked `is_custom` (entities, relationships) or carry a higher version (capabilities, playbooks) and are **not** overwritten unless `--force` is passed.
 
 Example relationship:
 
@@ -69,8 +69,8 @@ SELECT r.* FROM (<implementation>) AS r WHERE r.<source_key> = ANY(:source_ids)
 
 Every query, whether it comes from a relationship implementation, a capability, a playbook step, the explorer or the LLM, goes through the same path:
 
-1. **Validation** (`app/data_access/sql_validator.py`, sqlglot): exactly one statement, which must be a SELECT, UNION, INTERSECT or EXCEPT. DML, DDL, `SELECT INTO`, locking clauses and functions such as `pg_sleep`, `pg_read_file` and `dblink` are rejected. Every table must be in the registry and every column must exist on a referenced table.
-2. **Execution** (`app/data_access/executor.py`) on the analytics connection, which is a read-only role in the default setup. The transaction is `READ ONLY`, there is a statement timeout and a row limit, and parameters are always bound (`:as_of`, `:since`, `:ids`).
+1. **Validation** (`shared/python/secforce_shared/data_access/sql_validator.py`, sqlglot): exactly one statement, which must be a SELECT, UNION, INTERSECT or EXCEPT. DML, DDL, `SELECT INTO`, locking clauses and functions such as `pg_sleep`, `pg_read_file` and `dblink` are rejected. Every table must be in the registry and every column must exist on a referenced table.
+2. **Execution** (`shared/python/secforce_shared/data_access/executor.py`) on the analytics connection, which is a read-only role in the default setup. The transaction is `READ ONLY`, there is a statement timeout and a row limit, and parameters are always bound (`:as_of`, `:since`, `:ids`).
 3. **Logging**: each query records its purpose, the tables it read, row count, duration and status. These appear in the investigation trace and in every insight's "SQL executed" section.
 
 ## Adding a dataset

@@ -1,0 +1,5 @@
+# Pinned dependencies of the agent service (on top of shared/python/requirements.txt).
+langgraph==1.2.25
+langchain-core==1.8.5
+langchain-anthropic==1.7.13
+langchain-openai==1.8.5
