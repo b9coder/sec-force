@@ -1,0 +1,24 @@
+[project]
+name = "secforce-chat-api"
+version = "1.0.0"
+description = "SecForce chat API: conversations, investigations, plans, prompt library, dashboard, exports, scheduled jobs and email"
+requires-python = ">=3.12"
+dependencies = ["secforce-shared", "uvicorn[standard]>=0.30", "apscheduler>=3.10,<4", "jinja2>=3.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --import-mode=importlib"
+markers = ["integration: needs the PostgreSQL database with sample data loaded"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["chat_api*"]
+
+[tool.setuptools.package-data]
+chat_api = ["email/templates/*"]

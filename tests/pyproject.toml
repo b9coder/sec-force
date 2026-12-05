@@ -1,0 +1,4 @@
+[tool.pytest.ini_options]
+testpaths = ["e2e"]
+addopts = "-q --import-mode=importlib"
+markers = ["integration: needs the PostgreSQL database with sample data loaded"]

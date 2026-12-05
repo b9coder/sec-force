@@ -1,0 +1,247 @@
+"""LLM abstraction: Anthropic Claude, OpenAI or OpenRouter through LangChain, with a deterministic mock.
+
+The mock provider makes the whole platform usable without API keys: it classifies questions
+with ontology/catalog keyword matching and writes template narratives. Live providers use
+structured outputs (Pydantic) for classification and SQL generation.
+"""
+from __future__ import annotations
+
+import logging
+import re
+from collections.abc import Iterator
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from secforce_agent.agents.prompts import templates as P
+from secforce_shared.core.config import get_settings
+
+log = logging.getLogger(__name__)
+
+DEFAULT_MODELS = {
+    "anthropic": "claude-sonnet-5-5",
+    "openai": "gpt-4.1",
+    # OpenRouter ids are "<vendor>/<model>"; the "~" alias always points at the newest Claude Sonnet.
+    "openrouter": "~anthropic/claude-sonnet-latest",
+    "mock": "secforce-mock-1",
+}
+PROVIDERS = ["auto", "anthropic", "openai", "openrouter", "mock"]
+
+
+def _key_for(provider: str) -> str | None:
+    s = get_settings()
+    return {"anthropic": s.anthropic_api_key, "openai": s.openai_api_key, "openrouter": s.openrouter_api_key}.get(provider)
+
+
+class Understanding(BaseModel):
+    intent: str = Field(description="'question' for a specific question, 'discovery' for open-ended signal discovery, 'lookup' for listing records, "
+                                    "'rank' for a ranked list of entities across the enterprise (e.g. top applications), 'drilldown' for one "
+                                    "named entity in depth, 'compare' for comparing several entities")
+    lens: str | None = Field(default=None, description="For rank/compare: 'remediation' when about remediation failure (aging, overdue, "
+                                                       "SLA, not getting fixed), otherwise 'risk'")
+    limit: int | None = Field(default=None, description="For rank: how many entities were asked for (top N)")
+    domains: list[str] = Field(default_factory=list, description="Relevant domain keys")
+    primary_domain: str | None = Field(default=None, description="Domain key of the main thing the question asks about (its subject). "
+                                       "'Are there incidents connected to vulnerable servers?' is about incidents, so the SOC domain.")
+    entity_terms: list[str] = Field(default_factory=list, description="Business terms that name entities")
+    capability_ids: list[str] = Field(default_factory=list, description="Catalog capability ids that answer the question, best first")
+    time_window_days: int | None = Field(default=None, description="Lookback in days if the user specified one")
+    reasoning: str = Field(default="", description="One sentence on how the question was interpreted")
+
+
+class GeneratedSQL(BaseModel):
+    sql: str = Field(description="A single read-only PostgreSQL SELECT using only the listed tables and columns")
+    explanation: str = Field(description="One or two sentences explaining the query")
+
+
+class Hypotheses(BaseModel):
+    hypotheses: list[str] = Field(default_factory=list)
+
+
+class FollowUps(BaseModel):
+    questions: list[str] = Field(default_factory=list)
+
+
+def resolve_provider(settings_llm: dict[str, Any] | None = None) -> tuple[str, str]:
+    s = get_settings()
+    cfg = settings_llm or {}
+    provider = (cfg.get("provider") or s.llm_provider or "auto").lower()
+    if provider == "auto":
+        provider = next((p for p in ("anthropic", "openai", "openrouter") if _key_for(p)), "mock")
+    if provider not in DEFAULT_MODELS or (provider != "mock" and not _key_for(provider)):
+        provider = "mock"
+    provider_model = s.openrouter_model if provider == "openrouter" else None
+    model = cfg.get("model") or s.llm_model or provider_model or DEFAULT_MODELS[provider]
+    if provider == "mock":
+        model = DEFAULT_MODELS["mock"]
+    return provider, model
+
+
+class LLMClient:
+    def __init__(self, settings_llm: dict[str, Any] | None = None) -> None:
+        self.cfg = settings_llm or {}
+        self.provider, self.model = resolve_provider(self.cfg)
+        self.temperature = float(self.cfg.get("temperature", 0.1))
+        self._chat = None
+
+    @property
+    def is_live(self) -> bool:
+        return self.provider != "mock"
+
+    def describe(self) -> dict[str, Any]:
+        return {"provider": self.provider, "model": self.model, "live": self.is_live}
+
+    # ------------------------------------------------------------------ live model
+    def chat(self):
+        if self._chat is None:
+            s = get_settings()
+            if self.provider == "anthropic":
+                from langchain_anthropic import ChatAnthropic
+
+                self._chat = ChatAnthropic(model=self.model, api_key=s.anthropic_api_key, temperature=self.temperature,
+                                           max_tokens=2048, timeout=60)
+            elif self.provider == "openai":
+                from langchain_openai import ChatOpenAI
+
+                self._chat = ChatOpenAI(model=self.model, api_key=s.openai_api_key, temperature=self.temperature, timeout=60)
+            elif self.provider == "openrouter":
+                from langchain_openai import ChatOpenAI
+
+                # OpenRouter speaks the OpenAI chat API. The two headers are optional app attribution.
+                self._chat = ChatOpenAI(model=self.model, api_key=s.openrouter_api_key, base_url=s.openrouter_base_url,
+                                        temperature=self.temperature, max_tokens=2048, timeout=90,
+                                        default_headers={"HTTP-Referer": s.app_base_url, "X-Title": "SecForce"})
+            else:
+                raise RuntimeError("Mock provider has no chat model")
+        return self._chat
+
+    def _structured(self, schema: type[BaseModel], system: str, user: str) -> BaseModel:
+        # Tool calling works across every model OpenRouter routes to; strict JSON schema does not.
+        kwargs = {"method": "function_calling"} if self.provider == "openrouter" else {}
+        model = self.chat().with_structured_output(schema, **kwargs)
+        return model.invoke([("system", system), ("user", user)])
+
+    # ------------------------------------------------------------------ tasks
+    def understand(self, question: str, domains: list[dict[str, Any]], capabilities: list[dict[str, Any]],
+                   entities: list[dict[str, Any]]) -> Understanding:
+        if self.is_live:
+            try:
+                cat = "\n".join(f"- {c['id']} [{c['domain']}] {c['name']} (results per {', '.join(c.get('dimensions') or []) or 'n/a'}): "
+                                f"{c['description']}" for c in capabilities)
+                ents = ", ".join(f"{e['name']} ({e['domain']})" for e in entities)
+                doms = ", ".join(f"{d['key']} = {d['name']}" for d in domains)
+                return self._structured(Understanding, P.UNDERSTAND_SYSTEM,
+                                        P.UNDERSTAND_USER.format(question=question, domains=doms, entities=ents, catalog=cat))
+            except Exception as e:  # fall back to deterministic understanding
+                log.warning("LLM understanding failed (%s); using rule-based fallback", type(e).__name__)
+        return self._mock_understand(question, domains, capabilities)
+
+    def generate_sql(self, question: str, schema_context: str) -> GeneratedSQL | None:
+        if not self.is_live:
+            return None
+        try:
+            return self._structured(GeneratedSQL, P.SQL_SYSTEM, P.SQL_USER.format(question=question, schema=schema_context))
+        except Exception as e:
+            log.warning("LLM SQL generation failed: %s", type(e).__name__)
+            return None
+
+    def hypotheses(self, capability: dict[str, Any], rows: list[dict[str, Any]], calculations: list[str]) -> list[str]:
+        res = self._structured(Hypotheses, P.HYPOTHESES_SYSTEM,
+                               P.HYPOTHESES_USER.format(name=capability.get("name"), rows=str(rows)[:3000], calcs="\n".join(calculations[-8:])))
+        return [h for h in res.hypotheses if h][:3]
+
+    def stream_narrative(self, question: str, insights: list[dict[str, Any]], mode: str) -> Iterator[str]:
+        if self.is_live and insights:
+            try:
+                brief = P.insight_brief(insights)
+                for chunk in self.chat().stream([("system", P.NARRATIVE_SYSTEM), ("user", P.NARRATIVE_USER.format(question=question or "Autonomous discovery", mode=mode, brief=brief))]):
+                    text = chunk.content if isinstance(chunk.content, str) else "".join(
+                        b.get("text", "") for b in chunk.content if isinstance(b, dict))
+                    if text:
+                        yield text
+                return
+            except Exception as e:
+                log.warning("LLM narrative failed (%s); using template", type(e).__name__)
+        text = P.template_narrative(question, insights, mode)
+        for piece in re.findall(r"\S+\s*", text):
+            yield piece
+
+    def stream_view_narrative(self, question: str, views: list[dict[str, Any]]) -> Iterator[str]:
+        """Short summary above an exploration view. Facts come only from the view."""
+        if self.is_live and views:
+            try:
+                brief = P.view_brief(views[0])
+                for chunk in self.chat().stream([("system", P.VIEW_NARRATIVE_SYSTEM),
+                                                 ("user", P.VIEW_NARRATIVE_USER.format(question=question, brief=brief))]):
+                    text = chunk.content if isinstance(chunk.content, str) else "".join(
+                        b.get("text", "") for b in chunk.content if isinstance(b, dict))
+                    if text:
+                        yield text
+                return
+            except Exception as e:
+                log.warning("LLM view summary failed (%s); using template", type(e).__name__)
+        for piece in re.findall(r"\S+\s*", P.template_view_narrative(views[0])):
+            yield piece
+
+    def follow_ups(self, question: str, insights: list[dict[str, Any]], capabilities: list[dict[str, Any]]) -> list[str]:
+        out: list[str] = []
+        used = {i.get("capability_id") for i in insights}
+        doms = {i.get("domain") for i in insights}
+        if insights:
+            top = insights[0]
+            ents = top.get("affected_entities") or []
+            if ents and ents[0].get("name"):
+                out.append(f"Show the evidence and history for {ents[0]['name']}")
+        for c in capabilities:
+            if c["id"] not in used and c["domain"] in doms and c.get("example_questions"):
+                out.append(c["example_questions"][0])
+            if len(out) >= 4:
+                break
+        if len(out) < 4:
+            out.append("Are there related signals in other domains?")
+        return out[:4]
+
+    # ------------------------------------------------------------------ mock
+    def _mock_understand(self, question: str, domains: list[dict[str, Any]], capabilities: list[dict[str, Any]]) -> Understanding:
+        q = question.lower()
+        words = set(re.findall(r"[a-z0-9\-]+", q))
+        discovery = any(k in q for k in ("discover", "most significant", "analyze all", "analyse all", "top 10", "what should i know",
+                                         "interesting signals", "anything unusual", "autonomous", "overview"))
+        dom_scores = {}
+        for d in domains:
+            score = sum(2 if " " in k and k in q else (1 if k in words else 0) for k in d.get("keywords", []))
+            if d["name"].lower() in q:
+                score += 3
+            if score:
+                dom_scores[d["key"]] = score
+        days = None
+        m = re.search(r"(?:last|past|previous)\s+(\d+)\s+(day|week|month)", q)
+        if m:
+            days = int(m.group(1)) * {"day": 1, "week": 7, "month": 30}[m.group(2)]
+        ranked = []
+        for c in capabilities:
+            s = 0.0
+            for kw in c.get("keywords", []):
+                if " " in kw and kw in q:
+                    s += 2.5
+                elif kw in words:
+                    s += 1.0
+            for ex in c.get("example_questions", []):
+                if ex.lower().rstrip("?") in q:
+                    s += 10
+            if c["name"].lower() in q:
+                s += 5
+            if c["domain"] in dom_scores:
+                s *= 1.3
+            if s > 0:
+                ranked.append((s, c["id"]))
+        ranked.sort(reverse=True)
+        top_score = ranked[0][0] if ranked else 0
+        cap_ids = [cid for s, cid in ranked if s >= max(2.0, top_score * 0.6)][:3]
+        doms = sorted(dom_scores, key=lambda k: -dom_scores[k])
+        if not doms and cap_ids:
+            doms = list(dict.fromkeys(c["domain"] for c in capabilities if c["id"] in cap_ids))
+        intent = "discovery" if discovery and not cap_ids[:1] else ("question" if cap_ids else ("discovery" if discovery else "lookup"))
+        return Understanding(intent=intent, domains=doms, entity_terms=[], capability_ids=cap_ids, time_window_days=days,
+                             reasoning=f"Keyword and catalog matching (mock provider): domains {doms or 'none'}, "
+                                       f"capabilities {cap_ids or 'none'}.")
