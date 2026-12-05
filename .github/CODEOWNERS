@@ -1,0 +1,16 @@
+# One repo, three team projects plus a shared layer (docs/project-split.md).
+# Replace the placeholder team handles with your GitHub teams.
+
+*                       @secforce/chat-team @secforce/admin-team @secforce/agent-team
+
+/chat/                  @secforce/chat-team
+/admin/                 @secforce/admin-team
+/agent/                 @secforce/agent-team
+
+# Shared code, the database schema and the stack need review from every team.
+/shared/                @secforce/chat-team @secforce/admin-team @secforce/agent-team
+/shared/python/migrations/ @secforce/chat-team @secforce/admin-team @secforce/agent-team
+/tests/e2e/             @secforce/chat-team @secforce/admin-team @secforce/agent-team
+/docker-compose.yml     @secforce/chat-team @secforce/admin-team @secforce/agent-team
+/package.json           @secforce/chat-team @secforce/admin-team
+/package-lock.json      @secforce/chat-team @secforce/admin-team

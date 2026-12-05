@@ -1,6 +1,6 @@
 # Agent workflows
 
-The agent is a LangGraph `StateGraph` (`backend/app/agents/graphs/investigation.py`) with a `MemorySaver` checkpointer. It runs in three modes: **interactive** (chat), **discovery** (autonomous) and **scheduled** (jobs). All three share one graph; the mode changes how capabilities are chosen and how results are ranked.
+The agent is a LangGraph `StateGraph` (`agent/secforce_agent/agents/graphs/investigation.py`) with a `MemorySaver` checkpointer. It runs in three modes: **interactive** (chat), **discovery** (autonomous) and **scheduled** (jobs). All three share one graph; the mode changes how capabilities are chosen and how results are ranked.
 
 ## The workflow
 
@@ -52,7 +52,7 @@ in as `context`, so "these", "it" and "the second one" resolve to it.
 
 ## Playbook engine
 
-`backend/app/playbooks/engine.py` executes typed steps over an `AnalysisContext` that holds the datasets (`ctx.data`), scalar values (`ctx.values`) and the query executor.
+`agent/secforce_agent/playbooks/engine.py` executes typed steps over an `AnalysisContext` that holds the datasets (`ctx.data`), scalar values (`ctx.values`) and the query executor.
 
 | Type | Behaviour |
 |---|---|
@@ -65,11 +65,11 @@ in as `context`, so "these", "it" and "the second one" resolve to it.
 | `llm` | `llm_hypotheses`. The output is always labelled as needing validation. |
 | `output` | `build_signal` assembles the evidence-backed signal. |
 
-Expressions and text templates are evaluated by a restricted AST evaluator (`app/analytics/expressions.py`). Arithmetic, comparisons, boolean logic, `in`, and a small set of functions are allowed; attribute access, calls to arbitrary names, comprehensions and lambdas are not.
+Expressions and text templates are evaluated by a restricted AST evaluator (`agent/secforce_agent/analytics/expressions.py`). Arithmetic, comparisons, boolean logic, `in`, and a small set of functions are allowed; attribute access, calls to arbitrary names, comprehensions and lambdas are not.
 
 ## LLM abstraction
 
-`app/agents/llm.py` resolves the provider: `auto` tries Anthropic (`ANTHROPIC_API_KEY`, default model `claude-sonnet-5-5`), then OpenAI (`OPENAI_API_KEY`, default `gpt-4.1`), then OpenRouter (`OPENROUTER_API_KEY`, default `~anthropic/claude-sonnet-latest`, any OpenRouter model id via `LLM_MODEL` or Settings), then the local **mock**. OpenRouter uses `ChatOpenAI` pointed at `OPENROUTER_BASE_URL` (default `https://openrouter.ai/api/v1`). Structured outputs use LangChain `with_structured_output` with Pydantic models (`Understanding`, `GeneratedSQL`); on OpenRouter they use tool calling, which works across the models it routes to. The mock is deterministic (keyword and catalog matching, template narratives, rule-based hypotheses), so every flow works offline and in tests. To add a provider, implement it in `LLMClient.chat()` and add it to `DEFAULT_MODELS`.
+`agent/secforce_agent/agents/llm.py` resolves the provider: `auto` tries Anthropic (`ANTHROPIC_API_KEY`, default model `claude-sonnet-5-5`), then OpenAI (`OPENAI_API_KEY`, default `gpt-4.1`), then OpenRouter (`OPENROUTER_API_KEY`, default `~anthropic/claude-sonnet-latest`, any OpenRouter model id via `LLM_MODEL` or Settings), then the local **mock**. OpenRouter uses `ChatOpenAI` pointed at `OPENROUTER_BASE_URL` (default `https://openrouter.ai/api/v1`). Structured outputs use LangChain `with_structured_output` with Pydantic models (`Understanding`, `GeneratedSQL`); on OpenRouter they use tool calling, which works across the models it routes to. The mock is deterministic (keyword and catalog matching, template narratives, rule-based hypotheses), so every flow works offline and in tests. To add a provider, implement it in `LLMClient.chat()` and add it to `DEFAULT_MODELS`.
 
 ## Persistence
 

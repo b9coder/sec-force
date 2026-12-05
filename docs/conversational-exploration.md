@@ -20,7 +20,7 @@ In the UI, clicking an application in a ranked table drills into it, and ticking
 
 ## How a request is understood
 
-`understand` first checks for an exploration request with deterministic rules (`app/exploration/intent.py`), so these
+`understand` first checks for an exploration request with deterministic rules (`agent/secforce_agent/exploration/intent.py`), so these
 turns need no model call:
 
 * **Compare**: compare, versus, vs, side by side. Targets are the applications named in the question or, for "these",
@@ -43,7 +43,7 @@ still works after drilling in.
 ## How the analysis runs
 
 The `explore` node (graph branch `understand → explore → generate_findings → respond`) uses
-`ApplicationRiskModel` (`app/exploration/applications.py`):
+`ApplicationRiskModel` (`agent/secforce_agent/exploration/applications.py`):
 
 1. **Governed SQL.** Four read-only queries load the application estate (with owners and teams), vulnerabilities,
    security findings, and the incidents linked to each application through servers and assets. Profiles add servers,

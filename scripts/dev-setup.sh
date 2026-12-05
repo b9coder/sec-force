@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# One-time local setup without Docker: database + roles, Python env, migrations, sample data, domain packs, npm deps.
-# Requires: PostgreSQL 14+ running locally, Python 3.12+, Node 20+. Uses `uv` if present, else venv + pip.
+# One-time local setup without Docker: database + roles, one Python env for all projects, migrations, sample data,
+# domain packs, npm workspaces. Requires PostgreSQL 14+ running locally, Python 3.12+, Node 20+.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PGHOST="${PGHOST:-localhost}" PGUSER_ADMIN="${PGUSER_ADMIN:-postgres}"
@@ -17,16 +17,22 @@ SQL
 
 [ -f "$ROOT/.env" ] || cp "$ROOT/.env.example" "$ROOT/.env"
 
-echo "==> python environment"
-cd "$ROOT/backend"
-if command -v uv >/dev/null; then uv venv -q .venv && uv pip install -q --python .venv/bin/python -r requirements.txt
-else python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt; fi
+echo "==> python environment ($ROOT/.venv): shared, agent, chat API, admin API"
+cd "$ROOT"
+REQS=(-r shared/python/requirements.txt -r agent/requirements.txt -r chat/api/requirements.txt -r admin/api/requirements.txt pytest)
+if command -v uv >/dev/null; then
+  uv venv -q .venv && uv pip install -q --python .venv/bin/python "${REQS[@]}"
+  uv pip install -q --python .venv/bin/python --no-deps -e shared/python -e agent -e chat/api -e admin/api
+else
+  python3 -m venv .venv && .venv/bin/pip install -q "${REQS[@]}"
+  .venv/bin/pip install -q --no-deps -e shared/python -e agent -e chat/api -e admin/api
+fi
 
 echo "==> migrations, sample data, domain packs"
-.venv/bin/alembic upgrade head
+(cd shared/python && "$ROOT/.venv/bin/alembic" upgrade head)
 "$ROOT/scripts/seed.sh"
 
-echo "==> frontend dependencies"
-cd "$ROOT/frontend" && npm install --silent
+echo "==> frontend dependencies (npm workspaces)"
+npm install --silent
 
 echo "Done. Start everything with scripts/run-dev.sh"

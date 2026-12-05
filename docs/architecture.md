@@ -12,33 +12,42 @@ below were made fresh.
 
 ## 1. System overview
 
+Three services, each owned by one team, share one PostgreSQL database (see [project-split.md](project-split.md)).
+
 ```
-┌────────────────────── React (Vite, TS, Tailwind, shadcn-style UI) ───────────────────────┐
-│ Analyst workspace: Chat · Security Intelligence · Investigations · Scheduled Jobs        │
-│ Admin portal (/admin): Ontology · Catalog · Playbooks · Data Explorer · Settings         │
-└───────────────────────────────┬──────────────────────────────────────────────────────────┘
-                                │ REST + Server-Sent Events (/api/*)
-┌───────────────────────────────▼──────────────────────────────────────────────────────────┐
-│ FastAPI                                                                                    │
-│  api/ ── routers per module                                                               │
-│  agents/ ── LangGraph graph, nodes, tools, prompts ── LLM (Claude/OpenAI/OpenRouter/mock)  │
-│  playbooks/ ── playbook engine (sql · relationship · python · condition · stats · llm ·    │
-│                 validate · output steps)                                                   │
-│  analytics/ ── capability registry, analytic function library, signal scoring            │
-│  ontology/ ── entity/relationship services, relationship execution layer                 │
-│  data_access/ ── DataProvider abstraction (Postgres now; Starburst/Snowflake/Elastic hooks)│
-│                  + SQL safety validator (sqlglot: read-only, table/column allowlist)       │
-│  scheduler/ ── APScheduler driven from persisted job definitions                          │
-│  email/ ── EmailService (SMTP | dev outbox), Jinja HTML report templates                  │
-│  domains/<name>/ ── YAML packs: ontology, capabilities, playbooks (config-driven onboarding)│
-└──────────────┬──────────────────────────────────────────────┬─────────────────────────────┘
-               │ app metadata (read/write role)               │ analytical data (read-only role)
+┌──── chat-web :8080 (React) ────────────────┐   ┌──── admin-web :8081/admin (React) ─────────────────┐
+│ Chat · Security Intelligence ·              │   │ Agent Intelligence Studio · Ontology · Catalog ·    │
+│ Investigations · Analysis Plans · Jobs      │   │ Playbooks · Evaluation · Prompts · Explorer · Settings│
+└────────────────────┬───────────────────────┘   └───────────────────────┬────────────────────────────┘
+                     │ REST + SSE (/api/*), nginx routes admin paths to admin-api
+┌────────────────────▼──────────────────┐        ┌────────────────────────▼──────────────────────────┐
+│ chat-api :8001 (FastAPI)               │        │ admin-api :8002 (FastAPI)                          │
+│  chat + SSE relay, investigations,     │        │  ontology, catalog, playbooks, Studio, evaluation, │
+│  plans (approve/reject), Prompt        │        │  explorer, settings, prompt management, feedback,  │
+│  Library, dashboard, exports           │        │  domain packs (YAML) + loader                      │
+│  scheduler/ (APScheduler), email/      │        │  /internal/metadata/v1/* ── metadata API           │
+└────────────────────┬──────────────────┘        └──────────▲─────────────────────────┬──────────────┘
+                     │ /v1/investigations (SSE), /v1/plans    │ metadata (HTTP, cached) │ tests, eval runs
+                     │                                        │                         │
+                ┌────▼────────────────────────────────────────┴─────────────────────────▼────┐
+                │ agent :8003 (FastAPI, internal)                                             │
+                │  agents/ ── LangGraph graph, nodes ── LLM (Claude/OpenAI/OpenRouter/mock)   │
+                │  playbooks/ ── typed step engine    analytics/ ── functions, scoring        │
+                │  exploration/   sandbox/ ── isolated Python                                 │
+                └───────────────────────────────┬─────────────────────────────────────────────┘
+ shared/python (secforce_shared): models, migrations, data_access (SQL validator, providers,
+ executor), ontology service, Studio registry and policies, settings, agent client
+               │ app data (read/write role)                    │ analytical data (read-only role)
         ┌──────▼──────┐                                ┌──────▼───────┐
-        │ public.*    │  ontology, catalog, playbooks,  │ secdata.*    │ synthetic VM / SOC /
-        │             │  jobs, runs, investigations,    │              │ TPRM datasets
-        │             │  insights, chats, email outbox  │              │
+        │ public.*    │  metadata (admin-owned), jobs, │ secdata.*    │ synthetic VM / SOC /
+        │             │  runs, investigations, plans,  │              │ TPRM datasets
+        │             │  insights, chats, email outbox │              │
         └─────────────┘           PostgreSQL            └──────────────┘
 ```
+
+The agent never reads metadata tables (domains, ontology, catalog, playbooks, Studio artifacts, settings, prompts)
+from the database: it gets them from the admin API's metadata endpoints, and a guard on its database session
+enforces that. It writes its own run data and reads `secdata` read-only.
 
 ## 2. Separation of concerns (the core principles)
 
@@ -135,8 +144,8 @@ data sources, methodology and time window.
 
 ## 7. Scheduling and email
 
-Jobs live in `scheduled_jobs`; on startup and on every change the scheduler syncs APScheduler
-triggers (once / hourly / daily / weekly / monthly, with timezone). A run executes the same
+Jobs live in `scheduled_jobs` and belong to the chat API; on startup and on every change the scheduler syncs APScheduler
+triggers (once / hourly / daily / weekly / monthly, with timezone). A run asks the agent service to run the same
 LangGraph workflow in `scheduled` mode, persists the investigation and insights, renders the
 HTML report and sends it only if the job is enabled and has recipients. `EMAIL_MODE=dev`
 (default) stores emails in the outbox for in-app preview and writes `.eml` files;
@@ -144,8 +153,8 @@ HTML report and sends it only if the job is enabled and has recipients. `EMAIL_M
 
 ## 8. Extensibility
 
-- **New domain**: add `backend/app/domains/<name>/{ontology,capabilities,playbooks}.yaml`
-  (the domain block lives at the top of `ontology.yaml`) and its tables; run `python -m app.seed.load_domains`.
+- **New domain**: add `admin/api/admin_api/domains/<name>/{ontology,capabilities,playbooks}.yaml`
+  (the domain block lives at the top of `ontology.yaml`) and its tables; run `python -m admin_api.seed.load_domains`.
   No code change in the agent.
 - **New data platform**: implement `DataProvider` (`execute`, `list_tables`, `dialect`) and register it.
 - **New analytic function**: decorate with `@analytic_function("name")`; playbooks can use it at once.

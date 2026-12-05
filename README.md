@@ -3,9 +3,11 @@
 SecForce turns Vulnerability Management, SOC and Third-Party Risk data into evidence-backed security intelligence. Analysts ask questions in plain language; a LangGraph agent maps them to a configurable **ontology**, selects governed **analytical capabilities**, runs their **playbooks** through a read-only query layer, compares results against baselines, and returns prioritised findings with the SQL, relationships and evidence behind them. The same analyses run on a schedule and arrive as HTML email reports.
 
 * **Frontend:** React 19, TypeScript, Vite, Tailwind, shadcn-style components (Radix), Lucide, React Router, TanStack Query, Recharts, React Flow
-* **Backend:** Python 3.12+, FastAPI, Pydantic, SQLAlchemy 2, PostgreSQL, Alembic, sqlglot, Pandas
+* **Backend:** Python 3.12+, FastAPI, Pydantic, SQLAlchemy 2, PostgreSQL, Alembic, sqlglot, Pandas, httpx
 * **Agent:** LangGraph and LangChain, with Anthropic Claude, OpenAI, OpenRouter or a deterministic local model
 * **Jobs:** APScheduler, Jinja HTML email, SMTP or a dev outbox
+
+The code is three projects in one repo, each owned by a team: **chat** (analyst workspace and its API), **admin** (admin portal and its API) and **agent** (the agent service). They share one database and a `shared/` layer. See [docs/project-split.md](docs/project-split.md).
 
 ## Quick start
 
@@ -13,25 +15,28 @@ SecForce turns Vulnerability Management, SOC and Third-Party Risk data into evid
 
 ```bash
 cp .env.example .env            # optional: add OPENROUTER_API_KEY, ANTHROPIC_API_KEY or OPENAI_API_KEY
-docker compose up --build
+docker compose -p secforce up --build -d
 ```
 
 | | |
 |---|---|
-| Web UI | http://localhost:8080 |
-| API docs | http://localhost:8000/docs |
+| Analyst workspace (chat) | http://localhost:8080 |
+| Admin portal | http://localhost:8081/admin |
+| Chat API docs | http://localhost:8001/docs |
+| Admin API docs | http://localhost:8002/docs |
+| Agent service docs (internal) | http://localhost:8003/docs |
 | Mailpit (SMTP sink, used when `EMAIL_MODE=smtp`) | http://localhost:8025 |
 
-On first start the backend migrates the database, generates the deterministic sample datasets (seed 42, anchored to today) and loads the domain packs.
+On first start a one-shot `bootstrap` service migrates the database, generates the deterministic sample datasets (seed 42, anchored to today) and loads the domain packs; the APIs start after it.
 
 ### Local development
 
 Requirements: PostgreSQL 14+, Python 3.12+, Node 20+.
 
 ```bash
-scripts/dev-setup.sh     # roles + database, venv, migrations, sample data, domain packs, npm install
-scripts/run-dev.sh       # API on :8000 (with scheduler), UI on :5173
-scripts/test.sh          # backend pytest + frontend type check and vitest
+scripts/dev-setup.sh     # roles + database, one .venv for all projects, migrations, sample data, domain packs, npm install
+scripts/run-dev.sh       # chat API :8001, admin API :8002, agent :8003, chat UI :5180, admin UI :5181/admin
+scripts/test.sh          # every project's pytest + type check and vitest (scripts/test.sh agent runs one)
 scripts/seed.sh          # regenerate sample data (SEED_AS_OF=YYYY-MM-DD for a fixed date)
 ```
 
@@ -45,16 +50,16 @@ LLM_PROVIDER=openrouter                 # optional; auto also works when it is t
 LLM_MODEL=                              # optional; default ~anthropic/claude-sonnet-latest
 ```
 
-Any OpenRouter model id works in `LLM_MODEL` or under Settings, LLM, model (for example `anthropic/claude-sonnet-4.6` or `openai/gpt-4.1`). Pick a model that supports tool calling: intent parsing and SQL generation use it for structured output. Restart the API after changing `.env`. The sidebar then shows `openrouter`, and Settings shows `OPENROUTER_API_KEY set` without revealing the value.
+Any OpenRouter model id works in `LLM_MODEL` or under Settings, LLM, model (for example `anthropic/claude-sonnet-4.6` or `openai/gpt-4.1`). Pick a model that supports tool calling: intent parsing and SQL generation use it for structured output. Restart the agent service after changing `.env`. The sidebar then shows `openrouter`, and Settings shows `OPENROUTER_API_KEY set` without revealing the value.
 
 ### Without API keys
 
-Everything works offline. With no `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, the agent uses a deterministic local model for intent parsing, narratives and hypotheses. All analytics are computed from data in either case, and the sidebar and Settings page show which model is in use. Emails default to **dev mode**: each message is stored in the outbox (Scheduled Jobs, then Email outbox) and written to `data/email_outbox/*.eml`. Set `EMAIL_MODE=smtp` plus the `SMTP_*` variables to deliver.
+Everything works offline. With no `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, the agent uses a deterministic local model for intent parsing, narratives and hypotheses. All analytics are computed from data in either case, and the sidebar and Settings page show which model is in use. Emails default to **dev mode**: each message is stored in the outbox (Scheduled Jobs, then Email outbox) and written to the chat API's outbox folder (`data/email_outbox/*.eml`). Set `EMAIL_MODE=smtp` plus the `SMTP_*` variables to deliver.
 
 ## Two portals
 
 * **Analyst workspace** (http://localhost:8080/chat): Chat, Security Intelligence, Investigations and Scheduled Jobs.
-* **Admin portal** (http://localhost:8080/admin): an overview plus the Agent Intelligence Studio (business glossary, metric registry, approved queries and data sources, agent policies, output schemas, evaluation and governance), Ontology, Analytical Catalog, Playbooks, Data Explorer and Settings, for managing what the agent knows, can run and how it is configured. Open it from *Admin portal* at the bottom of the analyst sidebar. Old addresses such as `/catalog/VM-001` redirect to `/admin/catalog/VM-001`.
+* **Admin portal** (http://localhost:8081/admin): an overview plus the Agent Intelligence Studio (business glossary, metric registry, approved queries and data sources, agent policies, output schemas, evaluation and governance), Ontology, Analytical Catalog, Playbooks, Data Explorer and Settings, for managing what the agent knows, can run and how it is configured. Open it from *Admin portal* at the bottom of the analyst sidebar. Old addresses such as `localhost:8080/catalog/VM-001` or `localhost:8080/admin/...` redirect to the admin portal.
 
 ## Walkthrough (definition of done)
 
@@ -84,30 +89,24 @@ Everything works offline. With no `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` or `
 ## Layout
 
 ```
-backend/
-  app/
-    api/            REST + SSE endpoints (ontology, catalog, agent, jobs, dashboard, explorer, settings, studio, plans, evaluation)
-    studio/         governed registry (glossary, metrics, queries, data sources, policies, schemas), metric/query engines, identity
-    sandbox/        isolated Python execution
-    evaluation/     evaluation cases, regression runs, observations
-    agents/         LangGraph graph, nodes, state, LLM abstraction, prompts, runner
-    analytics/      analysis functions, safe expressions, scoring, capability runner
-    playbooks/      typed playbook engine
-    ontology/       ontology service (resolution, paths, relationship execution)
-    data_access/    SQL validator, providers (Postgres; Starburst, Snowflake and Elastic integration points), executor
-    domains/        domain packs: ontology, capabilities, playbooks (YAML)
-    scheduler/      APScheduler integration and job execution
-    email/          report rendering (Jinja) and delivery (dev / SMTP)
-    seed/           sample data generator, domain pack loader
-    models/ schemas/ services/ core/
-  migrations/       Alembic
-  tests/            unit + integration tests (integration uses a separate secforce_test DB)
-frontend/src/
-  pages/            Chat, Dashboard, Investigations, Ontology, IntelligenceCatalog, Playbooks, ScheduledJobs, DataExplorer, Settings
-  components/       ui (design system), common, insights, charts, layout
-  services/ hooks/ types/ lib/
-data/sample_datasets/  CSV export of the generated datasets
-docs/                  architecture, ontology design, agent workflows, analytical capabilities, API reference
+chat/                  Team 1
+  api/chat_api/        chat + SSE, investigations, plans, Prompt Library, dashboard, exports, jobs, scheduler, email
+  web/                 Chat, Security Intelligence, Investigations, Analysis Plans, Scheduled Jobs (React)
+admin/                 Team 2
+  api/admin_api/       ontology, catalog, playbooks, Studio, evaluation, explorer, settings, prompt management,
+                       metadata API for the agent, domain packs (YAML) and their loader
+  web/                 the admin portal (React)
+agent/                 Team 3
+  secforce_agent/      agents (LangGraph graph, nodes, LLM), analytics, exploration, playbooks, sandbox,
+                       service.py (HTTP API), metadata.py (reads admin metadata over HTTP)
+  tests/
+shared/                all teams
+  python/              secforce_shared (config, db, models, schemas, data_access, ontology, Studio registry,
+                       settings, prompts, agent client) + Alembic migrations
+  web/                 @secforce/web: design system, shared components, hooks, API client, types
+  postgres/ sample_datasets/
+tests/e2e/             cross-project API tests
+docs/                  architecture, project split, ontology design, agent workflows, analytical capabilities, API reference
 ```
 
 ## Security model
@@ -123,10 +122,10 @@ docs/                  architecture, ontology design, agent workflows, analytica
 
 | Area | Where | How |
 |---|---|---|
-| LLM provider | `app/agents/llm.py` | Set `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, or add a provider in `LLMClient.chat()` |
-| Data platform | `app/data_access/providers.py` | Implement `DataProvider` (`execute`, `list_tables`) for Starburst, Snowflake or Elastic |
-| Email | `app/email/service.py` | `EMAIL_MODE=smtp` and `SMTP_*`, or replace `_smtp_send` with an API-based sender |
-| New domain | `app/domains/<domain>/` | Add YAML, then run `python -m app.seed.load_domains` |
-| New analysis | `app/analytics/functions.py` | Decorate with `@analytic_function(...)`; it is immediately available to playbooks |
+| LLM provider | `agent/secforce_agent/agents/llm.py` | Set `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, or add a provider in `LLMClient.chat()` |
+| Data platform | `shared/python/secforce_shared/data_access/providers.py` | Implement `DataProvider` (`execute`, `list_tables`) for Starburst, Snowflake or Elastic |
+| Email | `chat/api/chat_api/email/service.py` | `EMAIL_MODE=smtp` and `SMTP_*`, or replace `_smtp_send` with an API-based sender |
+| New domain | `admin/api/admin_api/domains/<domain>/` | Add YAML, then run `scripts/seed.sh` (or `python -m admin_api.seed.load_domains`) |
+| New analysis | `agent/secforce_agent/analytics/functions.py` | Decorate with `@analytic_function(...)`; it is immediately available to playbooks |
 
 See [docs/architecture.md](docs/architecture.md) for the full design.

@@ -21,14 +21,14 @@ instead of improvised SQL.
 |---|---|---|
 | Ontology | `ontology_entities` / `ontology_relationships` (extended) | Entities gain sensitivity, source systems, data-quality requirements and owner; relationships gain business meaning, directionality, retrieval strategy and validation rules. `GET /api/studio/ontology/impact` shows what a change would affect. |
 | Business glossary | registry kind `glossary_term` | Definition, synonyms, context, related metrics and entities, example questions. `planning.resolve_terms` maps analyst wording onto published terms. |
-| Metric registry | registry kind `metric`, engine `app/studio/metrics.py` | Calculation (`from`/`where`/`value`), time window, dimensions, filters, minimum sample and validation rules. SQL is compiled from the spec, with values bound and never interpolated, then validated by the existing SQL validator. Testing a draft compares it with the published version on the same data. |
-| Query registry | registry kind `query_template`, `app/studio/queries.py` | Parameterised read-only SQL with typed, bounded parameters, a row cap and intent patterns that let retrieval questions use it directly. |
+| Metric registry | registry kind `metric`, engine `shared/python/secforce_shared/studio/metrics.py` | Calculation (`from`/`where`/`value`), time window, dimensions, filters, minimum sample and validation rules. SQL is compiled from the spec, with values bound and never interpolated, then validated by the existing SQL validator. Testing a draft compares it with the published version on the same data. |
+| Query registry | registry kind `query_template`, `shared/python/secforce_shared/studio/queries.py` | Parameterised read-only SQL with typed, bounded parameters, a row cap and intent patterns that let retrieval questions use it directly. |
 | Data sources | registry kind `data_source` | Provider, schema, read-only role, tables, freshness SLA and quality rules. Connection secrets are referenced by environment variable name only, and validation rejects inline credentials. |
 | Capabilities | `capabilities` (extended) + kind `capability_revision` | New fields: category, required metrics, Python requirements, evidence requirements, validation criteria, follow-ups, output schema, owner and approval status. Editing a published capability creates a revision; publishing it updates the live row and writes a `capability_versions` entry. Clone, usage history and dependencies are available. |
 | Playbooks | `playbooks` (extended) + `playbook_versions` + kind `playbook_revision` | New step types `query`, `metric`, `sandbox` and `approval`, plus `depends_on` (a step is skipped unless every step it depends on succeeded). Published playbooks are edited through revisions. |
-| Agent policies | registry kind `policy`, `app/studio/policies.py` | Scopes are platform, domain, capability and role. Policies merge with "most restrictive wins": lower minimums, false over true for permissions, the lower sensitivity ceiling, and the union of denials. The question text never reaches this code, so the LLM cannot loosen a policy. |
-| Output and evidence schemas | registry kind `output_schema`, `app/studio/schemas.py` | `data_table`, `metric_comparison`, `trend_analysis`, `distribution`, `security_signal`, `diagnostic_explanation` and `investigation_report`. Severity, confidence and completeness are separate fields, and findings and hypotheses are kept apart. Every answer is checked for conformance, and the result is recorded in lineage. |
-| Python sandbox | `app/sandbox/` | See §5. |
+| Agent policies | registry kind `policy`, `shared/python/secforce_shared/studio/policies.py` | Scopes are platform, domain, capability and role. Policies merge with "most restrictive wins": lower minimums, false over true for permissions, the lower sensitivity ceiling, and the union of denials. The question text never reaches this code, so the LLM cannot loosen a policy. |
+| Output and evidence schemas | registry kind `output_schema`, `shared/python/secforce_shared/studio/schemas.py` | `data_table`, `metric_comparison`, `trend_analysis`, `distribution`, `security_signal`, `diagnostic_explanation` and `investigation_report`. Severity, confidence and completeness are separate fields, and findings and hypotheses are kept apart. Every answer is checked for conformance, and the result is recorded in lineage. |
+| Python sandbox | `agent/secforce_agent/sandbox/` | See §5. |
 | Plans | `analysis_plans`, `plan_steps` | Persisted for every interactive, discovery and scheduled run. |
 | Evaluation | `eval_runs`, `eval_results`, `agent_observations`, kind `eval_case` | See §6. |
 
@@ -73,7 +73,7 @@ understand → classify_request ─┬→ explore → generate_findings …     
   conformance, the investigation report for discovery requests, capability-gap recording, and plan finalisation. The
   summary is returned to the UI as `analysis`.
 
-### 3a. Domain-first analysis (`backend/app/agents/domain_scope.py`)
+### 3a. Domain-first analysis (`agent/secforce_agent/agents/domain_scope.py`)
 
 *Enterprise-wide does not mean cross-domain.* Every interactive request is answered within the narrowest relevant InfoSec
 domain (the domain of the question's subject: Vulnerability Management, Security Operations, Third-Party Risk, IAM).
@@ -124,7 +124,7 @@ PostgreSQL, so plan inspection, step retry and plan resume work from the databas
 
 ## 5. Python sandbox
 
-`app/sandbox/executor.py` (parent) and `child.py` (child):
+`agent/secforce_agent/sandbox/executor.py` (parent) and `child.py` (child):
 
 * **Ephemeral**: a fresh process per run in a temporary directory that is deleted afterwards. An optional Docker backend
   (`SANDBOX_BACKEND=docker`, image `SANDBOX_IMAGE`) runs with `--network none --read-only --cap-drop ALL`, memory and
@@ -153,7 +153,7 @@ runs them through the real graph using published definitions. It records pass/fa
 LLM calls (the cost driver), plus a snapshot of every published definition version, so `GET /api/evaluation/compare`
 shows regressions, fixes and which definitions changed between runs. Failed checks become observations.
 
-## 7. Scenarios A–F (all covered by `backend/tests/test_intelligence.py` and the seeded evaluation cases)
+## 7. Scenarios A–F (all covered by `agent/tests/test_intelligence.py` and the seeded evaluation cases)
 
 | Scenario | Question | What happens |
 |---|---|---|
@@ -166,7 +166,7 @@ shows regressions, fixes and which definitions changed between runs. Failed chec
 
 ## 8. UI
 
-* **Admin portal** (`/admin`): the overview and the sidebar are built from one list (`frontend/src/pages/Admin/areas.ts`), so
+* **Admin portal** (`/admin`): the overview and the sidebar are built from one list (`admin/web/src/pages/Admin/areas.ts`), so
   each area appears once under one name. **Agent Intelligence Studio** is the first group: Ontology, Business Glossary,
   Metric Registry, Analytical Catalog (governance and usage tab, clone and submit), Playbooks (step types and
   dependencies), Query Registry, Agent Policies and Output Schemas. **Quality & governance**: Evaluation & Testing and

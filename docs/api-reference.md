@@ -1,6 +1,10 @@
 # API reference
 
-FastAPI serves interactive documentation at **`/docs`** (Swagger UI) and the schema at **`/openapi.json`**. All endpoints are under `/api` and use JSON, except the streaming endpoints, which return `text/event-stream` (see agent-workflows.md for the event types).
+Three FastAPI services each serve interactive documentation at **`/docs`** and the schema at **`/openapi.json`**:
+the chat API (http://localhost:8001/docs), the admin API (http://localhost:8002/docs) and the internal agent service
+(http://localhost:8003/docs). Both web servers (8080, 8081) proxy `/api`: `/api/domains`, `ontology`, `capabilities`,
+`playbooks`, `studio`, `evaluation`, `explorer`, `settings`, `admin` and `feedback` go to the admin API, everything
+else to the chat API. Public endpoints are under `/api` and use JSON, except the streaming endpoints, which return `text/event-stream` (see agent-workflows.md for the event types).
 
 Conventions:
 
@@ -198,3 +202,40 @@ A records view (`type = "data_table"`, `kind = "records"`) carries `entity`, `an
 | Method | Path | Summary |
 |---|---|---|
 | GET | `/api/health` | Health |
+
+### internal: agent service (agent :8003, `X-Internal-Token` required)
+
+Called by the chat and admin APIs through `secforce_shared.agent_client`; never exposed by nginx. Streaming endpoints
+send the run's progress events, then `result` (or `error`), then `done`.
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/health` | Health |
+| GET | `/v1/meta` | Graph (nodes, mermaid), playbook step types and functions, sensitivity levels, LLM providers |
+| GET | `/v1/llm` | Resolved LLM provider and model, options, which keys are configured |
+| POST | `/v1/investigations` | Start an investigation (SSE). Body: `mode`, `question`, `initiated_by`, `conversation_id`, `job_id`, `domains`, `capability_ids`, `lookback_days`, `scope_ids`, `context` |
+| POST | `/v1/investigations/{id}/resume` | Resume after plan approval or rejection (SSE). Body: `approved`, `plan_id`, `actor`, `note` |
+| POST | `/v1/domain-scope/expansion` | Domains to add when a follow-up asks to expand scope |
+| POST | `/v1/capabilities/run` | Run a capability by id or from a draft definition (`overrides`, `playbook_override`, `use_llm`, `scope_ids`, `max_queries`) |
+| POST | `/v1/glossary/resolve` | Resolve business terms in text (`extra`: draft glossary artifacts to include) |
+| POST | `/v1/sandbox/validate` | Static checks of sandbox Python |
+| GET, POST | `/v1/plans…` | List, get, revise, retry a step, resume and cancel analysis plans (the chat API forwards `/api/plans`) |
+
+### internal: metadata API (admin API :8002, `X-Internal-Token` required)
+
+Everything managed in the admin portal, as the agent reads it. Rows carry every column (dates as ISO strings);
+entities include `attributes`, relationships include `implementations`.
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/internal/metadata/v1/domains` | Domains |
+| GET | `/internal/metadata/v1/data-tables` | Registered data tables (the SQL allowlist) |
+| GET | `/internal/metadata/v1/ontology/entities` | Entities with attributes |
+| GET | `/internal/metadata/v1/ontology/relationships` | Relationships with implementations |
+| GET | `/internal/metadata/v1/capabilities` | Capabilities |
+| GET | `/internal/metadata/v1/playbooks` | Playbooks |
+| GET | `/internal/metadata/v1/registry/{kind}` | Studio artifacts of a kind (published by default, `?status=all` for every version) |
+| GET | `/internal/metadata/v1/registry/{kind}/{key}/versions/{version}` | One artifact version |
+| GET | `/internal/metadata/v1/settings` | All settings sections |
+
+`GET /internal/scheduler` on the chat API reports scheduler status to the admin Settings page.
