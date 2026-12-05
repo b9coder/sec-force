@@ -1,0 +1,3 @@
+/* Shared SecForce theme; Tailwind also scans the shared components for the classes they use. */
+@import "../../../shared/web/src/styles.css";
+@source "../../../shared/web/src";
