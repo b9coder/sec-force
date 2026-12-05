@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from admin_api.routers import catalog, evaluation, explorer, feedback, metadata, ontology, prompts_admin, security_context, settings, studio
+from admin_api.routers import catalog, evaluation, explorer, feedback, knowledge_manager, metadata, ontology, prompts_admin, security_context, settings, studio
 from secforce_shared.agent_client import AgentError
 from secforce_shared.core.config import get_settings
 from secforce_shared.core.logging import configure_logging
@@ -22,7 +22,7 @@ app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origin_list
                    allow_methods=["*"], allow_headers=["*"])
 
 for r in (ontology.router, catalog.router, security_context.router, studio.router, evaluation.router, explorer.router, settings.router,
-          prompts_admin.admin_router, feedback.router, metadata.router):
+          prompts_admin.admin_router, feedback.router, metadata.router, knowledge_manager.router):
     app.include_router(r)
 
 
