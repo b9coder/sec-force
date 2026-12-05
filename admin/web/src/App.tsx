@@ -20,6 +20,7 @@ const GovernancePage = lazy(() => import("@/pages/Studio/GovernancePage"));
 const EvaluationPage = lazy(() => import("@/pages/Studio/EvaluationPage"));
 const SecurityContextListPage = lazy(() => import("@/pages/SecurityContext/SecurityContextListPage"));
 const SecurityContextItemPage = lazy(() => import("@/pages/SecurityContext/SecurityContextItemPage"));
+const KnowledgeManagerPage = lazy(() => import("@/pages/KnowledgeManager/KnowledgeManagerPage"));
 const PromptsAdminPage = lazy(() => import("@/pages/Prompts/PromptsAdminPage"));
 const PromptEditorPage = lazy(() => import("@/pages/Prompts/PromptEditorPage"));
 const PromptAnalyticsPage = lazy(() => import("@/pages/Prompts/PromptAnalyticsPage"));
@@ -37,6 +38,7 @@ export default function App() {
         {/* the admin portal: managing the ontology, catalog, playbooks, Studio registries, prompts, data and settings */}
         <Route path="/admin" element={<AdminShell />}>
           <Route index element={<AdminOverviewPage />} />
+          <Route path="knowledge-manager" element={<KnowledgeManagerPage />} />
           <Route path="ontology" element={<OntologyPage />} />
           <Route path="catalog" element={<CatalogPage />} />
           <Route path="catalog/:id" element={<CapabilityDetailPage />} />

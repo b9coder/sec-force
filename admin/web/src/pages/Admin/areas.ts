@@ -1,4 +1,4 @@
-import { BookMarked, BookOpen, ClipboardCheck, Database, FileJson, GitBranch, MessageSquareText, Network, Settings, ShieldCheck, Sigma, BookText, TerminalSquare, Workflow, type LucideIcon } from "lucide-react";
+import { BookMarked, BookOpen, BrainCircuit, ClipboardCheck, Database, FileJson, GitBranch, MessageSquareText, Network, Settings, ShieldCheck, Sigma, BookText, TerminalSquare, Workflow, type LucideIcon } from "lucide-react";
 import { KIND_MAP } from "@/pages/Studio/kinds";
 
 /**
@@ -20,6 +20,13 @@ export interface AdminGroup {
 }
 
 export const ADMIN_GROUPS: AdminGroup[] = [
+  {
+    title: "Conversational knowledge management",
+    description: "Manage all of the agent's knowledge conversationally: it finds what exists, plans and validates changes, and drafts them for approval.",
+    areas: [
+      { to: "/admin/knowledge-manager", label: "AI Knowledge Manager", icon: BrainCircuit, description: "Describe what you want to define, measure, detect or review. The Security Knowledge Manager reuses existing knowledge, validates every change across all seven components and routes it through approval." },
+    ],
+  },
   {
     title: "Agent Intelligence Studio",
     description: "What the agent knows and how it reasons. Definitions are versioned; agents only use published versions.",
