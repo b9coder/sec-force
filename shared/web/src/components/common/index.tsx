@@ -287,3 +287,4 @@ export function ListInput({ value, onChange, placeholder, className, id }: { val
     />
   );
 }
+export { TagInput, type TagOption } from "./TagInput";

@@ -11,6 +11,7 @@ import { formatDateTime } from "@shared/lib/utils";
 import { KIND_MAP } from "./kinds";
 import { IdentityPicker } from "./IdentityPicker";
 import { JsonEditor } from "./RegistryListPage";
+import { GlossaryForm } from "./GlossaryForm";
 
 const LIFECYCLE = ["draft", "in_review", "approved", "published"];
 
@@ -68,6 +69,7 @@ export default function RegistryItemPage() {
   const [note, setNote] = React.useState("");
   const [diffWith, setDiffWith] = React.useState<number | null>(null);
   const [diff, setDiff] = React.useState<any[] | null>(null);
+  const [asJson, setAsJson] = React.useState(false);
   const d = q.data;
   const v: StudioItem | undefined = d ? (d.versions.find((x) => x.version === sel) ?? d.latest) : undefined;
   React.useEffect(() => {
@@ -96,6 +98,9 @@ export default function RegistryItemPage() {
   const editable = ["draft", "rejected"].includes(v.status);
   const open = d.versions.find((x) => ["draft", "rejected", "in_review", "approved"].includes(x.status));
   const deps = d.dependencies;
+  let specObj: Record<string, any> | null = null;
+  try { specObj = JSON.parse(draft.spec || "{}"); } catch { /* invalid JSON: only the JSON editor can fix it */ }
+  if (kind === "glossary_term" && !asJson && specObj === null) specObj = {};
 
   return (
     <>
@@ -157,11 +162,23 @@ export default function RegistryItemPage() {
                   <Field label="Change note"><Input value={draft.change_note} disabled={!editable} onChange={(e) => setDraft({ ...draft, change_note: e.target.value })} /></Field>
                   <Field label="Description" className="md:col-span-3"><Textarea rows={2} value={draft.description} disabled={!editable} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></Field>
                 </div>
-                <Field label={editable ? "Definition (JSON)" : "Definition (read-only: create a new draft to change it)"}>
-                  {editable ? <JsonEditor rows={22} value={draft.spec} onChange={(s) => setDraft({ ...draft, spec: s })} /> : (
-                    <pre className="max-h-[480px] overflow-auto rounded-md bg-slate-50 p-3 font-mono text-[11.5px] text-slate-700">{draft.spec}</pre>
-                  )}
-                </Field>
+                {kind === "glossary_term" && !asJson ? (
+                  <>
+                    {!editable && <p className="text-xs text-slate-500">This version is {v.status.replace("_", " ")} and read-only. Create a new draft from live to change it.</p>}
+                    <GlossaryForm spec={specObj ?? {}} termName={draft.name} disabled={!editable} onChange={(o) => setDraft({ ...draft, spec: JSON.stringify(o, null, 2) })} />
+                  </>
+                ) : (
+                  <Field label={editable ? "Definition (JSON)" : "Definition (read-only: create a new draft to change it)"}>
+                    {editable ? <JsonEditor rows={22} value={draft.spec} onChange={(s) => setDraft({ ...draft, spec: s })} /> : (
+                      <pre className="max-h-[480px] overflow-auto rounded-md bg-slate-50 p-3 font-mono text-[11.5px] text-slate-700">{draft.spec}</pre>
+                    )}
+                  </Field>
+                )}
+                {kind === "glossary_term" && (
+                  <button type="button" className="text-xs text-blue-700 hover:underline disabled:text-slate-400" disabled={asJson && specObj === null} onClick={() => setAsJson(!asJson)}>
+                    {asJson ? "Back to the form" : "Show as JSON"}
+                  </button>
+                )}
                 {d.versions.length > 1 && (
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-1 text-xs">

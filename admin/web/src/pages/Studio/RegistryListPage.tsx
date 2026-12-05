@@ -10,6 +10,11 @@ import { EmptyState, ErrorState, Loading, PageBody, PageHeader, StatusBadge } fr
 import { timeAgo } from "@shared/lib/utils";
 import { KIND_MAP } from "./kinds";
 import { IdentityPicker } from "./IdentityPicker";
+import { GlossaryForm } from "./GlossaryForm";
+
+function safeParse(t: string): Record<string, any> {
+  try { return JSON.parse(t || "{}"); } catch { return {}; }
+}
 
 const SIBLINGS: Record<string, string[]> = { query_template: ["query_template", "data_source"], data_source: ["query_template", "data_source"],
   capability_revision: ["capability_revision", "playbook_revision"], playbook_revision: ["capability_revision", "playbook_revision"] };
@@ -59,7 +64,11 @@ function NewItemDialog({ kind, open, onOpenChange }: { kind: string; open: boole
           </Field>
           <Field label="Owner"><Input value={f.owner} onChange={(e) => setF({ ...f, owner: e.target.value })} placeholder="SME or team" /></Field>
           <Field label="Description" className="sm:col-span-2"><Textarea rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-          <Field label="Definition (JSON)" className="sm:col-span-2"><JsonEditor value={f.spec} onChange={(v) => setF({ ...f, spec: v })} /></Field>
+          {kind === "glossary_term" ? (
+            <div className="sm:col-span-2"><GlossaryForm spec={safeParse(f.spec)} termName={f.name} onChange={(o) => setF({ ...f, spec: JSON.stringify(o, null, 2) })} /></div>
+          ) : (
+            <Field label="Definition (JSON)" className="sm:col-span-2"><JsonEditor value={f.spec} onChange={(v) => setF({ ...f, spec: v })} /></Field>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

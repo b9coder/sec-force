@@ -41,6 +41,12 @@ const securityContext: FieldHelpMap = {
 
 const registry: FieldHelpMap = {
   ...common,
+  Definition: "What the business term means in your organisation, in one or two sentences. The agent uses it to interpret questions that use the term.",
+  Synonyms: "Other words and phrases analysts use for the same term, e.g. aged vulnerability, stale vulnerabilities. Each synonym may mean only one term; validation rejects clashes.",
+  "Related metrics": "Metrics from the Metric Registry that measure this term, e.g. vulnerability_aging_days. The agent uses them when a question mentions the term.",
+  "Related entities": "Ontology entities the term is about, e.g. vulnerability. They tell the agent which data to look at.",
+  Context: "Extra guidance on how and where the term is used, e.g. thresholds or exceptions SMEs agree on.",
+  "Example questions": "Questions analysts might ask that use the term, one per line. The test checks that each one is recognised as this term.",
   Key: "A permanent, unique identifier in lower case, e.g. patch_debt or vm.open_by_team. Other items and playbooks refer to it; it cannot change later.",
   "Definition (JSON)": "The item's full definition as JSON. The template shows the expected fields; Validate checks it before it can be submitted.",
   "Definition (read-only: create a new draft to change it)": "Published and reviewed versions cannot be edited. Create a new draft from the live version to change it.",
