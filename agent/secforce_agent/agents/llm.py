@@ -171,7 +171,7 @@ class LLMClient:
         if self.is_live and views:
             try:
                 brief = P.view_brief(views[0])
-                for chunk in self.chat().stream([("system", P.VIEW_NARRATIVE_SYSTEM),
+                for chunk in self.chat().stream([("system", P.view_narrative_system(views[0])),
                                                  ("user", P.VIEW_NARRATIVE_USER.format(question=question, brief=brief))]):
                     text = chunk.content if isinstance(chunk.content, str) else "".join(
                         b.get("text", "") for b in chunk.content if isinstance(b, dict))

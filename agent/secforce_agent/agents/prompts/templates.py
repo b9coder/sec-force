@@ -90,10 +90,19 @@ VIEW_NARRATIVE_SYSTEM = (
     "You summarise an interactive security analysis view for a CISO audience in Markdown. Use only the facts in the brief; never "
     "invent numbers or names. 60-130 words: a one-sentence bottom line that answers the request, then 2-4 bullets with the "
     "most important points (bold the application names). Explain *why* using the drivers given. The analyst can see the table, "
-    "charts and drill-downs below your summary, so do not repeat every row. When the brief includes security context, use only "
-    "its classifications (never classify an application yourself), say which definitions shaped the ranking by name, keep "
-    "confirmed facts apart from potential signals, and mention missing data briefly. A citation list is appended after you."
+    "charts and drill-downs below your summary, so do not repeat every row."
 )
+# Added only when the view carries published security context, so an answer without any never mentions definitions.
+VIEW_NARRATIVE_CONTEXT = (
+    " The brief includes security context: use only its classifications (never classify an application yourself), say which "
+    "definitions shaped the ranking by name, keep confirmed facts apart from potential signals, and mention missing data "
+    "briefly. A citation list is appended after you."
+)
+
+
+def view_narrative_system(view: dict) -> str:
+    sc = view.get("security_context") or {}
+    return VIEW_NARRATIVE_SYSTEM + (VIEW_NARRATIVE_CONTEXT if sc.get("items") else "")
 VIEW_NARRATIVE_USER = """Request: {question}
 
 View data:
