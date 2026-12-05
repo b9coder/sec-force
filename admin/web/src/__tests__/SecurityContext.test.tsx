@@ -81,6 +81,10 @@ describe("Security Context Management", () => {
     expect(screen.getByText("sample, pending SME approval")).toBeInTheDocument();
     expect(screen.getAllByTestId("condition-rule")).toHaveLength(2);
     expect(screen.getByText("not in the data: reported as missing")).toBeInTheDocument();
+    // every field explains itself: an info icon with what the field means and what to enter
+    expect(screen.getByRole("button", { name: "About Applicable entity" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "About Effective to" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("field-info").length).toBeGreaterThanOrEqual(15);
     fireEvent.click(screen.getByRole("button", { name: /Approve/ }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([u, i]) => String(u).endsWith("/versions/1/approve") && i?.method === "POST")).toBe(true));
   });

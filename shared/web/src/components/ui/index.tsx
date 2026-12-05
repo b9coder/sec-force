@@ -8,7 +8,7 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import * as CollapsiblePrimitive from "@radix-ui/react-collapsible";
 import * as LabelPrimitive from "@radix-ui/react-label";
 import { cva, type VariantProps } from "class-variance-authority";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, Info, X } from "lucide-react";
 import { cn } from "@shared/lib/utils";
 
 /* ---------------------------------------------------------------- Button */
@@ -123,7 +123,44 @@ export function Label({ className, ...p }: React.ComponentProps<typeof LabelPrim
   return <LabelPrimitive.Root className={cn("text-xs font-medium text-slate-700", className)} {...p} />;
 }
 
-export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
+/** Explanations for form fields, looked up by field label. Admin pages provide one per form, so every field that
+ *  configures the platform carries an info icon saying what it means and what to enter. */
+export type FieldHelpMap = Record<string, React.ReactNode>;
+const FieldHelpContext = React.createContext<FieldHelpMap>({});
+export function FieldHelpProvider({ help, children }: { help: FieldHelpMap; children: React.ReactNode }) {
+  const outer = React.useContext(FieldHelpContext);
+  const merged = React.useMemo(() => ({ ...outer, ...help }), [outer, help]);
+  return <FieldHelpContext.Provider value={merged}>{children}</FieldHelpContext.Provider>;
+}
+export function useFieldHelp(label: string): React.ReactNode | undefined {
+  return React.useContext(FieldHelpContext)[label];
+}
+
+/** A small info icon that explains a field on hover or keyboard focus. */
+export function InfoTip({ content, label }: { content: React.ReactNode; label: string }) {
+  return (
+    <Tip content={<div className="max-w-[18rem] whitespace-normal leading-snug">{content}</div>}>
+      <button type="button" aria-label={`About ${label}`} data-testid="field-info"
+        className="inline-flex size-4 shrink-0 cursor-help items-center justify-center rounded-full text-slate-400 hover:text-blue-600 focus:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300">
+        <Info className="size-3.5" />
+      </button>
+    </Tip>
+  );
+}
+
+/** A label with its info icon (explicit `info`, else the page's help for this label). */
+export function LabelWithInfo({ label, info, htmlFor, className }: { label: React.ReactNode; info?: React.ReactNode; htmlFor?: string; className?: string }) {
+  const fromPage = useFieldHelp(typeof label === "string" ? label : "");
+  const text = info ?? fromPage;
+  return (
+    <div className={cn("flex items-center gap-1", className)}>
+      <Label htmlFor={htmlFor}>{label}</Label>
+      {text ? <InfoTip content={text} label={typeof label === "string" ? label : "this field"} /> : null}
+    </div>
+  );
+}
+
+export function Field({ label, hint, info, children, className }: { label: string; hint?: string; info?: React.ReactNode; children: React.ReactNode; className?: string }) {
   // Associate the label with a single form control child so it is announced and clickable (and findable by label).
   const autoId = React.useId();
   let control = children;
@@ -139,7 +176,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
   }
   return (
     <div className={cn("space-y-1", className)}>
-      <Label htmlFor={htmlFor}>{label}</Label>
+      <LabelWithInfo label={label} info={info} htmlFor={htmlFor} />
       {control}
       {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
     </div>

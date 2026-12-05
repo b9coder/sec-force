@@ -2,7 +2,7 @@
    classification, metric and estate rules. Attributes come from the ontology, so SMEs pick rather than type them;
    an attribute the data does not have can still be entered and is reported as missing data, never assumed. */
 import { Plus, Trash2 } from "lucide-react";
-import { Button, Input, NativeSelect } from "@shared/components/ui";
+import { Button, InfoTip, Input, NativeSelect } from "@shared/components/ui";
 import { cn } from "@shared/lib/utils";
 import { type ContextMeta, type Group, type Rule, type RuleKind, isGroup, ruleKind } from "./model";
 
@@ -121,6 +121,15 @@ export function ConditionBuilder({ value, onChange, entity, meta, disabled, dept
           <option value="all">all</option>
         </NativeSelect>
         <span className="text-slate-600">of these conditions</span>
+        {depth === 0 && (
+          <InfoTip label="Conditions" content={<>
+            <b>any</b>: at least one condition must hold; <b>all</b>: every condition must hold. Groups can be nested.<br />
+            <b>Attribute</b>: a column of this record or of a related record. <b>Classification</b>: another definition's classification.
+            <b> Metric</b>: an application metric compared with a value or estate_median / estate_p75 / estate_p90.
+            <b> Estate measure</b>: how concentrated a measure is across the top N applications.<br />
+            Values: one value, or a comma-separated list for "is one of".
+          </>} />
+        )}
         {onRemove && !disabled && (
           <Button size="icon-sm" variant="ghost" className="ml-auto text-slate-400 hover:text-red-600" onClick={onRemove} aria-label="Remove group"><Trash2 /></Button>
         )}

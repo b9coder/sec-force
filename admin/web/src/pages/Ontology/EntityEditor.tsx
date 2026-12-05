@@ -1,8 +1,9 @@
 import * as React from "react";
+import { HELP } from "@/help/fieldHelp";
 import { useDomains, useTables, useApiMutation } from "@shared/hooks/queries";
 import { api } from "@shared/services/api";
 import type { Entity } from "@shared/types";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, Input, NativeSelect, Switch, Table, TBody, TD, TH, THead, TR, Textarea } from "@shared/components/ui";
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, Input, NativeSelect, Switch, Table, TBody, TD, TH, THead, TR, Textarea, FieldHelpProvider, InfoTip } from "@shared/components/ui";
 import { ListInput } from "@shared/components/common";
 
 const EMPTY = { key: "", name: "", domain: "vulnerability", secondary_domains: [] as string[], description: "", business_definition: "", synonyms: [] as string[], provider: "postgres", source_table: "", primary_key: "", display_attribute: "" };
@@ -50,6 +51,7 @@ export function EntityEditor({ open, onOpenChange, entity, onSaved }: { open: bo
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
 
   return (
+    <FieldHelpProvider help={HELP.ontologyEntity}>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent wide>
         <DialogHeader>
@@ -142,9 +144,9 @@ export function EntityEditor({ open, onOpenChange, entity, onSaved }: { open: bo
                     <TR>
                       <TH>Column</TH>
                       <TH>Type</TH>
-                      <TH>Description</TH>
-                      <TH>Synonyms</TH>
-                      <TH>Key</TH>
+                      <TH><span className="inline-flex items-center gap-1">Description <InfoTip label="Attribute description" content="What the column means in business terms. The agent uses it to match analysts' wording to this attribute." /></span></TH>
+                      <TH><span className="inline-flex items-center gap-1">Synonyms <InfoTip label="Attribute synonyms" content="Other words analysts use for this attribute, e.g. tier or business criticality for criticality." /></span></TH>
+                      <TH><span className="inline-flex items-center gap-1">Key <InfoTip label="Key attribute" content="Mark the attributes that matter most for analysis. They are shown first and preferred when the agent describes records." /></span></TH>
                     </TR>
                   </THead>
                   <TBody>
@@ -179,5 +181,6 @@ export function EntityEditor({ open, onOpenChange, entity, onSaved }: { open: bo
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </FieldHelpProvider>
   );
 }

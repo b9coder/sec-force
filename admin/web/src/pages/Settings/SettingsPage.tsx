@@ -1,9 +1,10 @@
 import * as React from "react";
+import { HELP } from "@/help/fieldHelp";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, KeyRound, Save, Settings, XCircle } from "lucide-react";
 import { api } from "@shared/services/api";
 import { useApiMutation, useSettings } from "@shared/hooks/queries";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Field, Input, NativeSelect, Switch } from "@shared/components/ui";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Field, Input, NativeSelect, Switch, InfoTip } from "@shared/components/ui";
 import { ErrorState, KeyValue, Loading, PageBody, PageHeader } from "@shared/components/common";
 
 const SECTIONS: { key: string; title: string; description: string }[] = [
@@ -46,6 +47,7 @@ function SectionForm({ section, values, llmOptions, title, description }: { sect
   const [v, setV] = React.useState(values);
   React.useEffect(() => setV(values), [JSON.stringify(values)]);
   const dirty = JSON.stringify(v) !== JSON.stringify(values);
+  const help = HELP.settings as Record<string, React.ReactNode>;
   const save = useApiMutation(() => api.put(`/api/settings/${section}`, { values: v }), { invalidate: [["settings"]], success: `${title} saved` });
   return (
     <Card>
@@ -63,18 +65,19 @@ function SectionForm({ section, values, llmOptions, title, description }: { sect
             return (
               <label key={k} className="flex items-center gap-2 text-[13px] text-slate-700 sm:col-span-2">
                 <Switch checked={val} onCheckedChange={(x) => setV({ ...v, [k]: x })} /> {humanize(k)}
+                {help[`${section}.${k}`] && <InfoTip label={humanize(k)} content={help[`${section}.${k}`]} />}
               </label>
             );
           if (choices)
             return (
-              <Field key={k} label={humanize(k)}>
+              <Field key={k} label={humanize(k)} info={help[`${section}.${k}`]}>
                 <NativeSelect value={String(val)} onChange={(e) => setV({ ...v, [k]: e.target.value })}>
                   {choices.map((c: string) => <option key={c}>{c}</option>)}
                 </NativeSelect>
               </Field>
             );
           return (
-            <Field key={k} label={humanize(k)} hint={section === "llm" && k === "model" ? `Blank = provider default (${Object.entries(llmOptions?.default_models ?? {}).map(([p, m]) => `${p}: ${m}`).join(", ")})` : undefined}>
+            <Field key={k} label={humanize(k)} info={help[`${section}.${k}`]} hint={section === "llm" && k === "model" ? `Blank = provider default (${Object.entries(llmOptions?.default_models ?? {}).map(([p, m]) => `${p}: ${m}`).join(", ")})` : undefined}>
               <Input type={typeof val === "number" ? "number" : "text"} step="any" value={val ?? ""} onChange={(e) => setV({ ...v, [k]: typeof val === "number" ? Number(e.target.value) : e.target.value })} />
             </Field>
           );

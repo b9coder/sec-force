@@ -7,7 +7,7 @@ import { api } from "@shared/services/api";
 import { useApiMutation } from "@shared/hooks/queries";
 import { useRegistryItem } from "@shared/hooks/studio";
 import type { StudioItem } from "@shared/types";
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, NativeSelect, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from "@shared/components/ui";
+import { Badge, Button, Card, InfoTip, CardContent, CardHeader, CardTitle, Field, Input, NativeSelect, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from "@shared/components/ui";
 import { DataTable, ErrorState, KeyValue, Loading, PageBody, PageHeader, StatusBadge } from "@shared/components/common";
 import { formatDateTime } from "@shared/lib/utils";
 import { IdentityPicker } from "@/pages/Studio/IdentityPicker";
@@ -87,6 +87,7 @@ function SpecEditor({ d, setSpec, meta, editable }: { d: Draft; setSpec: (patch:
       <div>
         <div className="mb-1 flex items-center gap-2">
           <span className="text-xs font-medium text-slate-700">Structured conditions</span>
+          <InfoTip label="Structured conditions" content="Deterministic rules the agent evaluates on the data to classify records or apply the effect. Attributes the data does not have are reported as missing data, never assumed. Turn off for text-only definitions." />
           {editable && (
             <label className="flex items-center gap-1.5 text-[11px] text-slate-500">
               <Switch checked={hasConditions} onCheckedChange={(on) => setSpec({ conditions: on ? { match: "all", rules: [] } : undefined })} /> evaluate on the data
@@ -126,6 +127,7 @@ function SpecEditor({ d, setSpec, meta, editable }: { d: Draft; setSpec: (patch:
       <label className="flex items-center gap-2 text-xs text-slate-600">
         <Switch checked={!!s.sample} disabled={!editable} onCheckedChange={(on) => setSpec({ sample: on || undefined })} />
         Sample content (illustrative, not enterprise policy). Answers that use it say so.
+        <InfoTip label="Sample content" content="Mark illustrative definitions that are not your organisation's policy. They can still be published for testing, and every answer that uses one says it is sample content." />
       </label>
     </div>
   );

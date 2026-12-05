@@ -5,7 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Copy, Plus, Save, Trash2 } from "lucide-
 import { api } from "@shared/services/api";
 import { useApiMutation, usePlaybookMeta } from "@shared/hooks/queries";
 import type { Playbook, PlaybookStep } from "@shared/types";
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, NativeSelect, Switch, Textarea } from "@shared/components/ui";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, NativeSelect, Switch, Textarea, InfoTip } from "@shared/components/ui";
 import { ErrorState, ListInput, Loading, PageBody, PageHeader } from "@shared/components/common";
 import { cn } from "@shared/lib/utils";
 
@@ -139,7 +139,7 @@ export default function PlaybookEditorPage() {
               <Field label="Name"><Input value={pb.name} onChange={(e) => update({ name: e.target.value })} /></Field>
               <Field label="Description"><Textarea rows={2} value={pb.description} onChange={(e) => update({ description: e.target.value })} /></Field>
               <Field label="Instructions" hint="Plain-language procedure the steps implement"><Textarea rows={4} value={pb.instructions} onChange={(e) => update({ instructions: e.target.value })} /></Field>
-              <div className="flex items-center gap-2 text-xs text-slate-600"><Switch checked={pb.is_template} onCheckedChange={(v) => update({ is_template: v })} /> Template</div>
+              <div className="flex items-center gap-2 text-xs text-slate-600"><Switch checked={pb.is_template} onCheckedChange={(v) => update({ is_template: v })} /> Template <InfoTip label="Template" content="Templates are offered as a starting point when someone creates a new playbook." /></div>
               <JsonField label="Default parameters" value={pb.parameters} onChange={(v) => update({ parameters: v })} hint="Merged under each capability's parameters" rows={6} />
             </CardContent>
           </Card>

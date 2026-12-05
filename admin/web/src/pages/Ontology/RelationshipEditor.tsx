@@ -1,9 +1,10 @@
 import * as React from "react";
+import { HELP } from "@/help/fieldHelp";
 import { CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
 import { useApiMutation, useDomains, useEntities } from "@shared/hooks/queries";
 import { api } from "@shared/services/api";
 import type { Relationship } from "@shared/types";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, Input, NativeSelect, Switch, Textarea } from "@shared/components/ui";
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, Input, NativeSelect, Switch, Textarea, FieldHelpProvider } from "@shared/components/ui";
 import { DataTable } from "@shared/components/common";
 
 type Validation = { ok: boolean; errors: string[]; tables: string[]; columns: string[]; sample: Record<string, any>[] };
@@ -83,6 +84,7 @@ export function RelationshipEditor({
   const entityOptions = (entities.data ?? []).slice().sort((a, b) => a.name.localeCompare(b.name));
 
   return (
+    <FieldHelpProvider help={HELP.ontologyRelationship}>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent wide>
         <DialogHeader>
@@ -197,5 +199,6 @@ export function RelationshipEditor({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </FieldHelpProvider>
   );
 }
