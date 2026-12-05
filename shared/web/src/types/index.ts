@@ -437,6 +437,7 @@ export interface MessageMeta {
   cross_domain_suggestions?: CrossDomainSuggestion[];
   plan_view?: PlanView | null;
   question?: string;
+  has_trail?: boolean;
 }
 
 /* ---------------------------------------------------------------- domain-first analysis */
@@ -580,6 +581,7 @@ export interface Investigation {
   errors?: string[];
   steps?: TraceStep[];
   insights?: Insight[];
+  has_trail?: boolean;
 }
 
 export interface JobRun {
@@ -701,4 +703,100 @@ export interface PromptDetail extends PromptItem {
   versions: { version: number; snapshot: Record<string, any>; change_note: string; created_by: string; created_at: string }[];
   history: { at: string; actor: string; role: string; action: string; version?: number | null; details: Record<string, any> }[];
   recent_executions: { id: number; version: number; user_id: string; conversation_id?: string | null; investigation_id?: string | null; outcome: string; executed_at: string }[];
+}
+
+/* ---------------------------------------------------------------- execution trail (agent/secforce_agent/agents/trail.py) */
+export interface TrailQuery {
+  purpose: string;
+  sql: string;
+  tables?: string[];
+  params?: Record<string, unknown>;
+  status: string;
+  rows?: number;
+  duration_ms?: number;
+  truncated?: boolean;
+  errors?: string[];
+}
+export interface TrailSandbox {
+  id: string;
+  purpose: string;
+  code_origin: string;
+  code: string;
+  backend: string;
+  status: string;
+  duration_ms: number;
+  error?: string | null;
+  result?: unknown;
+  stdout?: string;
+}
+export interface TrailNode {
+  node: string;
+  title: string;
+  summary: string;
+  status: string;
+  duration_ms: number;
+  details: Record<string, unknown>;
+  queries: TrailQuery[];
+}
+export interface TrailStep {
+  id: string;
+  name: string;
+  type: string;
+  description?: string;
+  status: string;
+  duration_ms: number;
+  python: boolean;
+  function?: string | null;
+  args?: Record<string, unknown> | null;
+  output?: unknown;
+  queries: TrailQuery[];
+  sandbox?: TrailSandbox;
+}
+export interface TrailRun {
+  capability_id: string;
+  capability_name: string;
+  status: string;
+  duration_ms?: number | null;
+  message?: string | null;
+  signal_count: number;
+  playbook?: string | null;
+  detection_criteria?: string | null;
+  methodology?: string | null;
+  steps: TrailStep[];
+}
+export interface TrailSignal {
+  id?: string;
+  rank?: number;
+  title: string;
+  capability_id?: string;
+  capability_name?: string;
+  classification?: string;
+  severity?: string;
+  priority?: number;
+  confidence?: number;
+  affected_count?: number;
+  detection_criteria?: string;
+  how_discovered?: string;
+  baseline_comparison?: unknown;
+  metrics?: unknown;
+}
+export interface TrailStage {
+  key: "understand" | "domain" | "context" | "capabilities" | "plan" | "execute" | "signals" | "output";
+  title: string;
+  description: string;
+  status: string;
+  duration_ms: number;
+  nodes: TrailNode[];
+  highlights?: Record<string, any>;
+}
+export interface ExecutionTrail {
+  investigation_id: string;
+  question: string;
+  status: string;
+  llm_provider?: string;
+  started_at?: string | null;
+  duration_ms?: number | null;
+  stages: TrailStage[];
+  functions: Record<string, { name: string; description: string; kind: string; module: string; source: string }>;
+  totals: { nodes: number; queries: number; python_steps: number; sandbox_runs: number; capabilities: number; signals: number; duration_ms: number };
 }

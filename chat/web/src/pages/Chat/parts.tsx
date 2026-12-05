@@ -2,10 +2,11 @@ import * as React from "react";
 import { AnalysisPanel, GovernanceDetails, governanceCount } from "@shared/components/analysis/AnalysisPanel";
 import { CsvButton, RecordsView } from "@shared/components/analysis/RecordsView";
 import { DomainScopeBanner, PlanDetails, planCount } from "@shared/components/analysis/PlanAndScope";
+import { ExecutionTrailPanel } from "@shared/components/analysis/ExecutionTrail";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Bot, Check, CheckCircle2, ChevronDown, CircleDashed, ClipboardList, ListChecks, Database, GitBranch, Layers, ListTree, Loader2, Network, Play, ShieldAlert, Sparkles, X } from "lucide-react";
+import { Bot, Check, CheckCircle2, ChevronDown, CircleDashed, ClipboardList, Footprints, ListChecks, Database, GitBranch, Layers, ListTree, Loader2, Network, Play, ShieldAlert, Sparkles, X } from "lucide-react";
 import type { ChatMessage, Insight } from "@shared/types";
 import { Badge, Button, Section } from "@shared/components/ui";
 import { DataTable, DomainBadge, SqlBlock } from "@shared/components/common";
@@ -197,6 +198,9 @@ export function AssistantMessage({
             answerDetail(message),
             !awaiting && m.plan_view && (m.plan_view.steps?.length || m.plan_view.domain_scope)
               ? { key: "plan", label: "Analytical plan", icon: <ListChecks />, count: planCount(m.plan_view), content: <PlanDetails plan={m.plan_view} /> }
+              : null,
+            !awaiting && m.has_trail && (m.investigation_id ?? message.investigation_id)
+              ? { key: "trail", label: "Execution trail", icon: <Footprints />, content: <ExecutionTrailPanel investigationId={m.investigation_id ?? message.investigation_id} /> }
               : null,
             !awaiting && m.analysis?.category
               ? { key: "governance", label: "How this was governed", icon: <ClipboardList />, count: governanceCount(m.analysis), content: <GovernanceDetails analysis={m.analysis} /> }

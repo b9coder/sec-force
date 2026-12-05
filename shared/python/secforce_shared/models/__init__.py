@@ -243,6 +243,8 @@ class Investigation(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # one ordered record of the plan, its execution and its output (agents/trail.py), built when the run finishes
+    trail: Mapped[dict | None] = mapped_column(JSONB, nullable=True, deferred=True)
 
     steps: Mapped[list["InvestigationStep"]] = relationship(
         cascade="all, delete-orphan", order_by="InvestigationStep.seq"

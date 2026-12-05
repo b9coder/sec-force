@@ -107,6 +107,7 @@ ordinals. See [conversational-exploration.md](conversational-exploration.md) for
 | GET | `/api/investigations` | List Investigations |
 | GET | `/api/investigations/graph` | Graph Definition |
 | GET | `/api/investigations/{inv_id}` | Get Investigation |
+| GET | `/api/investigations/{inv_id}/trail` | Execution trail: the question, domain, context, capabilities, plan, every SQL query and Python step, signals and the answer, in order |
 | DELETE | `/api/investigations/{inv_id}` | Delete Investigation |
 | GET | `/api/insights` | List Insights |
 | GET | `/api/insights/{insight_id}` | Get Insight |

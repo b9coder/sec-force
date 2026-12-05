@@ -150,6 +150,12 @@ def _finalise(db: Session, inv: Investigation, state: dict[str, Any], ms: int) -
         inv.status = "rejected"
     inv.finished_at = datetime.now(timezone.utc)
     inv.duration_ms = int((inv.finished_at - inv.started_at).total_seconds() * 1000) if inv.started_at else ms
+    try:
+        from secforce_agent.agents.trail import build_trail
+
+        inv.trail = build_trail(state, insights=insights_out, db=db, investigation_id=inv.id)
+    except Exception:  # the trail is a record of the run; never fail the answer because of it
+        log.exception("Could not build the execution trail of %s", inv.id)
     db.commit()
     return {"investigation_id": inv.id, "status": inv.status, "narrative": state.get("narrative", ""), "insights": insights_out,
             "follow_ups": state.get("follow_ups", []), "adhoc": _safe(state.get("adhoc")),
@@ -166,7 +172,7 @@ def _finalise(db: Session, inv: Investigation, state: dict[str, Any], ms: int) -
                                 "domain": i.get("domain"), "entity_type": i.get("entity_type"),
                                 "ids": [str(e["id"]) for e in i.get("affected_entities") or [] if e.get("id")][:50]}
                                for i in insights_out if i.get("classification") != "hypothesis"][:8]),
-            "plan_view": _safe(_plan_view(db, state))}
+            "plan_view": _safe(_plan_view(db, state)), "has_trail": inv.trail is not None}
 
 
 def _plan_view(db: Session, state: dict[str, Any]) -> dict[str, Any] | None:

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@shared/services/api";
-import type { Capability, Domain, Entity, GraphData, Investigation, Job, Playbook, Relationship, Conversation, EmailMsg, Insight } from "@shared/types";
+import type { Capability, Domain, Entity, ExecutionTrail, GraphData, Investigation, Job, Playbook, Relationship, Conversation, EmailMsg, Insight } from "@shared/types";
 
 export const useDomains = () => useQuery({ queryKey: ["domains"], queryFn: () => api.get<Domain[]>("/api/domains"), staleTime: 60_000 });
 export const useEntities = (domain?: string) =>
@@ -23,6 +23,8 @@ export const useConversations = () => useQuery({ queryKey: ["conversations"], qu
 export const useInvestigations = (params = "") => useQuery({ queryKey: ["investigations", params], queryFn: () => api.get<Investigation[]>(`/api/investigations${params}`), refetchInterval: 15_000 });
 export const useInvestigation = (id?: string) =>
   useQuery({ queryKey: ["investigation", id], queryFn: () => api.get<Investigation>(`/api/investigations/${id}`), enabled: !!id });
+export const useInvestigationTrail = (id?: string | null, enabled = true) =>
+  useQuery({ queryKey: ["investigation-trail", id], queryFn: () => api.get<ExecutionTrail>(`/api/investigations/${id}/trail`), enabled: !!id && enabled, retry: false });
 export const useJobs = () => useQuery({ queryKey: ["jobs"], queryFn: () => api.get<Job[]>("/api/jobs"), refetchInterval: 10_000 });
 export const useJob = (id?: number | null) => useQuery({ queryKey: ["job", id], queryFn: () => api.get<Job>(`/api/jobs/${id}`), enabled: !!id, refetchInterval: 4000 });
 export const useOutbox = () => useQuery({ queryKey: ["outbox"], queryFn: () => api.get<EmailMsg[]>("/api/email/outbox"), refetchInterval: 10_000 });

@@ -64,7 +64,7 @@ def _stream(work: Callable[[Callable[[str, dict], None]], dict[str, Any]]) -> St
 def _message_meta(result: dict[str, Any]) -> dict[str, Any]:
     keys = ("investigation_id", "status", "insights", "follow_ups", "adhoc", "domains", "entities", "relationships", "capabilities",
             "blocked_capabilities", "data_sources", "plan", "errors", "duration_ms", "query_count", "views", "focus", "analysis",
-            "domain_scope", "cross_domain_suggestions", "question", "basis_focus", "findings", "plan_view")
+            "domain_scope", "cross_domain_suggestions", "question", "basis_focus", "findings", "plan_view", "has_trail")
     return _safe({k: result.get(k) for k in keys})
 
 
@@ -249,7 +249,8 @@ def _inv_dict(i: Investigation, full: bool = False, db: Session | None = None) -
          "started_at": i.started_at.isoformat() if i.started_at else None, "finished_at": i.finished_at.isoformat() if i.finished_at else None,
          "duration_ms": i.duration_ms, "error_count": len(i.errors or []), "query_count": len(i.queries or [])}
     if full and db is not None:
-        d.update(entities=i.entities, relationships=i.relationships, queries=i.queries, plan=i.plan, summary=i.summary, errors=i.errors)
+        d.update(entities=i.entities, relationships=i.relationships, queries=i.queries, plan=i.plan, summary=i.summary, errors=i.errors,
+                 has_trail=i.trail is not None)
         d["steps"] = [{"seq": s.seq, "node": s.node, "title": s.title, "summary": s.summary, "details": s.details, "status": s.status,
                        "duration_ms": s.duration_ms} for s in db.scalars(select(InvestigationStep).where(InvestigationStep.investigation_id == i.id).order_by(InvestigationStep.seq))]
         d["insights"] = [_insight_dict(x, db) for x in db.scalars(select(Insight).where(Insight.investigation_id == i.id).order_by(Insight.priority_score.desc()))]
@@ -283,6 +284,18 @@ def get_investigation(inv_id: str, db: Session = Depends(get_db)):
     if not i:
         raise HTTPException(404, "Investigation not found")
     return _inv_dict(i, full=True, db=db)
+
+
+@router.get("/investigations/{inv_id}/trail")
+def get_investigation_trail(inv_id: str, db: Session = Depends(get_db)):
+    """The plan, its execution (every query and Python step) and its output as one ordered trail."""
+    i = db.get(Investigation, inv_id)
+    if not i:
+        raise HTTPException(404, "Investigation not found")
+    if not i.trail:
+        raise HTTPException(404, "No execution trail was recorded for this investigation")
+    return {"investigation_id": i.id, "question": i.question, "status": i.status, "llm_provider": i.llm_provider,
+            "started_at": i.started_at.isoformat() if i.started_at else None, "duration_ms": i.duration_ms, **i.trail}
 
 
 @router.delete("/investigations/{inv_id}", status_code=204)

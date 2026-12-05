@@ -7,6 +7,7 @@ import { useInvestigation } from "@shared/hooks/queries";
 import { Badge, Card, CardContent, CardHeader, CardTitle, Tabs, TabsContent, TabsList, TabsTrigger } from "@shared/components/ui";
 import { DomainBadge, EmptyState, ErrorState, KeyValue, Loading, PageBody, PageHeader, SqlBlock, StatusBadge } from "@shared/components/common";
 import { InsightList } from "@shared/components/insights/InsightCard";
+import { ExecutionTrailPanel } from "@shared/components/analysis/ExecutionTrail";
 import { cn, formatDateTime, msToHuman } from "@shared/lib/utils";
 import type { TraceStep } from "@shared/types";
 
@@ -43,13 +44,23 @@ export default function InvestigationDetailPage() {
           <Mini label="LLM provider" value={inv.llm_provider} />
           <Mini label="Started" value={formatDateTime(inv.started_at)} />
         </div>
-        <Tabs defaultValue="findings">
+        <Tabs defaultValue={inv.has_trail ? "trail-full" : "findings"}>
           <TabsList>
+            {inv.has_trail && <TabsTrigger value="trail-full">Execution trail</TabsTrigger>}
             <TabsTrigger value="findings">Findings ({insights.length})</TabsTrigger>
             <TabsTrigger value="trace">Agent trace ({inv.steps?.length ?? 0})</TabsTrigger>
             <TabsTrigger value="queries">Queries ({inv.queries?.length ?? 0})</TabsTrigger>
             <TabsTrigger value="context">Plan & context</TabsTrigger>
           </TabsList>
+          {inv.has_trail && (
+            <TabsContent value="trail-full">
+              <Card>
+                <CardContent className="pt-4">
+                  <ExecutionTrailPanel investigationId={inv.id} />
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
           <TabsContent value="findings" className="space-y-3">
             {inv.summary && (
               <Card>

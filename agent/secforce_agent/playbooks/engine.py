@@ -120,8 +120,35 @@ def run_playbook(playbook: dict[str, Any], ctx: AnalysisContext) -> AnalysisCont
                 ctx.steps.append(_record(step, sid, "failed", _ms(t0), {"error": f"{type(e).__name__}: {str(e).splitlines()[0][:300]}"}))
                 ctx.stopped = f"Step '{step.get('name', sid)}' failed"
                 raise PlaybookError(f"{ctx.stopped}: {type(e).__name__}: {str(e).splitlines()[0][:200]}") from e
-        ctx.steps.append(_record(step, sid, status, _ms(t0), result))
+        ctx.steps.append({**_record(step, sid, status, _ms(t0), result), **_call_record(step, scope)})
     return ctx
+
+
+PYTHON_STEP_TYPES = ("python", "stats", "output", "llm")
+
+
+def call_spec(step: dict[str, Any], scope: dict[str, Any]) -> tuple[str | None, dict[str, Any]]:
+    """The registered analytic function a Python-family step calls, and its resolved arguments."""
+    fname = step.get("function") or {"llm": "llm_hypotheses", "output": "build_signal"}.get(step.get("type"))
+    args = resolve_refs(step.get("args") or {}, scope)
+    if step.get("input"):
+        args.setdefault("input", step["input"])
+    if step.get("output"):
+        args.setdefault("output", step["output"])
+    return fname, {k: v for k, v in args.items() if v is not None}
+
+
+def _call_record(step: dict[str, Any], scope: dict[str, Any]) -> dict[str, Any]:
+    """What the execution trail shows for a step: the function and arguments of Python steps, the query of SQL steps."""
+    if step.get("type") in PYTHON_STEP_TYPES:
+        try:
+            fname, args = call_spec(step, scope)
+        except Exception:  # never let the trail break a run
+            return {}
+        return {"function": fname, "args": args}
+    if step.get("type") == "sandbox":
+        return {"function": "sandbox", "code_origin": "playbook"}
+    return {}
 
 
 def _ms(t0: float) -> int:
@@ -169,16 +196,10 @@ def _run_step(step: dict[str, Any], ctx: AnalysisContext, scope: dict[str, Any])
         ctx.frames[step.get("output", step.get("id", "result"))] = df
         return {"rows": res.row_count, "columns": res.columns, "truncated": res.truncated, "duration_ms": res.duration_ms,
                 "query_index": len(ctx.executor.log) - 1}, "ok"
-    if stype in ("python", "stats", "output", "llm"):
-        fname = step.get("function") or {"llm": "llm_hypotheses", "output": "build_signal"}.get(stype)
+    if stype in PYTHON_STEP_TYPES:
+        fname, args = call_spec(step, scope)
         if fname not in FUNCTIONS:
             raise PlaybookError(f"Unknown analytic function '{fname}'")
-        args = resolve_refs(step.get("args") or {}, scope)
-        if step.get("input"):
-            args.setdefault("input", step["input"])
-        if step.get("output"):
-            args.setdefault("output", step["output"])
-        args = {k: v for k, v in args.items() if v is not None}
         return FUNCTIONS[fname]["fn"](ctx, **args), "ok"
     if stype == "condition":
         names = {**ctx.params, **ctx.values}
