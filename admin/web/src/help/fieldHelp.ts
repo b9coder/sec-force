@@ -187,4 +187,11 @@ const settings: FieldHelpMap = {
   "preferences.theme": "The colour theme.",
 };
 
-export const HELP = { securityContext, registry, capability, playbook, ontologyEntity, ontologyRelationship, prompt, settings };
+const knowledgeManager: FieldHelpMap = {
+  Name: "The name of the proposed definition, as SMEs and analysts will see it once published.",
+  Description: "A short summary of the proposed change: what it defines and why.",
+  "Specification (follows the registry's schema for this kind)":
+    "The proposed item as JSON, in the same format as its registry (for example a security context definition or a glossary term). Edit it before submitting; it is validated again and still needs approval before agents use it.",
+};
+
+export const HELP = { knowledgeManager, securityContext, registry, capability, playbook, ontologyEntity, ontologyRelationship, prompt, settings };

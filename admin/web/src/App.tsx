@@ -43,7 +43,7 @@ export default function App() {
         {/* the admin portal: managing the ontology, catalog, playbooks, Studio registries, prompts, data and settings */}
         <Route path="/admin" element={<AdminShell />}>
           <Route index element={<AdminOverviewPage />} />
-          <Route path="knowledge-manager" element={<KnowledgeManagerPage />} />
+          <Route path="knowledge-manager" element={help(HELP.knowledgeManager, <KnowledgeManagerPage />)} />
           <Route path="ontology" element={<OntologyPage />} />
           <Route path="catalog" element={help(HELP.capability, <CatalogPage />)} />
           <Route path="catalog/:id" element={help(HELP.capability, <CapabilityDetailPage />)} />
