@@ -197,6 +197,17 @@ Every chat answer also carries `domain_scope` (`mode` single|cross, `primary`, `
 
 A records view (`type = "data_table"`, `kind = "records"`) carries `entity`, `anchor` (`entity`, `ids`, `names`), `filters` (`{column: [values]}`), `columns`, `rows` (preview, up to 200), `row_count`, `truncated`, `row_cap`, `conditions` (`overdue`, `recurring`), `segments` (conditions on related entities: `entity`, `where` [`{column, op: bool|in, value|values}`], `label`, `matched`), `scope` (distinct ids per column, used to scope follow-up analyses), `follow_up`, `mode` (`records` or `analyze`), `profile` (`highlights`, `breakdowns`), `sql`, `hops` (relationship path), `data_sources` and `explanation`.
 
+### security context (admin API)
+
+Definitions are registry kind `security_context` and use the generic `/api/studio/security_context/...` endpoints,
+plus `POST /api/studio/security_context/{key}/retire` (approver). See [security-context.md](security-context.md).
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/studio/context/meta` | Vocabulary for the condition editor: categories, operators, effects, entities with attributes, classifications, domains |
+| GET | `/api/studio/context/overview` | Counts by category and status, in use by agents, pending approval, samples |
+| POST | `/api/studio/context/preview` | Published definitions the agent would retrieve for `{question, domains?}`, and why |
+
 ### misc
 
 | Method | Path | Summary |
@@ -219,6 +230,8 @@ send the run's progress events, then `result` (or `error`), then `done`.
 | POST | `/v1/capabilities/run` | Run a capability by id or from a draft definition (`overrides`, `playbook_override`, `use_llm`, `scope_ids`, `max_queries`) |
 | POST | `/v1/glossary/resolve` | Resolve business terms in text (`extra`: draft glossary artifacts to include) |
 | POST | `/v1/sandbox/validate` | Static checks of sandbox Python |
+| POST | `/v1/context/evaluate` | Evaluate one security context definition on the data (the Studio test). Body: `item`, `question`, `limit` |
+| POST | `/v1/context/retrieve` | Which published security context the agent would select for a question. Body: `question`, `domains`, `entities` |
 | GET, POST | `/v1/plans…` | List, get, revise, retry a step, resume and cancel analysis plans (the chat API forwards `/api/plans`) |
 
 ### internal: metadata API (admin API :8002, `X-Internal-Token` required)

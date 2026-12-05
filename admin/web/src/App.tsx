@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { AdminShell } from "@/layout/AdminShell";
 import { Loading } from "@shared/components/common";
 import { configureApps } from "@shared/lib/apps";
@@ -18,9 +18,17 @@ const RegistryListPage = lazy(() => import("@/pages/Studio/RegistryListPage"));
 const RegistryItemPage = lazy(() => import("@/pages/Studio/RegistryItemPage"));
 const GovernancePage = lazy(() => import("@/pages/Studio/GovernancePage"));
 const EvaluationPage = lazy(() => import("@/pages/Studio/EvaluationPage"));
+const SecurityContextListPage = lazy(() => import("@/pages/SecurityContext/SecurityContextListPage"));
+const SecurityContextItemPage = lazy(() => import("@/pages/SecurityContext/SecurityContextItemPage"));
 const PromptsAdminPage = lazy(() => import("@/pages/Prompts/PromptsAdminPage"));
 const PromptEditorPage = lazy(() => import("@/pages/Prompts/PromptEditorPage"));
 const PromptAnalyticsPage = lazy(() => import("@/pages/Prompts/PromptAnalyticsPage"));
+
+/** Security context items have their own module; generic registry links (review queue, audit) land there. */
+function ContextRedirect() {
+  const { key = "" } = useParams();
+  return <Navigate to={`/admin/security-context/${encodeURIComponent(key)}`} replace />;
+}
 
 export default function App() {
   return (
@@ -37,6 +45,10 @@ export default function App() {
           <Route path="explorer" element={<DataExplorerPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="studio" element={<Navigate to="/admin" replace />} /> {/* the former Studio hub: its areas are on the Admin overview */}
+          <Route path="security-context" element={<SecurityContextListPage />} />
+          <Route path="security-context/:key" element={<SecurityContextItemPage />} />
+          <Route path="studio/security_context" element={<Navigate to="/admin/security-context" replace />} />
+          <Route path="studio/security_context/:key" element={<ContextRedirect />} />
           <Route path="studio/:kind" element={<RegistryListPage />} />
           <Route path="studio/:kind/:key" element={<RegistryItemPage />} />
           <Route path="governance" element={<GovernancePage />} />

@@ -853,18 +853,49 @@ def explore(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     scope = domain_scope.decide(rt["ontology"], [{"key": k, "name": d.name} for k, d in all_domains.items()], state.get("question", ""),
                                 primary="vulnerability", previous=ctx.get("previous"), expand=ctx.get("expand_domains"),
                                 requested=state.get("requested_domains") or None)
-    model = ApplicationRiskModel(rt["executor"], cross_domain=scope["mode"] == "cross")
+    # published security context retrieved for this question (nodes/context.py): exceptions shape the backlog counts,
+    # rules adjust priority, criteria classify, guidance flags potential signals
+    from secforce_agent.agents.nodes.context import items_of
+    from secforce_agent.context.apply import ContextApplication
+
+    items, why = items_of(state)
+    sctx = None
+    if items:
+        from secforce_agent.playbooks.engine import get_as_of
+
+        sctx = ContextApplication(rt["executor"], rt["ontology"], items, why, get_as_of(rt["executor"]))
+    model = ApplicationRiskModel(rt["executor"], cross_domain=scope["mode"] == "cross",
+                                 exclude_backlog=sctx.backlog_exclusions() if sctx else None)
     action, lens = req.get("action"), req.get("lens", "risk")
+    potential: dict[str, list[dict[str, Any]]] = {}
+    if sctx:
+        sctx.ev.metrics["application"] = model.metrics
     if action == "rank":
-        view = model.rank(lens, req.get("limit", 10), req.get("business_unit"), req.get("criticality"))
+        adj, potential = sctx.adjustments() if sctx else ({}, {})
+        view = model.rank(lens, req.get("limit", 10), req.get("business_unit"), req.get("criticality"), adjustments=adj)
         summary = f"Ranked {view['population']} applications by {LENSES[lens]['label'].lower()}; showing the top {len(view['rows'])}."
+        if adj:
+            summary += f" Security context priority rules raised {len(adj)} application(s)."
+        ids = [r["id"] for r in view["rows"]]
     elif action == "drilldown":
         view = model.profile(req["entity_ids"][0])
         summary = (f"Built the profile for {view['entity']['name']}: security concern #{view['lenses']['risk']['rank']} and "
                    f"remediation #{view['lenses']['remediation']['rank']} of {view['lenses']['risk']['of']}.")
+        ids = [view["entity"]["id"]]
     else:
         view = model.compare(req["entity_ids"])
         summary = f"Compared {len(view['entities'])} applications on {len(view['matrix'])} metrics."
+        ids = [e["id"] for e in view["entities"]]
+    if sctx:
+        cls, counts, sig = sctx.classify(ids), sctx.record_counts(ids), sctx.interpret(ids, model.names())
+        sctx.guardrails()
+        per = {i: {"classifications": cls.get(i, []), "records": counts.get(i, []), "signals": sig.get(i, []),
+                   "potential_priority": potential.get(i, [])} for i in ids}
+        for r in view.get("rows") or view.get("entities") or ([view["entity"]] if view.get("entity") else []):
+            if r.get("id") in per:
+                r["context"] = per[r["id"]]
+        view["security_context"] = sctx.block()
+        summary += f" Applied {sum(1 for x in view['security_context']['items'] if x['status'] in ('applied', 'partially_applied'))} security context definition(s)."
     view["queries"] = [{"purpose": q["purpose"], "sql": q["sql"], "rows": q.get("rows"), "status": q["status"]}
                        for q in rt["executor"].log if q.get("status") == "ok" and "dataset reference" not in q["purpose"]][-8:]
     view["analysis_steps"] = model.steps

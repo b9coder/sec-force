@@ -17,7 +17,7 @@ ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth
 
 RE_APP = re.compile(r"\b(app|apps|application|applications|portfolio|estate)\b")
 RE_COMPARE = re.compile(r"\b(compare|comparison|comparing|versus|vs\.?|side[- ]by[- ]side|differences? between|how do .* differ)\b")
-RE_RANK = re.compile(r"\b(top|rank|ranked|ranking|highest|riskiest|worst|most at risk|leaderboard|biggest (security )?concerns?)\b")
+RE_RANK = re.compile(r"\b(top|rank|ranked|ranking|highest|riskiest|worst|most at risk|most (concerning|exposed|vulnerable)|leaderboard|biggest (security )?concerns?)\b")
 RE_DRILL = re.compile(r"\b(drill|deep[- ]?dive|dig (into|deeper)|details?|more about|tell me about|profile|break ?down|zoom|focus on|"
                       r"look (into|at)|investigate|why is|what'?s (going on|wrong) with|show me)\b")
 RE_PREV_MANY = re.compile(r"\b(these|those|them|they|above|listed|all of them|each of them|the same)\b")

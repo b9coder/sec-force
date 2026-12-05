@@ -26,7 +26,7 @@ describe("Agent Intelligence Studio", () => {
   it("lists every admin area once, with one name, on the overview and in the sidebar", async () => {
     wrap(<App />, "/admin");
     expect(await screen.findByText("Administration", { selector: "h1" })).toBeInTheDocument();
-    const labels = ["Ontology", "Business Glossary", "Metric Registry", "Analytical Catalog", "Playbooks", "Query Registry", "Agent Policies",
+    const labels = ["Ontology", "Security Context Management", "Business Glossary", "Metric Registry", "Analytical Catalog", "Playbooks", "Query Registry", "Agent Policies",
       "Output Schemas", "Evaluation & Testing", "Governance", "Prompt Management", "Data Explorer", "Settings"];
     const main = screen.getByRole("main");
     const nav = screen.getByRole("navigation");

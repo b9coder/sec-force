@@ -235,3 +235,97 @@ def validate_code(body: CodeIn):
     from secforce_agent.sandbox import validate_code as check
 
     return {"issues": check(body.code, body.allowed_modules)}
+
+
+# ----------------------------------------------------------------------------- security context
+class ContextEvaluateIn(BaseModel):
+    item: dict[str, Any]
+    question: str | None = None
+    limit: int = 10
+
+
+@app.post("/v1/context/evaluate")
+def context_evaluate(body: ContextEvaluateIn, db=Depends(get_db)):
+    """Evaluate one security context definition (a draft under test, or any version) against the data.
+
+    Classifications it depends on come from published definitions, except the item itself. Nothing is published or
+    persisted: this is the Studio "Test" for security context.
+    """
+    from secforce_agent.context.evaluate import TRUE, ContextEvaluator
+    from secforce_agent.context.items import ContextItem, published_items
+    from secforce_agent.context.retrieval import retrieve
+    from secforce_agent.playbooks.engine import get_as_of
+    from secforce_shared import security_context as scm
+    from secforce_shared.data_access.executor import QueryExecutor
+    from secforce_shared.ontology.service import OntologyService
+
+    item = ContextItem.from_artifact(body.item)
+    pub = [i for i in published_items(db) if i.key != item.key and (not item.label or i.label != item.label)]
+    items = pub + [item]
+    ex = QueryExecutor(db, max_queries=40)
+    onto = OntologyService(db)
+    as_of = get_as_of(ex)
+    metrics = {}
+    if any(scm.rule_kind(r) in ("metric", "estate") for r in scm.iter_rules(item.conditions)) and item.entity in (None, "application"):
+        from secforce_agent.exploration.applications import ApplicationRiskModel
+
+        metrics["application"] = ApplicationRiskModel(ex, cross_domain=False).metrics
+    ev = ContextEvaluator(ex, onto, items, as_of, metrics=metrics)
+    out: dict[str, Any] = {"as_of": str(as_of), "entity": item.entity, "classification": item.label}
+    if body.question:
+        r = retrieve(items, body.question, domains=[item.domain] if item.domain else None, entities=None)
+        out["retrieval"] = {"selected": item.key in r["why"], "why": r["why"].get(item.key, [])}
+    if not item.conditions:
+        return safe({**out, "ok": True, "summary": "No structured conditions: the agent uses this definition as guidance text.", "counts": None})
+    res = ev.evaluate(item)
+    out.update(counts=res.counts(), unavailable=res.unavailable, potential=len(res.potential_ids()), estate=res.estate,
+               rules=[{"rule": t, "evaluable": s is not None, "true": int((s == TRUE).sum()) if s is not None else None} for t, s in res.rules])
+    if res.values is None:
+        return safe({**out, "ok": False, "summary": "Cannot be evaluated: " + "; ".join(res.unavailable)})
+    e = onto.entity(item.entity) if item.entity else None
+    frame = ev.frame(item.entity) if item.entity else None
+    disp = e.display_attribute if e is not None else None
+    sample = []
+    for rid in res.ids(TRUE)[: max(1, min(body.limit, 50))]:
+        name = frame.loc[rid, disp] if frame is not None and disp in frame.columns and rid in frame.index else rid
+        sample.append({"id": rid, "name": str(name), "because": "; ".join(res.basis(rid))})
+    c = res.counts()
+    noun = (item.entity or "record").replace("_", " ")
+    summary = f"{c['true']} of {c['total']} {noun} records meet it, {c['false']} do not, {c['unknown']} not determined"
+    if res.estate:
+        summary = f"Estate measure: top {res.estate['top_n']} share {res.estate['share']:.0%} -> {'holds' if res.estate['holds'] else 'does not hold'}"
+    if res.unavailable:
+        summary += "; missing data: " + "; ".join(res.unavailable)
+    return safe({**out, "ok": True, "summary": summary, "matches": sample})
+
+
+class ContextRetrieveIn(BaseModel):
+    question: str
+    domains: list[str] | None = None
+    entities: list[str] | None = None
+
+
+@app.post("/v1/context/retrieve")
+def context_retrieve(body: ContextRetrieveIn, db=Depends(get_db)):
+    """Which published security context the agent would select for a question, and why (admin preview)."""
+    from secforce_agent.context.items import published_items
+    from secforce_agent.context.retrieval import retrieve
+    from secforce_agent.exploration import intent as explore_intent
+    from secforce_shared.ontology.service import OntologyService
+
+    onto = OntologyService(db)
+    entities = body.entities
+    domains = body.domains
+    req = explore_intent.detect(body.question, {}, [], None)
+    if entities is None:
+        if req:
+            entities = ["application", "vulnerability"]
+        else:
+            entities = [m.key for m in onto.resolve_terms(body.question)]
+    if domains is None:
+        domains = list(dict.fromkeys(e.domain for e in (onto.entity(k) for k in entities) if e is not None))
+    items = published_items(db)
+    r = retrieve(items, body.question, domains=domains, entities=entities, intent=req.action if req else None)
+    return safe({"question": body.question, "domains": r["domains"], "entities": r["entities"], "considered": r["considered"],
+                 "excluded_by_domain": r["excluded_by_domain"],
+                 "selected": [{**i.brief(), "why": r["why"].get(i.key, [])} for i in r["items"]]})

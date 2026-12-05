@@ -8,6 +8,7 @@ import { Badge, Button, Section, Table, TBody, TD, TH, THead, TR, Tabs, TabsCont
 import { ClassificationBadge, DataTable, SeverityBadge, SqlBlock } from "@shared/components/common";
 import { BarSeriesChart, LineSeriesChart } from "@shared/components/charts";
 import { CHART_COLORS, SEVERITY_COLORS, cn, formatValue } from "@shared/lib/utils";
+import { ContextChips, SecurityContextPanel } from "@shared/components/context/SecurityContext";
 
 type Ask = (question: string) => void;
 
@@ -189,9 +190,19 @@ function RankedTable({ view, onAsk, busy }: { view: RankedTableView; onAsk: Ask;
                   </div>
                   <div className="text-[11px] text-muted-foreground">{r.business_unit}</div>
                   {r.drivers[0] && <div className="mt-0.5 text-[11.5px] leading-snug text-slate-600">{r.drivers[0].text}</div>}
+                  <ContextChips context={r.context} adjustments={r.context_adjustments} className="mt-1" />
                 </TD>
                 <TD>
-                  <ScoreBar value={r.score} compact />
+                  {r.base_score !== undefined && r.base_score !== r.score ? (
+                    <Tip content={`Base score ${r.base_score} plus ${r.score - r.base_score} priority points from approved security context rules`}>
+                      <div className="cursor-help">
+                        <ScoreBar value={r.score} compact />
+                        <div className="text-[10.5px] text-blue-700">{r.base_score} → {r.score}</div>
+                      </div>
+                    </Tip>
+                  ) : (
+                    <ScoreBar value={r.score} compact />
+                  )}
                 </TD>
                 {view.columns.map((c) => {
                   const v = r.metrics[c.key];
@@ -223,6 +234,7 @@ function RankedTable({ view, onAsk, busy }: { view: RankedTableView; onAsk: Ask;
         <div className="mb-1 text-[12px] font-medium text-slate-700">What each score is made of (weighted points out of 100)</div>
         <BarSeriesChart data={chartData} x="name" series={view.groups.map((g) => ({ key: g, label: g }))} stacked horizontal height={Math.max(160, 34 * view.rows.length + 60)} />
       </div>
+      <SecurityContextPanel block={view.security_context} />
       <Section title="How the score is built" icon={<Sigma />}>
         <div className="space-y-2 text-xs text-slate-600">
           <p>Each factor is compared with the whole estate (value divided by the enterprise 90th percentile, capped at 1; rates are used as they are), multiplied by its weight and summed to a score out of 100.</p>
@@ -266,6 +278,7 @@ function EntityProfile({ view, onAsk, busy }: { view: EntityProfileView; onAsk: 
         <CriticalityBadge value={e.criticality} />
         <Exposure internet={e.internet_facing} />
         <Badge variant="outline">{e.environment}</Badge>
+        <ContextChips context={e.context} />
         {e.owner && (
           <span className="ml-1 inline-flex items-center gap-1">
             <Users className="size-3.5 text-slate-400" /> {e.owner}
@@ -380,6 +393,7 @@ function EntityProfile({ view, onAsk, busy }: { view: EntityProfileView; onAsk: 
           <ListOrdered /> Top applications in {e.business_unit}
         </Button>
       </div>
+      <SecurityContextPanel block={view.security_context} />
     </Frame>
   );
 }
@@ -433,6 +447,7 @@ function Comparison({ view, onAsk, busy }: { view: ComparisonView; onAsk: Ask; b
                 <ScoreBar value={e.scores.remediation} />
               </div>
             </div>
+            <ContextChips context={e.context} className="mt-1.5" />
             <div className="mt-2 text-[12px] font-medium text-slate-700">Why it is high risk</div>
             <DriverList drivers={e.why} max={max} stacked />
           </div>
@@ -473,6 +488,7 @@ function Comparison({ view, onAsk, busy }: { view: ComparisonView; onAsk: Ask; b
       <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
         <BarChart3 className="size-3.5" /> Red marks the worst value among the compared applications.
       </p>
+      <SecurityContextPanel block={view.security_context} />
     </Frame>
   );
 }

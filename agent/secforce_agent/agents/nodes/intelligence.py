@@ -885,9 +885,27 @@ def findings_with_context(fn: Callable) -> Callable:
         return {"narrative": text, "follow_ups": _follow_ups(state), "_summary": "Narrative generated from governed results (approved query / registered metrics / gap)."}
 
     def wrapper(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
+        from secforce_agent.agents.nodes.context import apply_to_insights, context_paragraph
+
+        rt = _rt(config)
+        block = None
+        if state.get("approved") is not False and (state.get("security_context") or {}).get("items"):
+            if state.get("views"):
+                block = state["views"][0].get("security_context")
+            else:
+                insights, block = apply_to_insights(state, rt)
+                state = {**state, "insights": insights}
         out = answer(state, config)
         if state.get("approved") is False:
             return out
+        if block:
+            out["security_context_applied"] = block
+            if not state.get("views"):
+                out["insights"] = state["insights"]
+            para = context_paragraph(block)
+            if para:
+                (rt.get("emit") or (lambda *_: None))("token", {"text": para})
+                out["narrative"] = (out.get("narrative") or "") + para
         note = _scope_note(state)
         if note:
             (_rt(config).get("emit") or (lambda *_: None))("token", {"text": note})
@@ -1154,12 +1172,24 @@ def assemble_evidence(state: AgentState, config: RunnableConfig) -> dict[str, An
                 "retrieval_rows": (state.get("retrieval") or {}).get("row_count"),
                 "requires_approval": (state.get("analysis_plan") or {}).get("requires_approval", False),
                 "output_schemas": sorted({c["schema"] for c in conform}), "sources": sources,
+                "security_context": state.get("security_context_applied") or _context_selected(state),
                 "python_used": bool(sandbox), "policy": {k: (state.get("policy") or {}).get(k) for k in ("role", "max_queries", "max_rows", "allow_adhoc_sql")}}
     ok = sum(1 for c in conform if c["ok"])
     return {"analysis": registry_safe(analysis), "lineage": lineage,
             "_summary": f"Lineage recorded for {len(lineage_findings)} finding(s) over {len(sources)} source table(s); {ok}/{len(conform)} output(s) conform to their schema"
                         + (f"; capability gap #{gap['id']} recorded" if gap else "") + ".",
             "_details": {"output_conformance": conform, "sandbox_executions": sandbox, "data_sources": sources}}
+
+
+def _context_selected(state: AgentState) -> dict[str, Any] | None:
+    """Security context that was selected but had nothing to apply to (still cited, with why it was selected)."""
+    sc = state.get("security_context") or {}
+    if not sc.get("items"):
+        return None
+    from secforce_agent.context.items import ContextItem
+
+    return {"items": [{**ContextItem.from_artifact(x).brief(), "why_selected": (sc.get("why") or {}).get(x["key"], []), "used_for": [],
+                       "status": "referenced", "notes": []} for x in sc["items"]], "missing_data": [], "facts": [], "signals": []}
 
 
 def _record_gap(db, state: AgentState, config: RunnableConfig) -> dict[str, Any]:

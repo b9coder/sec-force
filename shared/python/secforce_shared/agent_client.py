@@ -147,3 +147,13 @@ def validate_code(code: str) -> list[str]:
 
 def domain_expansion(content: str, previous: dict[str, Any] | None) -> list[str] | None:
     return call("POST", "/v1/domain-scope/expansion", json_body={"content": content, "previous": previous}, timeout=60)["add"]
+
+
+def evaluate_context(item: dict[str, Any], *, question: str | None = None, limit: int = 10) -> dict[str, Any]:
+    """Evaluate one security context definition (any version, drafts included) against the data, without publishing it."""
+    return call("POST", "/v1/context/evaluate", json_body={"item": item, "question": question, "limit": limit}, timeout=120)
+
+
+def retrieve_context(question: str, *, domains: list[str] | None = None, entities: list[str] | None = None) -> dict[str, Any]:
+    """Which published security context the agent would use for a question, and why."""
+    return call("POST", "/v1/context/retrieve", json_body={"question": question, "domains": domains, "entities": entities}, timeout=60)

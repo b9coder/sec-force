@@ -1,0 +1,28 @@
+# Security Context for Security Operations: SAMPLE content (illustrative; pending SME approval). See
+# vulnerability/security_context.yaml for how sample definitions are installed and governed.
+sample: true
+source: SecForce sample content for Security Operations (illustrative; pending SME approval)
+owner: SOC engineering
+
+definitions:
+  - key: soc.escalation_worthy_incident
+    name: Escalation-worthy incident
+    description: When a security incident should be escalated beyond the SOC.
+    category: classification_criteria
+    definition: >-
+      An open security incident should be escalated when its severity is critical, or when it is high severity and
+      has been open for more than 7 days. Closed incidents are never escalated.
+    applies_to: {entity: security_incident}
+    classification: {label: escalation_worthy_incident, term: Escalation-worthy incident}
+    conditions:
+      match: all
+      rules:
+        - {attribute: status, operator: neq, value: closed}
+        - match: any
+          rules:
+            - {attribute: severity, operator: eq, value: critical}
+            - match: all
+              rules:
+                - {attribute: severity, operator: eq, value: high}
+                - {attribute: detected_at, operator: older_than_days, value: 7}
+    keywords: [escalate, escalation, escalated, incident, incidents]

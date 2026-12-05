@@ -7,7 +7,7 @@ The admin portal and its API: everything that defines what the agent knows, can 
 | Web app (React) | `admin/web` | http://localhost:8081/admin (docker), :5181/admin (`npm run dev:admin`) |
 | API (FastAPI) | `admin/api/admin_api` | http://localhost:8002/docs |
 
-**Owns:** ontology, analytical catalog, playbooks, the Agent Intelligence Studio (glossary, metrics, queries, data
+**Owns:** ontology, analytical catalog, playbooks, the Agent Intelligence Studio (security context, glossary, metrics, queries, data
 sources, policies, output schemas, governance), evaluation, prompt management, data explorer, settings, the domain
 packs (`admin_api/domains/*/`) and their loader, and the database bootstrap (`scripts/bootstrap.sh`).
 

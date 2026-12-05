@@ -1,6 +1,6 @@
 """Versioned, governed registry for SME-managed knowledge (Agent Intelligence Studio).
 
-Lifecycle of one version:  draft -> (validate) -> in_review -> approved -> published -> superseded | inactive
+Lifecycle of one version:  draft -> (validate) -> in_review -> approved -> published -> superseded | inactive | retired
                                                 \\-> rejected -> (edit) -> draft
 
 * Agents only read `published` versions (`published(...)`), so editing a draft never changes agent behaviour.
@@ -31,6 +31,7 @@ KINDS = {
     "eval_case": "Evaluation case",
     "capability_revision": "Capability revision",
     "playbook_revision": "Playbook revision",
+    "security_context": "Security context definition",
 }
 EDITABLE = {"draft", "rejected"}
 LIVE = "published"
@@ -53,6 +54,9 @@ def to_dict(a: StudioArtifact, published_version: int | None = None) -> dict[str
             "approved_at": a.approved_at.isoformat() if a.approved_at else None,
             "published_at": a.published_at.isoformat() if a.published_at else None,
             "created_at": a.created_at.isoformat() if a.created_at else None, "updated_at": a.updated_at.isoformat() if a.updated_at else None,
+            "effective_from": a.effective_from.isoformat() if a.effective_from else None,
+            "effective_to": a.effective_to.isoformat() if a.effective_to else None,
+            "retired_at": a.retired_at.isoformat() if a.retired_at else None, "retired_by": a.retired_by,
             "published_version": published_version}
 
 
@@ -110,7 +114,8 @@ def listing(db: Session, kind: str, domain: str | None = None, status: str | Non
             continue
         if status and a.status != status:
             continue
-        if q and q.lower() not in f"{a.key} {a.name} {a.description} {' '.join(map(str, (a.spec or {}).get('synonyms', [])))}".lower():
+        words = [*((a.spec or {}).get('synonyms') or []), *((a.spec or {}).get('keywords') or [])]
+        if q and q.lower() not in f"{a.key} {a.name} {a.description} {' '.join(map(str, words))}".lower():
             continue
         out.append(to_dict(a, pub.get(key)))
     return out
@@ -130,7 +135,8 @@ def _check_kind(kind: str) -> None:
 
 
 def create(db: Session, kind: str, key: str, *, name: str, spec: dict[str, Any], domain: str | None = None, description: str = "",
-           owner: str = "", actor: str = "system", role: str = "system", change_note: str = "") -> StudioArtifact:
+           owner: str = "", actor: str = "system", role: str = "system", change_note: str = "", effective_from: Any = None,
+           effective_to: Any = None) -> StudioArtifact:
     """Create version 1 of a new key, or a new draft version of an existing key."""
     _check_kind(kind)
     existing = versions(db, kind, key)
@@ -139,7 +145,9 @@ def create(db: Session, kind: str, key: str, *, name: str, spec: dict[str, Any],
         raise RegistryError(f"{KINDS[kind]} '{key}' already has an unpublished version (v{open_v.version}); edit that one instead", 409)
     a = StudioArtifact(kind=kind, key=key, version=(existing[0].version + 1) if existing else 1, name=name, domain=domain,
                        description=description, spec=spec, status="draft", owner=owner or (existing[0].owner if existing else actor),
-                       created_by=actor, change_note=change_note, validation={}, last_test={})
+                       created_by=actor, change_note=change_note, validation={}, last_test={},
+                       effective_from=_date(effective_from), effective_to=_date(effective_to))
+    _check_window(a)
     db.add(a)
     db.flush()
     audit(db, "create", kind, key, a.version, actor=actor, role=role, change_note=change_note)
@@ -152,16 +160,24 @@ def new_draft_from(db: Session, kind: str, key: str, *, actor: str, role: str, c
         raise RegistryError(f"{KINDS.get(kind, kind)} '{key}' not found", 404)
     base = published(db, kind, key) or vs[0]
     return create(db, kind, key, name=base.name, spec=dict(base.spec or {}), domain=base.domain, description=base.description,
-                  owner=base.owner, actor=actor, role=role, change_note=change_note or f"Draft from v{base.version}")
+                  owner=base.owner, actor=actor, role=role, change_note=change_note or f"Draft from v{base.version}",
+                  effective_from=base.effective_from, effective_to=base.effective_to)
 
 
 def update(db: Session, a: StudioArtifact, *, actor: str, role: str, name: str | None = None, spec: dict[str, Any] | None = None,
-           domain: str | None = None, description: str | None = None, owner: str | None = None, change_note: str | None = None) -> StudioArtifact:
+           domain: str | None = None, description: str | None = None, owner: str | None = None, change_note: str | None = None,
+           effective_from: Any = ..., effective_to: Any = ...) -> StudioArtifact:
+    """Edit a draft. Effective dates use `...` for "unchanged" so that None can clear them."""
     if a.status not in EDITABLE:
         raise RegistryError(f"v{a.version} is {a.status}; only draft or rejected versions can be edited (create a new draft)", 409)
     for f, v in (("name", name), ("spec", spec), ("domain", domain), ("description", description), ("owner", owner), ("change_note", change_note)):
         if v is not None:
             setattr(a, f, v)
+    if effective_from is not ...:
+        a.effective_from = _date(effective_from)
+    if effective_to is not ...:
+        a.effective_to = _date(effective_to)
+    _check_window(a)
     a.status = "draft"
     a.validation = {}  # any edit invalidates the previous validation
     audit(db, "update", a.kind, a.key, a.version, actor=actor, role=role)
@@ -236,9 +252,20 @@ def deactivate(db: Session, kind: str, key: str, *, actor: str, role: str) -> St
     return a
 
 
+def retire(db: Session, kind: str, key: str, *, actor: str, role: str, note: str = "") -> StudioArtifact:
+    """Withdraw the live version: agents stop using it and it keeps its row and history (it can be restored)."""
+    a = published(db, kind, key)
+    if a is None:
+        raise RegistryError(f"No published version of '{key}' to retire", 404)
+    a.status, a.retired_at, a.retired_by = "retired", now(), actor
+    audit(db, "retire", kind, key, a.version, actor=actor, role=role, note=note)
+    return a
+
+
 def reactivate(db: Session, a: StudioArtifact, *, actor: str, role: str) -> StudioArtifact:
-    if a.status not in ("inactive", "superseded"):
-        raise RegistryError(f"v{a.version} is {a.status}; only inactive or superseded versions can be restored", 409)
+    if a.status not in ("inactive", "superseded", "retired"):
+        raise RegistryError(f"v{a.version} is {a.status}; only inactive, retired or superseded versions can be restored", 409)
+    a.retired_at, a.retired_by = None, None
     if not (a.validation or {}).get("ok", True):
         raise RegistryError("This version never passed validation", 409)
     a.status = "approved"
@@ -246,20 +273,45 @@ def reactivate(db: Session, a: StudioArtifact, *, actor: str, role: str) -> Stud
 
 
 def seed(db: Session, kind: str, key: str, *, name: str, spec: dict[str, Any], domain: str | None = None, description: str = "",
-         owner: str = "SecForce content team", force: bool = False) -> StudioArtifact | None:
-    """Install a pack-defined item as published v1. Never overwrites SME work (any version > 1) unless forced."""
+         owner: str = "SecForce content team", force: bool = False, status: str = LIVE, effective_from: Any = None,
+         effective_to: Any = None, change_note: str = "") -> StudioArtifact | None:
+    """Install a pack-defined item as v1. Never overwrites SME work unless forced.
+
+    `status="published"` (default) installs vetted platform content. `status="in_review"` installs sample content that
+    waits for SME approval: agents do not use it until an approver approves and publishes it. Once an SME acts on a
+    pack item (approves, publishes, retires or edits it), a reload leaves it alone.
+    """
     vs = versions(db, kind, key)
-    if vs and (len(vs) > 1 or vs[0].created_by != "domain-pack") and not force:
-        return None
+    if vs and not force:
+        v1 = vs[-1]
+        sme_touched = len(vs) > 1 or v1.created_by != "domain-pack" or (v1.approved_by not in (None, "domain-pack")) or v1.status != status
+        if sme_touched:
+            return None
     a = vs[-1] if vs else StudioArtifact(kind=kind, key=key, version=1, created_by="domain-pack")
     a.name, a.spec, a.domain, a.description, a.owner = name, spec, domain, description, owner
-    a.status, a.published_at = LIVE, a.published_at or now()
-    a.approved_by, a.approved_at = a.approved_by or "domain-pack", a.approved_at or now()
-    a.change_note = a.change_note or "Installed from domain pack"
+    a.effective_from, a.effective_to = _date(effective_from), _date(effective_to)
+    a.retired_at, a.retired_by = None, None
+    if status == LIVE:
+        a.status, a.published_at = LIVE, a.published_at or now()
+        a.approved_by, a.approved_at = a.approved_by or "domain-pack", a.approved_at or now()
+    else:
+        a.status, a.published_at, a.approved_by, a.approved_at = status, None, None, None
+    a.change_note = change_note or a.change_note or "Installed from domain pack"
     a.validation = {"ok": True, "errors": [], "warnings": [], "details": {"source": "domain pack"}, "at": now().isoformat()}
     db.add(a)
     db.flush()
     return a
+
+
+def _date(v: Any):
+    from secforce_shared.security_context import parse_date
+
+    return parse_date(v)
+
+
+def _check_window(a: StudioArtifact) -> None:
+    if a.effective_from and a.effective_to and a.effective_to < a.effective_from:
+        raise RegistryError("The effective end date is before the effective start date", 400)
 
 
 def diff(a: dict[str, Any], b: dict[str, Any], prefix: str = "") -> list[dict[str, Any]]:

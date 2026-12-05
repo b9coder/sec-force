@@ -6,6 +6,7 @@ from functools import lru_cache
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
+from secforce_agent.agents.nodes import context as sc
 from secforce_agent.agents.nodes import core as n
 from secforce_agent.agents.nodes import intelligence as ai
 from secforce_agent.agents.state import AgentState
@@ -17,6 +18,7 @@ NODE_SEQUENCE = [
     ("resolve_business_context", ai.resolve_business_context),
     ("resolve_entities", n.resolve_entities),
     ("discover_relationships", n.discover_relationships),
+    ("resolve_security_context", sc.resolve_security_context),
     ("select_capabilities", n.select_capabilities),
     ("refine_capabilities", ai.refine_capabilities),
     ("validate_policies", ai.validate_policies),
@@ -42,7 +44,7 @@ NODE_SEQUENCE = [
 NODE_TITLES = {
     "understand": "Understand the request", "classify_request": "Classify request type and complexity", "identify_domain": "Identify InfoSec domain",
     "resolve_business_context": "Resolve business terminology and metrics", "resolve_entities": "Resolve ontology entities",
-    "discover_relationships": "Discover entity relationships", "select_capabilities": "Select analytical capabilities",
+    "discover_relationships": "Discover entity relationships", "resolve_security_context": "Retrieve security context", "select_capabilities": "Select analytical capabilities",
     "refine_capabilities": "Refine capabilities for the request type", "validate_policies": "Apply agent policies",
     "retrieve_playbooks": "Retrieve playbooks", "build_plan": "Build investigation plan", "plan_analysis": "Create structured analysis plan",
     "review_plan": "Plan review / approval", "execute_playbooks": "Execute playbooks",
@@ -63,11 +65,13 @@ def build_graph():
     g.add_edge("understand", "classify_request")
     seq = [name for name, _ in NODE_SEQUENCE if name not in ("explore", "understand")]
     for a, b in zip(seq, seq[1:]):
-        if a in ("classify_request", "review_plan"):
+        if a in ("classify_request", "review_plan", "resolve_security_context"):
             continue
         g.add_edge(a, b)
     # conversational exploration skips the capability pipeline (classification may override it)
-    g.add_conditional_edges("classify_request", ai.route_after_classify, {"explore": "explore", "identify_domain": "identify_domain"})
+    g.add_conditional_edges("classify_request", ai.route_after_classify, {"explore": "resolve_security_context", "identify_domain": "identify_domain"})
+    # security context is retrieved on both paths: before exploration views, and after relationships for analyses
+    g.add_conditional_edges("resolve_security_context", sc.route_after_context, {"explore": "explore", "select_capabilities": "select_capabilities"})
     g.add_edge("explore", "generate_findings")
     g.add_conditional_edges("review_plan", ai.route_after_review, {"execute_playbooks": "execute_playbooks", "generate_findings": "generate_findings"})
     g.add_edge("respond", END)

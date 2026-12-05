@@ -8,6 +8,7 @@ publishing needs admin or approver (see secforce_shared.studio.identity).
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -34,6 +35,8 @@ class ArtifactIn(BaseModel):
     spec: dict[str, Any] = {}
     owner: str = ""
     change_note: str = ""
+    effective_from: date | None = None
+    effective_to: date | None = None
 
 
 class ArtifactUpdate(BaseModel):
@@ -43,6 +46,8 @@ class ArtifactUpdate(BaseModel):
     spec: dict[str, Any] | None = None
     owner: str | None = None
     change_note: str | None = None
+    effective_from: date | None = None  # send null to clear; leave out to keep
+    effective_to: date | None = None
 
 
 class NoteIn(BaseModel):
@@ -291,7 +296,8 @@ def create_item(kind: str, body: ArtifactIn, db: Session = Depends(get_db), who:
         raise HTTPException(422, "key must be lower case letters, digits, '.', '_' or '-'")
     try:
         a = registry.create(db, kind, body.key, name=body.name, spec=body.spec, domain=body.domain, description=body.description,
-                            owner=body.owner, actor=who.user, role=who.role, change_note=body.change_note)
+                            owner=body.owner, actor=who.user, role=who.role, change_note=body.change_note,
+                            effective_from=body.effective_from, effective_to=body.effective_to)
     except registry.RegistryError as e:
         _err(e)
     db.commit()
@@ -333,6 +339,18 @@ def deactivate(kind: str, key: str, db: Session = Depends(get_db), who: Actor = 
     return registry.to_dict(a)
 
 
+@router.post("/{kind}/{key}/retire")
+def retire(kind: str, key: str, body: NoteIn, db: Session = Depends(get_db), who: Actor = Depends(current_actor)):
+    """Retire the live version: agents stop using it; it stays in the history and can be restored."""
+    require_approver(who)
+    try:
+        a = registry.retire(db, kind, key, actor=who.user, role=who.role, note=body.note)
+    except registry.RegistryError as e:
+        _err(e)
+    db.commit()
+    return registry.to_dict(a)
+
+
 @router.get("/{kind}/{key}/versions/{version}")
 def get_version(kind: str, key: str, version: int, db: Session = Depends(get_db)):
     return registry.to_dict(_version(db, kind, key, version))
@@ -343,7 +361,7 @@ def update_item(kind: str, key: str, version: int, body: ArtifactUpdate, db: Ses
     require_author(who)
     a = _version(db, kind, key, version)
     try:
-        registry.update(db, a, actor=who.user, role=who.role, **body.model_dump())
+        registry.update(db, a, actor=who.user, role=who.role, **body.model_dump(exclude_unset=True))
     except registry.RegistryError as e:
         _err(e)
     db.commit()

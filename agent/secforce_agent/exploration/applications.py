@@ -133,10 +133,14 @@ class ApplicationRiskModel:
 
     entity_type = "application"
 
-    def __init__(self, executor, cross_domain: bool = True) -> None:
+    def __init__(self, executor, cross_domain: bool = True, exclude_backlog: set[str] | None = None) -> None:
         """`cross_domain=False` keeps the model inside Vulnerability Management: incidents (SOC) and third parties (TPRM) are
-        neither queried nor scored, and the risk lens is re-weighted over the remaining factors."""
+        neither queried nor scored, and the risk lens is re-weighted over the remaining factors.
+
+        `exclude_backlog`: vulnerability ids that a published security-context policy excludes from overdue and aged counts
+        (valid risk acceptances). Their severity is still counted."""
         self.ex = executor
+        self.exclude_backlog = set(exclude_backlog or ())
         self.cross_domain = cross_domain
         self.lenses = LENSES if cross_domain else {k: _without(v, OTHER_DOMAIN_FACTORS) for k, v in LENSES.items()}
         self.factor_keys = [k for k in FACTORS if cross_domain or k not in OTHER_DOMAIN_FACTORS]
@@ -173,8 +177,9 @@ class ApplicationRiskModel:
         v["is_open"] = is_open
         v["open_critical"] = is_open & v["severity"].eq("critical")
         v["open_high"] = is_open & v["severity"].eq("high")
-        v["aged_90"] = is_open & crit_high & (v["age_days"] > 90)
-        v["overdue"] = is_open & v["sla_due_at"].notna() & (v["sla_due_at"] < now)
+        accepted = v["vulnerability_id"].astype(str).isin(self.exclude_backlog)
+        v["aged_90"] = is_open & crit_high & (v["age_days"] > 90) & ~accepted
+        v["overdue"] = is_open & v["sla_due_at"].notna() & (v["sla_due_at"] < now) & ~accepted
         recent = v["detected_at"] >= d180
         v["recent"] = recent
         breached = (v["remediated_at"].notna() & (v["remediated_at"] > v["sla_due_at"])) | (is_open & (v["sla_due_at"] < now))
@@ -298,9 +303,15 @@ class ApplicationRiskModel:
 
     # ------------------------------------------------------------------ views
     def rank(self, lens: str = "risk", limit: int = 10, business_unit: str | None = None,
-             criticality: str | None = None) -> dict[str, Any]:
+             criticality: str | None = None, adjustments: dict[str, list[dict[str, Any]]] | None = None) -> dict[str, Any]:
+        """`adjustments`: per application, priority points from published security-context rules (added to the score)."""
         cfg = self.lenses[lens]
         terms = self.scores(lens)
+        adjustments = adjustments or {}
+        if adjustments:
+            terms["base_score"] = terms["score"]
+            bonus = pd.Series({k: sum(a["points"] for a in v) for k, v in adjustments.items()}, dtype=float)
+            terms["score"] = (terms["score"] + bonus.reindex(terms.index).fillna(0)).clip(upper=100).round(1)
         med = self.medians()
         pool = self.metrics
         if business_unit:
@@ -312,7 +323,9 @@ class ApplicationRiskModel:
         rows = []
         for i, app_id in enumerate(top.index, 1):
             m = self.metrics.loc[app_id]
-            rows.append({"rank": i, **self._identity(app_id), "score": float(top.loc[app_id, "score"]),
+            extra = ({"base_score": float(top.loc[app_id, "base_score"]), "context_adjustments": adjustments.get(app_id, [])}
+                     if adjustments else {})
+            rows.append({"rank": i, **self._identity(app_id), "score": float(top.loc[app_id, "score"]), **extra,
                          "metrics": {k: _num(m[k]) for k in cfg["columns"]} | {"open_vulns": int(m["open_vulns"])},
                          "contributions": {k: float(top.loc[app_id, k]) for k in cfg["weights"]},
                          "groups": {g: round(sum(float(top.loc[app_id, k]) for k in ks), 1) for g, ks in cfg["groups"].items()},

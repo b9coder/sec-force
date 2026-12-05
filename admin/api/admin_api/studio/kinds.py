@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import select
@@ -33,8 +34,36 @@ def validate(db: Session, a: StudioArtifact) -> tuple[list[str], list[str], dict
     if a.domain and a.domain != "shared" and not db.get(Domain, a.domain):
         return [f"unknown domain '{a.domain}'"], [], {}
     fn = {"glossary_term": _v_glossary, "metric": _v_metric, "query_template": _v_query, "data_source": _v_source, "policy": _v_policy,
-          "output_schema": _v_schema, "eval_case": _v_eval, "capability_revision": _v_capability, "playbook_revision": _v_playbook}[a.kind]
+          "output_schema": _v_schema, "eval_case": _v_eval, "capability_revision": _v_capability, "playbook_revision": _v_playbook,
+          "security_context": _v_security_context}[a.kind]
     return fn(db, a, spec)
+
+
+def _v_security_context(db, a, spec):
+    from secforce_shared import security_context as sc
+    from secforce_shared.ontology.service import OntologyService
+
+    attrs = {e.key: {x.name for x in e.attributes} for e in OntologyService(db).entities()}
+    labels: dict[str, str] = {}
+    for other in db.scalars(select(StudioArtifact).where(StudioArtifact.kind == sc.KIND, StudioArtifact.status.notin_(("retired", "superseded", "rejected")))):
+        lab = ((other.spec or {}).get("classification") or {}).get("label")
+        if lab and other.key != a.key:
+            labels[lab] = other.key
+    errors, warnings = sc.validate_structure(spec, entity_attributes=attrs, known_labels=set(labels) | {((spec.get("classification") or {}).get("label"))})
+    lab = (spec.get("classification") or {}).get("label")
+    if lab and lab in labels:
+        errors.append(f"classification '{lab}' is already established by '{labels[lab]}': one definition per classification")
+    for ref in spec.get("references") or []:
+        if not db.scalar(select(StudioArtifact.id).where(StudioArtifact.kind == sc.KIND, StudioArtifact.key == ref)):
+            warnings.append(f"referenced definition '{ref}' does not exist")
+    if spec.get("sample"):
+        warnings.append("marked as sample content: illustrative, not enterprise policy; review before approving")
+    if a.effective_to and a.effective_to < datetime.now(timezone.utc).date():
+        warnings.append("the effective end date has passed: agents will not use this version even when published")
+    missing = sorted({f"{r.get('entity') or (spec.get('applies_to') or {}).get('entity')}.{r['attribute']}" for r in sc.iter_rules(spec.get("conditions"))
+                      if r.get("attribute") and attrs.get(r.get("entity") or (spec.get("applies_to") or {}).get("entity")) is not None
+                      and r["attribute"] not in attrs[r.get("entity") or (spec.get("applies_to") or {}).get("entity")]})
+    return errors, warnings, {"unavailable_attributes": missing, "classification": lab}
 
 
 def _v_glossary(db, a, spec):
@@ -268,6 +297,12 @@ def test(db: Session, a: StudioArtifact, params: dict[str, Any]) -> dict[str, An
         r = run_capability(capability=capability_to_dict(db.get(Capability, cid)), max_queries=40, playbook_override={"key": a.key, **spec, "version": a.version})
         return {"ok": r["status"] == "ok", "summary": f"ran {cid}: " + (r["signals"][0]["title"] if r["signals"] else (r.get("error") or r.get("message") or "no signal")),
                 "output": {"capability": cid, "status": r["status"], "steps": [{k: s[k] for k in ("name", "type", "status", "duration_ms")} for s in r["steps"]]}}
+    if a.kind == "security_context":
+        from secforce_shared.agent_client import evaluate_context
+        from secforce_shared.metadata import to_wire
+
+        out = evaluate_context(to_wire(a), question=params.get("question"), limit=int(params.get("limit") or 10))
+        return {"ok": out.get("ok", False), "summary": out.get("summary", ""), "output": out}
     if a.kind == "eval_case":
         from admin_api.evaluation.service import run_case
 

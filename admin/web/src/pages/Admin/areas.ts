@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardCheck, Database, FileJson, GitBranch, MessageSquareText, Network, Settings, ShieldCheck, Sigma, BookText, TerminalSquare, Workflow, type LucideIcon } from "lucide-react";
+import { BookMarked, BookOpen, ClipboardCheck, Database, FileJson, GitBranch, MessageSquareText, Network, Settings, ShieldCheck, Sigma, BookText, TerminalSquare, Workflow, type LucideIcon } from "lucide-react";
 import { KIND_MAP } from "@/pages/Studio/kinds";
 
 /**
@@ -25,6 +25,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     description: "What the agent knows and how it reasons. Definitions are versioned; agents only use published versions.",
     areas: [
       { to: "/admin/ontology", label: "Ontology", icon: Network, description: "Entities, attributes, sensitivity, source tables and relationships: how the agent understands your security data." },
+      { to: "/admin/security-context", label: "Security Context Management", icon: BookMarked, kind: "security_context", description: "SME-managed security definitions, classification criteria, risk rules, interpretation guidance and policies. Agents use only approved, published versions." },
       { to: "/admin/studio/glossary_term", label: "Business Glossary", icon: BookText, kind: "glossary_term", description: KIND_MAP.glossary_term.description },
       { to: "/admin/studio/metric", label: "Metric Registry", icon: Sigma, kind: "metric", description: KIND_MAP.metric.description },
       { to: "/admin/catalog", label: "Analytical Catalog", icon: BookOpen, description: "The analytical capabilities the agent can run: detection criteria, metrics, evidence, scoring and follow-ups." },

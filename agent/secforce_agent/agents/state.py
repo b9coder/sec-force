@@ -49,6 +49,8 @@ class AgentState(TypedDict, total=False):
     analysis_views: list[dict[str, Any]]
     diagnosis: dict[str, Any] | None
     lineage: list[dict[str, Any]]
+    security_context: dict[str, Any] | None  # published security context selected for this question (nodes/context.py)
+    security_context_applied: dict[str, Any] | None  # what was applied and cited, with missing data
     analysis: dict[str, Any]  # summary for the UI: plan, versions, schema conformance, lineage
     follow_ups: list[str]
     # accumulated

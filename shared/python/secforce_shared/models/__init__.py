@@ -1,9 +1,10 @@
 """SQLAlchemy models for application metadata (schema `public`)."""
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import uuid
 
 from sqlalchemy import (
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -394,7 +395,7 @@ class StudioArtifact(Base, TimestampMixin):
     domain: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     description: Mapped[str] = mapped_column(Text, default="")
     spec: Mapped[dict] = mapped_column(JSONB, default=dict)
-    status: Mapped[str] = mapped_column(String(20), default="draft", index=True)  # draft | in_review | approved | published | superseded | inactive | rejected
+    status: Mapped[str] = mapped_column(String(20), default="draft", index=True)  # draft | in_review | approved | published | superseded | inactive | retired | rejected
     owner: Mapped[str] = mapped_column(String(200), default="")
     created_by: Mapped[str] = mapped_column(String(200), default="system")
     change_note: Mapped[str] = mapped_column(Text, default="")
@@ -403,6 +404,11 @@ class StudioArtifact(Base, TimestampMixin):
     approved_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # validity window: a published version outside it is not used by agents (security context, policies)
+    effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    retired_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
 
 class StudioAudit(Base):

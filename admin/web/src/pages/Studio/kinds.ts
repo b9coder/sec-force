@@ -1,4 +1,4 @@
-import { BookText, ClipboardCheck, Database, FileJson, FlaskConical, Gauge, GitBranch, Network, ScrollText, ShieldCheck, Sigma, TerminalSquare, Workflow, type LucideIcon } from "lucide-react";
+import { BookMarked, BookText, ClipboardCheck, Database, FileJson, FlaskConical, Gauge, GitBranch, Network, ScrollText, ShieldCheck, Sigma, TerminalSquare, Workflow, type LucideIcon } from "lucide-react";
 
 export interface KindMeta {
   kind: string;
@@ -66,6 +66,14 @@ export const KINDS: KindMeta[] = [
     columns: [{ key: "type", label: "Type" }],
     template: { type: "custom", fields: [{ name: "title", type: "string", required: true }], example: { title: "Example" } },
     testHint: "Validates the example payload against the fields.",
+  },
+  {
+    kind: "security_context", label: "Security context definition", plural: "Security Context Management", icon: BookMarked,
+    description: "SME-managed security definitions, classification criteria, risk rules, interpretation guidance and policies.",
+    columns: [{ key: "category", label: "Category" }],
+    template: { category: "security_definition", definition: "", applies_to: { entity: "" }, keywords: [] },
+    testHint: "Evaluates the definition on the data and checks whether the agent would select it for a question.",
+    testParams: { question: "", limit: 10 },
   },
   {
     kind: "eval_case", label: "Evaluation case", plural: "Evaluation Cases", icon: FlaskConical,

@@ -98,7 +98,7 @@ const STATUS_VARIANT: Record<string, "green" | "red" | "amber" | "blue" | "secon
   failed: "red", error: "red", running: "blue", queued: "blue", pending: "amber", awaiting_approval: "violet", draft: "amber",
   inactive: "secondary", archived: "secondary", stopped: "secondary", skipped: "secondary", completed_with_errors: "amber", no_signal: "secondary", blocked: "amber",
   published: "green", in_review: "violet", approved: "blue", superseded: "secondary", rejected: "red", cancelled: "secondary", open: "amber",
-  accepted: "blue", resolved: "green", reviewed: "blue", actioned: "green", dismissed: "secondary",
+  accepted: "blue", resolved: "green", reviewed: "blue", actioned: "green", dismissed: "secondary", retired: "secondary",
 };
 export function StatusBadge({ status, className }: { status?: string | null; className?: string }) {
   if (!status) return <span className="text-xs text-muted-foreground">—</span>;

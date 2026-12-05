@@ -18,9 +18,9 @@ def test_interactive_question_runs_full_workflow(db):
     assert r["narrative"]
     inv = db.get(Investigation, r["investigation_id"])
     steps = db.query(InvestigationStep).filter_by(investigation_id=inv.id).all()
-    # 25 nodes: the core pipeline plus classification, business context, policy, persisted plan, orchestration,
+    # 26 nodes: the core pipeline plus classification, business context, security context, policy, persisted plan, orchestration,
     # diagnosis, follow-up investigation and evidence assembly
-    assert len(steps) == 25
+    assert len(steps) == 26
     assert not [s.node for s in steps if s.status == "error"]
     assert db.query(Insight).filter_by(investigation_id=inv.id).count() == len(r["insights"])
     for e in ("investigation", "node_start", "node_end", "capability_start", "capability_end", "token"):

@@ -172,7 +172,7 @@ export interface Playbook {
 }
 
 /* ---------------------------------------------------------------- Agent Intelligence Studio */
-export type StudioStatus = "draft" | "in_review" | "approved" | "published" | "superseded" | "inactive" | "rejected";
+export type StudioStatus = "draft" | "in_review" | "approved" | "published" | "superseded" | "inactive" | "rejected" | "retired";
 
 export interface StudioItem {
   id: number;
@@ -196,6 +196,10 @@ export interface StudioItem {
   updated_at: string | null;
   published_version?: number | null;
   label?: string;
+  effective_from?: string | null;
+  effective_to?: string | null;
+  retired_at?: string | null;
+  retired_by?: string | null;
   changes?: { field: string; before: any; after: any }[];
 }
 
@@ -288,7 +292,49 @@ export interface AnalysisSummary {
   output_schemas?: string[];
   python_used: boolean;
   policy: Record<string, any>;
+  security_context?: SecurityContextBlock | null;
 }
+
+/* ---------------------------------------------------------------- security context (SME-managed InfoSec knowledge) */
+export type ContextCategory = "security_definition" | "classification_criteria" | "risk_prioritization" | "interpretation_guidance" | "policy_exception";
+export interface SecurityContextUse {
+  key: string;
+  name: string;
+  version: number;
+  category: ContextCategory | string;
+  category_label: string;
+  domain: string | null;
+  entity: string | null;
+  classification: string | null;
+  definition: string;
+  conditions_text: string | null;
+  effect: string | null;
+  sample: boolean;
+  source?: string | null;
+  owner?: string;
+  effective_from?: string | null;
+  effective_to?: string | null;
+  why_selected: string[];
+  used_for: string[];
+  status: "applied" | "partially_applied" | "not_evaluable" | "referenced";
+  notes: string[];
+}
+export interface SecurityContextBlock {
+  items: SecurityContextUse[];
+  missing_data: { what: string; needed_by: string[] }[];
+  facts: { text: string; source: string }[];
+  signals: { text: string; source: string; kind?: string }[];
+  as_of?: string;
+  samples_in_use?: number;
+}
+export interface ContextClassification { label: string; term: string; value: "yes" | "no" | "not determined"; basis: string[]; partial: boolean; source: string; key: string }
+export interface RowContext {
+  classifications: ContextClassification[];
+  records: { label: string; term: string; count: number; source: string }[];
+  signals: { key: string; name: string; version: number; kind: string; text: string; guidance: string }[];
+  potential_priority: { key: string; name: string; version: number; count: number; text: string }[];
+}
+export interface ContextAdjustment { key: string; name: string; version: number; points: number; count: number; text: string }
 
 export interface EvalCheck {
   check: string;
@@ -437,7 +483,8 @@ export interface ViewQuery { purpose: string; sql: string; rows?: number; status
 export interface ViewStep { type: string; name: string; detail: string }
 export interface Driver { factor: string; label: string; value: number | null; median: number | null; contribution: number; text: string }
 export interface AppIdentity { id: string; name: string; business_unit: string; criticality: string; environment: string; internet_facing: boolean; owner?: string; team?: string }
-interface ViewBase { title: string; entity_type: string; as_of: string; queries?: ViewQuery[]; analysis_steps?: ViewStep[]; excluded_domains?: { domain: string; what: string }[] }
+interface ViewBase { title: string; entity_type: string; as_of: string; queries?: ViewQuery[]; analysis_steps?: ViewStep[]; excluded_domains?: { domain: string; what: string }[]; security_context?: SecurityContextBlock }
+type WithContext = { context?: RowContext };
 export interface RankedTableView extends ViewBase {
   type: "ranked_table";
   lens: "risk" | "remediation";
@@ -449,12 +496,12 @@ export interface RankedTableView extends ViewBase {
   factors: { key: string; label: string; weight: number }[];
   groups: string[];
   medians: Record<string, number | null>;
-  rows: (AppIdentity & { rank: number; score: number; metrics: Record<string, number | null>; groups: Record<string, number>; drivers: Driver[] })[];
+  rows: (AppIdentity & WithContext & { rank: number; score: number; base_score?: number; context_adjustments?: ContextAdjustment[]; metrics: Record<string, number | null>; groups: Record<string, number>; drivers: Driver[] })[];
 }
 export interface ProfileLens { label: string; score: number; rank: number; of: number; drivers: Driver[]; contributions: Record<string, number> }
 export interface EntityProfileView extends ViewBase {
   type: "entity_profile";
-  entity: AppIdentity;
+  entity: AppIdentity & WithContext;
   lenses: { risk: ProfileLens; remediation: ProfileLens };
   kpis: { key: string; label: string; value: number | null; median: number | null; format: string; worse: boolean }[];
   summary: { open_vulns: number; oldest_open_days: number | null; recurring: number; backlog_growth: number; incidents_90?: number; incidents_365?: number };
@@ -470,7 +517,7 @@ export interface EntityProfileView extends ViewBase {
 }
 export interface ComparisonView extends ViewBase {
   type: "comparison";
-  entities: (AppIdentity & { scores: { risk: number; remediation: number }; ranks: { risk: number; remediation: number }; metrics: Record<string, number | null>; why: Driver[]; why_remediation: Driver[] })[];
+  entities: (AppIdentity & WithContext & { scores: { risk: number; remediation: number }; ranks: { risk: number; remediation: number }; metrics: Record<string, number | null>; why: Driver[]; why_remediation: Driver[] })[];
   matrix: { factor: string; label: string; format: string; median: number | null; values: (number | null)[]; worst: number | null }[];
   chart: Record<string, any>[];
   chart_series: string[];

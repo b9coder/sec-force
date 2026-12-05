@@ -11,6 +11,7 @@ import { Badge, Button, Section } from "@shared/components/ui";
 import { DataTable, DomainBadge, SqlBlock } from "@shared/components/common";
 import { InsightList } from "@shared/components/insights/InsightCard";
 import { ExplorationViewCard } from "@shared/components/exploration/ExplorationViews";
+import { SecurityContextPanel } from "@shared/components/context/SecurityContext";
 import { cn, msToHuman } from "@shared/lib/utils";
 import { AppLink } from "@shared/lib/apps";
 
@@ -171,6 +172,8 @@ export function AssistantMessage({
         ))}
 
         {m.adhoc && <AdhocResult adhoc={m.adhoc} />}
+
+        {!awaiting && !m.views?.length && <SecurityContextPanel block={m.analysis?.security_context} />}
 
         {confirmed.length > 0 && <InsightList insights={confirmed} expandFirst />}
         {hypotheses.length > 0 && (

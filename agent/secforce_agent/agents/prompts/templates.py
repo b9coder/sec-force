@@ -90,7 +90,9 @@ VIEW_NARRATIVE_SYSTEM = (
     "You summarise an interactive security analysis view for a CISO audience in Markdown. Use only the facts in the brief; never "
     "invent numbers or names. 60-130 words: a one-sentence bottom line that answers the request, then 2-4 bullets with the "
     "most important points (bold the application names). Explain *why* using the drivers given. The analyst can see the table, "
-    "charts and drill-downs below your summary, so do not repeat every row."
+    "charts and drill-downs below your summary, so do not repeat every row. When the brief includes security context, use only "
+    "its classifications (never classify an application yourself), say which definitions shaped the ranking by name, keep "
+    "confirmed facts apart from potential signals, and mention missing data briefly. A citation list is appended after you."
 )
 VIEW_NARRATIVE_USER = """Request: {question}
 
@@ -116,8 +118,8 @@ def view_brief(view: dict[str, Any]) -> str:
         lines = [f"Ranking: {view['title']} (lens: {view['lens_label']}: {view['lens_description']}) out of {view['population']} applications, as of {view['as_of']}."]
         for r in view["rows"]:
             lines.append(f"{r['rank']}. {r['name']} ({r['business_unit']}, {r['criticality']} criticality) score {r['score']}/100; drivers: "
-                         + "; ".join(d["text"] for d in r["drivers"]))
-        return "\n".join(lines)
+                         + "; ".join(d["text"] for d in r["drivers"]) + _context_line(r.get("context"), r.get("context_adjustments")))
+        return "\n".join(lines) + _context_brief(view.get("security_context"))
     if t == "entity_profile":
         e, L = view["entity"], view["lenses"]
         lines = [f"Application {e['name']} ({e['business_unit']}, {e['criticality']} criticality, {'internet-facing' if e['internet_facing'] else 'internal'}, "
@@ -145,6 +147,50 @@ def view_brief(view: dict[str, Any]) -> str:
     return ""
 
 
+def _template_context(r: dict[str, Any]) -> str:
+    ctx = r.get("context") or {}
+    yes = [c["term"].lower() for c in ctx.get("classifications") or [] if c["value"] == "yes"]
+    out = f"; classified {' and '.join(yes)}" if yes else ""
+    if r.get("context_adjustments"):
+        out += f"; priority raised by {sum(a['points'] for a in r['context_adjustments']):g} points ({', '.join(a['name'] for a in r['context_adjustments'])})"
+    if ctx.get("signals"):
+        out += f"; potential signal: {ctx['signals'][0]['name'].lower()}"
+    return out
+
+
+def _context_line(ctx: dict[str, Any] | None, adj: list[dict[str, Any]] | None = None) -> str:
+    if not ctx:
+        return ""
+    parts = []
+    for c in ctx.get("classifications") or []:
+        parts.append(f"{c['term']}: {c['value']}" + (f" ({'; '.join(c['basis'])})" if c.get("basis") else ""))
+    for c in ctx.get("records") or []:
+        if c.get("count"):
+            parts.append(f"{c['count']} open {c['term'].lower()}")
+    for a in adj or []:
+        parts.append(f"priority {a['text']}")
+    for p in ctx.get("potential_priority") or []:
+        parts.append(p["text"])
+    for g in ctx.get("signals") or []:
+        parts.append(g["text"])
+    return (" | security context: " + "; ".join(parts)) if parts else ""
+
+
+def _context_brief(block: dict[str, Any] | None) -> str:
+    if not block or not block.get("items"):
+        return ""
+    lines = ["", "Security context used (published definitions):"]
+    for i in block["items"]:
+        lines.append(f"- {i['name']} v{i['version']} [{i['category_label']}, {i['status'].replace('_', ' ')}]: " + "; ".join(i.get("notes") or []))
+    for f in block.get("facts") or []:
+        lines.append(f"Fact: {f['text']}")
+    for g in block.get("signals") or []:
+        lines.append(f"Potential signal: {g['text']}")
+    if block.get("missing_data"):
+        lines.append("Missing data: " + "; ".join(m["what"] for m in block["missing_data"]))
+    return "\n".join(lines)
+
+
 def template_view_narrative(view: dict[str, Any]) -> str:
     t = view["type"]
     if t == "ranked_table":
@@ -152,8 +198,8 @@ def template_view_narrative(view: dict[str, Any]) -> str:
         if not rows:
             return "**No applications matched.** Try a wider scope."
         top = rows[0]
-        bullets = [f"- **{r['name']}** ({r['business_unit']}), {r['score']}/100: {r['drivers'][0]['text'] if r['drivers'] else 'no stand-out driver'}."
-                   for r in rows[:4]]
+        bullets = [f"- **{r['name']}** ({r['business_unit']}), {r['score']}/100: {r['drivers'][0]['text'] if r['drivers'] else 'no stand-out driver'}"
+                   + _template_context(r) + "." for r in rows[:4]]
         return (f"**Bottom line:** of {view['population']} applications, **{top['name']}** ranks highest on "
                 f"{view['lens_label'].lower()} ({top['score']}/100).\n\n" + "\n".join(bullets)
                 + "\n\nSelect a row to drill in, or tick several to compare them.")

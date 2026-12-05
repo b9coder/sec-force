@@ -51,9 +51,40 @@ def load_studio(db: Session, packs: list[Path], force: bool = False) -> dict[str
                               owner=item.get("owner") or DOMAIN_OWNERS.get(domain or "", "SecForce platform team"), force=force)
                 counts[counter] += 1
         annotations.update(doc.get("capability_annotations") or {})
+        counts["security_context"] = counts.get("security_context", 0) + load_security_context(db, pack, domain, force)
     _annotate_capabilities(db, annotations, force)
     _annotate_ontology(db)
     return counts
+
+
+def load_security_context(db: Session, pack: Path, domain: str | None, force: bool = False) -> int:
+    """Install a pack's `security_context.yaml`.
+
+    Sample content (`sample: true`, the default for packs) is installed **in review, pending SME approval**: agents do
+    not use it until an approver approves and publishes it. An item an SME has acted on is never overwritten.
+    """
+    doc = _read(pack / "security_context.yaml")
+    n = 0
+    for item in doc.get("definitions") or []:
+        spec = _strip(item, "key", "name", "description", "owner", "domain", "status", "effective_from", "effective_to")
+        spec.setdefault("sample", bool(doc.get("sample", True)))
+        if spec["sample"]:
+            spec.setdefault("source", doc.get("source") or "SecForce sample content (illustrative, not enterprise policy)")
+        a = registry.seed(db, "security_context", item["key"], name=item["name"], spec=spec, domain=item.get("domain", domain),
+                      description=item.get("description", ""), owner=item.get("owner") or doc.get("owner") or DOMAIN_OWNERS.get(domain or "", "SecForce content team"),
+                      force=force, status=item.get("status") or ("in_review" if spec["sample"] else "published"),
+                      effective_from=item.get("effective_from"), effective_to=item.get("effective_to"),
+                      change_note="Sample definition from the domain pack: pending SME approval" if spec["sample"] else "Installed from domain pack")
+        if a is not None:  # (re)installed: record a real validation so reviewers see its warnings (e.g. attributes the data lacks)
+            from admin_api.studio import kinds
+
+            errors, warnings, details = kinds.validate(db, a)
+            if errors:
+                raise ValueError(f"security context '{a.key}' in {pack.name}/security_context.yaml is invalid: {'; '.join(errors)}")
+            a.validation = {"ok": True, "errors": [], "warnings": warnings, "details": {**details, "source": "domain pack"},
+                            "at": registry.now().isoformat()}
+        n += 1
+    return n
 
 
 def _annotate_capabilities(db: Session, annotations: dict[str, dict[str, Any]], force: bool) -> None:
