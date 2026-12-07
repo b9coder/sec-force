@@ -9,6 +9,8 @@ from typing import Any
 
 from secforce_agent.investigation import catalog as cat
 
+MAX_MEMBERS = 8  # members described one by one; the rest are listed in one line
+
 
 def _f(v: Any, unit: str | None = None) -> str:
     if v is None:
@@ -72,7 +74,10 @@ def compose(state: dict[str, Any], rt: dict[str, Any]) -> dict[str, Any]:
         by_member: dict[str, list[dict[str, Any]]] = {}
         for p in an.get("profile") or []:
             by_member.setdefault(p["member"], []).append(p)
-        for mid, ps in by_member.items():
+        rank = lambda ps: -max([(p["percentile"] or 0) for p in ps if p["worse"]] or [0])
+        ordered = sorted(by_member.items(), key=lambda kv: rank(kv[1]))
+        shown = ordered if mode == "compare" else ordered[:MAX_MEMBERS]
+        for mid, ps in shown:
             worst = sorted([p for p in ps if p["worse"] and p["percentile"] is not None], key=lambda p: -(p["percentile"] or 0))[:3]
             best = [p for p in ps if not p["worse"]][:2]
             if worst:
@@ -81,6 +86,9 @@ def compose(state: dict[str, Any], rt: dict[str, Any]) -> dict[str, Any]:
                     f"worse than {p['percentile'] * 100:.0f}% of them)" for p in worst) + ".")
             if best:
                 facts.append(f"{names.get(mid, mid)} is at or better than the median on " + ", ".join(p["label"].lower() for p in best) + ".")
+        if len(ordered) > len(shown):
+            rest = [names.get(m, m) for m, _ in ordered[len(shown):]]
+            facts.append(f"{len(rest)} more {cat.plural(label)} were measured the same way, with smaller deviations: " + ", ".join(rest) + ".")
         if mode == "compare" and by_member:
             metrics = sorted({p["metric"] for p in an.get("profile") or []})
             for mk in metrics:

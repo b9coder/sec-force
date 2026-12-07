@@ -43,9 +43,37 @@ def signal_entity(db, onto, sig: dict[str, Any]) -> dict[str, Any]:
         key = f"{ent}.{idc}"
     else:
         key = ent
+    ents = all_entities(sig, idc, ent)
     return {"key": key, **describe_key(onto, key),
-            "ids": [str(e["id"]) for e in sig.get("affected_entities") or [] if e.get("id") is not None],
-            "names": {str(e["id"]): (e.get("name") or str(e["id"])) for e in sig.get("affected_entities") or [] if e.get("id") is not None}}
+            "ids": [str(e["id"]) for e in ents if e.get("id") is not None],
+            "names": {str(e["id"]): (e.get("name") or str(e["id"])) for e in ents if e.get("id") is not None}}
+
+
+def all_entities(sig: dict[str, Any], id_column: str | None = None, entity: str | None = None) -> list[dict[str, Any]]:
+    """Every entity the signal is about. A capability may keep only its top entities in `affected_entities` while its
+    count and evidence rows cover all of them ("18 applications", 6 listed); the rest are taken from the evidence rows."""
+    ents = [dict(e) for e in sig.get("affected_entities") or []]
+    n = sig.get("affected_count")
+    ev = sig.get("evidence") or {}
+    rows = ev.get("rows") or []
+    if not rows or not n or len(ents) >= int(n) or len(rows) > int(n):  # rows beyond the count are a population, not the flagged set
+        return ents
+    cols = list(ev.get("columns") or rows[0].keys())
+    ent = (entity or sig.get("entity_type") or "").split(".")[0]
+    idc = next((c for c in (id_column, f"{ent}_id", "id") if c and c in cols), None) or next((c for c in cols if c.endswith("_id")), None)
+    if idc is None:
+        return ents
+    namec = next((c for c in ("name", f"{ent}_name", "hostname", "title") if c in cols and c != idc), None)
+    have = {str(e.get("id")) for e in ents}
+    kind = (ents[0].get("type") if ents else None) or ent
+    for r in rows:
+        v = r.get(idc)
+        if v is None or str(v) in have:
+            continue
+        have.add(str(v))
+        ents.append({"id": v, "name": r.get(namec) if namec else str(v), "type": kind,
+                     "metrics": {k: x for k, x in r.items() if k not in (idc, namec) and isinstance(x, (int, float)) and not isinstance(x, bool)}})
+    return ents
 
 
 def describe_key(onto, key: str) -> dict[str, Any]:

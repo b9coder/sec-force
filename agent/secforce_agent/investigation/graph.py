@@ -154,6 +154,10 @@ def load_evidence(state: DrillState, config: RunnableConfig) -> dict[str, Any]:
     pkgs = []
     for s in [sig, *(state.get("others") or [])]:
         p = evidence.package_for(db, s["id"])
+        if p is not None and (p.detection or {}).get("type", "capability") == "capability" and len(p.entities or []) < len(s["entity"]["ids"]):
+            db.delete(p)  # recorded before the full entity set was kept: rebuild it from the stored signal
+            db.flush()
+            p = None
         if p is None:  # a signal from before evidence packages existed: build it from the stored signal now
             ins = db.get(Insight, s["id"])
             p = evidence.build_package(db, rt["ontology"], {**(ins.payload or {}), "id": ins.id, "capability_id": ins.capability_id, "domain": ins.domain},

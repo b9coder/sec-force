@@ -46,11 +46,15 @@ def test_progressive_investigation_of_independent_signals(db, admin_db, client):
         assert p.versions["capability"]["id"] == s["capability_id"] and p.versions["ontology"] and p.queries
         assert p.statements["facts"] and p.statements["questions"]
     assert db.query(SignalEvidence).filter(SignalEvidence.signal_id == comps["id"]).one().entity_key == "vulnerability.component"
+    # every flagged entity is kept, not only the top ones the signal card lists ("18 applications", 6 listed)
+    pa = db.query(SignalEvidence).filter(SignalEvidence.signal_id == apps["id"]).one()
+    assert apps["affected_count"] > len(apps["affected_entities"]) and len(pa.entities) == apps["affected_count"]
 
     # 2. applications first: their own branch, a visible plan, per-application measures against all applications
     a1 = _ask(client, cid, "Tell me more about these applications")
     d1 = a1["drilldown"]
     assert d1["signal"]["id"] == apps["id"] and d1["mode"] == "profile" and a1["status"].startswith("completed")
+    assert d1["signal"]["entity_count"] == apps["affected_count"]
     assert d1["revalidation"]["status"] == "reproduced"  # first visit re-runs the detection on the original window
     kinds = [s["kind"] for s in d1["plan"]]
     assert kinds.count("measure") >= 5 and "python" in kinds and all(s["status"] in ("completed", "skipped") for s in d1["plan"])
@@ -120,9 +124,8 @@ def test_progressive_investigation_of_independent_signals(db, admin_db, client):
     p2 = client.get(f"/api/signals/{apps['id']}/records", params={"page": 2, "page_size": 10}).json()
     assert p1["pagination"]["total"] > 10 and len(p1["rows"]) == 10
     assert not {x["vulnerability_id"] for x in p1["rows"]} & {x["vulnerability_id"] for x in p2["rows"]}
-    app_ids = {str(e["id"]) for e in apps["affected_entities"]}
-    assert {x["application"] for x in p1["rows"]} <= {e["name"] for e in apps["affected_entities"]}
-    assert len(app_ids) == len(apps["affected_entities"])
+    full = {e["name"] for e in ev["entities"]}
+    assert {x["application"] for x in p1["rows"]} <= full
     rec = _ask(client, cid, "Show the supporting records for these applications")
     assert rec["drilldown"]["mode"] == "records" and rec["drilldown"]["records"]["rows"]
 

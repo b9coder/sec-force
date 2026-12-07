@@ -95,6 +95,7 @@ def build_package(db: Session, onto, sig: dict[str, Any], *, investigation_id: s
     ent = cat.signal_entity(db, onto, sig)
     catalog = catalog if catalog is not None else cat.metric_catalog(db, sig.get("domain"))
     rm = record_metric(catalog, ent["key"], sig)
+    ents_all = cat.all_entities(sig, _id_column(db, sig.get("capability_id")), ent["key"])
     tp = sig.get("time_period") or {}
     ev = sig.get("evidence") or {}
     rows = ev.get("rows") or []
@@ -110,7 +111,7 @@ def build_package(db: Session, onto, sig: dict[str, Any], *, investigation_id: s
     pkg = SignalEvidence(
         signal_id=sig["id"], investigation_id=investigation_id, domain=sig.get("domain") or "", entity_key=ent["key"],
         entities=safe([{"id": e.get("id"), "name": e.get("name"), "type": e.get("type") or ent["key"], "metrics": e.get("metrics") or {}}
-                       for e in sig.get("affected_entities") or []]),
+                       for e in ents_all]),
         record_ref=safe(record_ref),
         metrics=safe(sig.get("metrics") or []),
         time_window=safe({**tp, "as_of": tp.get("end")}),
@@ -129,7 +130,7 @@ def build_package(db: Session, onto, sig: dict[str, Any], *, investigation_id: s
         sample=safe({"columns": ev.get("columns") or (list(rows[0].keys()) if rows else []), "rows": rows[:SAMPLE_ROWS], "row_count": ev.get("row_count", len(rows)),
                      "calculations": ev.get("calculations") or []}),
         completeness=completeness, confidence=float(sig.get("confidence") or 0.5),
-        fingerprint=fingerprint(sig.get("affected_entities") or []),
+        fingerprint=fingerprint(ents_all),
         revalidation=safe({"spec": revalidation_spec} if revalidation_spec else {}),
     )
     db.add(pkg)
@@ -186,6 +187,13 @@ def revalidate(db: Session, rt: dict[str, Any], pkg: SignalEvidence, sig: Insigh
     return out
 
 
+def _id_column(db, capability_id: str | None) -> str | None:
+    from secforce_agent.metadata import meta
+
+    cap = meta(db).capability(capability_id) if capability_id else None
+    return ((getattr(cap, "parameters", None) or {}) if cap is not None else {}).get("id_column")
+
+
 def _recheck_capability(db, rt, pkg: SignalEvidence, det: dict[str, Any], as_of) -> dict[str, Any]:
     from secforce_agent.analytics.runner import capability_to_dict, run_capability
     from secforce_agent.metadata import meta
@@ -202,11 +210,12 @@ def _recheck_capability(db, rt, pkg: SignalEvidence, det: dict[str, Any], as_of)
         return {"status": "not_reproduced", "detail": "Re-running the detection on the same window no longer flags these entities.",
                 "removed": [e["id"] for e in pkg.entities or []], "added": []}
     s = same[0]
-    fp = fingerprint(s.get("affected_entities") or [])
+    s_ents = cat.all_entities(s, (cap.parameters or {}).get("id_column"), pkg.entity_key)  # the same full set the package recorded
+    fp = fingerprint(s_ents)
     if fp == pkg.fingerprint:
         return {"status": "reproduced", "detail": f"Re-running {det['capability_id']} on the original window gives the same entities and values."}
     before = {str(e["id"]): e for e in pkg.entities or []}
-    after = {str(e["id"]): e for e in s.get("affected_entities") or [] if e.get("id") is not None}
+    after = {str(e["id"]): e for e in s_ents if e.get("id") is not None}
     moved = []
     for k in set(before) & set(after):
         for m, v in (before[k].get("metrics") or {}).items():
