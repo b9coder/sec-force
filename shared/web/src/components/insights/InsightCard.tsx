@@ -11,6 +11,7 @@ import { ClassificationBadge, ConfidenceMeter, DataTable, DomainBadge, KeyValue,
 import { TrendChart } from "@shared/components/charts";
 import { cn, formatValue } from "@shared/lib/utils";
 import { AppLink } from "@shared/lib/apps";
+import { AnalyticsTypeBadge, PerspectiveDetail } from "./Perspective";
 
 const SCORE_LABELS: Record<string, string> = {
   business_impact: "Business impact",
@@ -169,6 +170,12 @@ export function InsightCard({
           {index !== undefined && <span className="mr-0.5 text-xs font-semibold text-slate-400">#{index + 1}</span>}
           <SeverityBadge severity={i.severity} />
           <ClassificationBadge value={i.classification} />
+          <AnalyticsTypeBadge type={i.analytics_type} />
+          {i.complementary && (
+            <Tip content="Not what you asked, but a material, evidence-backed outcome from another analytical perspective">
+              <Badge variant="outline">Also worth knowing</Badge>
+            </Tip>
+          )}
           <DomainBadge domain={i.domain} />
           {i.cross_domain && (
             <Badge variant="violet">
@@ -205,7 +212,8 @@ export function InsightCard({
             ))}
           </div>
         )}
-        {i.recommended_action && (
+        <PerspectiveDetail insight={i} />
+        {i.recommended_action && !i.recommendation && (
           <div className="mt-3 flex gap-2 rounded-md border border-blue-100 bg-blue-50/60 px-3 py-2 text-[13px] text-blue-900">
             <Target className="mt-0.5 size-4 shrink-0 text-blue-600" />
             <div>

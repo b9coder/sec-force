@@ -102,6 +102,21 @@ def test_capability_edit_versioning_and_test(client):
     assert usage["depends_on"]["playbook"] == cap["playbook_key"] and len(usage["revisions"]) >= 2
 
 
+def test_capabilities_filter_by_analytical_perspective(client):
+    every = client.get("/api/capabilities?domain=vulnerability").json()
+    assert {c["analytics_type"] for c in every} == {"descriptive", "diagnostic", "predictive", "prescriptive"}
+    pred = client.get("/api/capabilities?domain=vulnerability&analytics_type=predictive").json()
+    ids = {c["id"] for c in pred}
+    assert {"VM-022", "VM-023", "VM-024", "VM-025"} <= ids
+    # a capability is listed under every perspective it supports, not only its primary one
+    assert all("predictive" in c["analytics_perspectives"] for c in pred)
+    presc = {c["id"] for c in client.get("/api/capabilities?analytics_type=prescriptive").json()}
+    assert {"VM-026", "VM-029", "VM-022", "VM-013"} <= presc  # VM-022 and VM-013 support it as a secondary perspective
+    cap = client.get("/api/capabilities/VM-022").json()
+    for k in ("business_questions", "history_requirements", "limitations", "confidence_requirements", "follow_ups"):
+        assert cap[k], k
+
+
 def test_playbook_create_and_edit(client):
     client.delete("/api/playbooks/exception_hygiene_review")
     src = client.get("/api/playbooks/ranked_entity_analysis").json()

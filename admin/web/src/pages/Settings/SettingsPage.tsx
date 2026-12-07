@@ -29,6 +29,7 @@ const LABELS: Record<string, string> = {
   enable_hypotheses: "Generate hypotheses with the LLM",
   enable_sql_generation: "Allow LLM-generated SQL for ad-hoc questions (always validated)",
   max_capabilities_per_run: "Max capabilities per chat question",
+  max_complementary_per_run: "Max complementary analyses per question",
   discovery_max_capabilities: "Max capabilities in discovery mode",
   discovery_top_n: "Signals returned by discovery",
   max_queries_per_run: "Query budget per investigation",

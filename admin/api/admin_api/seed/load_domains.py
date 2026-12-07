@@ -182,7 +182,7 @@ CAP_FIELDS = ["name", "description", "business_objective", "required_entities", 
               "methodology", "time_windows", "dimensions", "detection_criteria", "parameters", "expected_output",
               "recommended_actions", "keywords", "example_questions", "priority"]
 CAP_EXTRA = ["category", "required_metrics", "python_requirements", "evidence_requirements", "validation_criteria", "follow_ups",
-             "output_schema", "owner"]
+             "output_schema", "owner", "analytics_type", "analytics_perspectives", "business_questions", "history_requirements", "limitations", "confidence_requirements"]
 
 
 def capability_snapshot(cap: Capability) -> dict[str, Any]:

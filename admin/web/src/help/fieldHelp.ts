@@ -178,6 +178,7 @@ const settings: FieldHelpMap = {
   "llm.enable_hypotheses": "Let the model propose cross-domain hypotheses. They are always labelled as hypotheses to validate.",
   "llm.enable_sql_generation": "Let the model write SQL for questions no capability covers. Every query is validated as read-only first.",
   "limits.max_capabilities_per_run": "The most analytical capabilities one chat question may run.",
+  "limits.max_complementary_per_run": "How many capabilities from other analytical perspectives (descriptive, diagnostic, predictive, prescriptive) a chat question may also run. Their outcomes are shown only when material and backed by evidence.",
   "limits.discovery_max_capabilities": "The most capabilities run by a discovery (scheduled or proactive) investigation.",
   "limits.discovery_top_n": "How many signals a discovery run reports.",
   "limits.max_queries_per_run": "The total number of queries one investigation may run before it stops.",

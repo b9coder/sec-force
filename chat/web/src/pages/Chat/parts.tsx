@@ -120,7 +120,9 @@ export function AssistantMessage({
 }) {
   const m = message.meta ?? {};
   const insights: Insight[] = m.insights ?? [];
-  const confirmed = insights.filter((i) => i.classification !== "hypothesis");
+  const confirmed = insights.filter((i) => i.classification !== "hypothesis" && !i.complementary);
+  // material outcomes from another analytical perspective than the one asked (e.g. a prediction next to a descriptive answer)
+  const also = insights.filter((i) => i.classification !== "hypothesis" && i.complementary);
   const hypotheses = insights.filter((i) => i.classification === "hypothesis");
   const awaiting = m.status === "awaiting_approval";
   // data requests: the records summary, then the records table, then the additional analysis
@@ -189,6 +191,14 @@ export function AssistantMessage({
           <div className="flex items-center gap-2 pt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">New signals found in this investigation</div>
         )}
         {confirmed.length > 0 && <InsightList insights={confirmed} expandFirst={!drill} onInvestigate={investigate} />}
+        {also.length > 0 && (
+          <div className="space-y-2" data-testid="complementary-outcomes">
+            <div className="flex items-center gap-2 pt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <Layers className="size-3.5" /> Also worth knowing: other analytical perspectives
+            </div>
+            <InsightList insights={also} onInvestigate={investigate} />
+          </div>
+        )}
         {hypotheses.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center gap-2 pt-1 text-xs font-semibold uppercase tracking-wide text-violet-700">

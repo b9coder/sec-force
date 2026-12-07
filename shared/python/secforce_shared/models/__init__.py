@@ -183,6 +183,16 @@ class Capability(Base, TimestampMixin):
     output_schema: Mapped[str | None] = mapped_column(String(100), nullable=True)  # output schema registry key
     owner: Mapped[str] = mapped_column(String(200), default="")
     approval_status: Mapped[str] = mapped_column(String(20), default="published")  # draft | in_review | approved | published
+    # Analytical perspective: what the capability answers (what happened / why / what is likely / what to do)
+    analytics_type: Mapped[str] = mapped_column(String(20), default="descriptive")  # descriptive | diagnostic | predictive | prescriptive
+    analytics_perspectives: Mapped[list] = mapped_column(JSONB, default=list)  # every perspective it supports, primary first
+    business_questions: Mapped[list] = mapped_column(JSONB, default=list)
+    history_requirements: Mapped[dict] = mapped_column(JSONB, default=dict)  # {"min_history_days", "granularity", "windows", "note"}
+    limitations: Mapped[list] = mapped_column(JSONB, default=list)
+    confidence_requirements: Mapped[list] = mapped_column(JSONB, default=list)
+
+
+ANALYTICS_TYPES = ("descriptive", "diagnostic", "predictive", "prescriptive")
 
 
 class CapabilityVersion(Base):

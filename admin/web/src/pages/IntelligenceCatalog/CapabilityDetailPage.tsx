@@ -11,6 +11,8 @@ import { ErrorState, KeyValue, Loading, PageBody, PageHeader, SqlBlock, StatusBa
 import { InsightList } from "@shared/components/insights/InsightCard";
 import { formatDateTime, msToHuman } from "@shared/lib/utils";
 import { CapabilityForm } from "./CapabilityForm";
+import { PerspectiveCards } from "./PerspectiveCards";
+import { AnalyticsTypeBadge } from "@shared/components/insights/Perspective";
 
 interface TestResult {
   status: string;
@@ -65,10 +67,11 @@ export default function CapabilityDetailPage() {
           <span className="flex flex-wrap items-center gap-2">
             <Link to="/admin/catalog" className="inline-flex items-center gap-1 text-blue-700 hover:underline"><ArrowLeft className="size-3" /> Catalog</Link>
             <DomainBadge domain={c.domain} />
+            <AnalyticsTypeBadge type={c.analytics_type} />
             <StatusBadge status={c.status} />
             <Badge variant="outline">v{c.version}</Badge>
             <Badge variant={c.approval_status === "published" ? "green" : "amber"}>{c.approval_status ?? "published"}</Badge>
-            {c.category && <Badge variant="secondary">{c.category}</Badge>}
+            {c.category && <Badge variant="secondary" title="Kind of request this capability serves (not its analytical perspective)">request: {c.category}</Badge>}
             <span>Priority {c.priority}</span>
           </span>
         }
@@ -97,7 +100,8 @@ export default function CapabilityDetailPage() {
             <TabsTrigger value="versions">Versions ({c.versions?.length ?? 0})</TabsTrigger>
             <TabsTrigger value="governance">Governance & usage</TabsTrigger>
           </TabsList>
-          <TabsContent value="overview">
+          <TabsContent value="overview" className="space-y-4">
+            <PerspectiveCards capability={c} />
             <div className="grid gap-4 lg:grid-cols-2">
               <Card>
                 <CardHeader><CardTitle>Definition</CardTitle></CardHeader>

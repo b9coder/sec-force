@@ -10,7 +10,7 @@ from secforce_shared.models import AppSetting
 
 DEFAULT_SETTINGS: dict[str, dict[str, Any]] = {
     "llm": {"provider": "auto", "model": "", "temperature": 0.1, "enable_hypotheses": True, "enable_sql_generation": True},
-    "limits": {"max_capabilities_per_run": 4, "discovery_max_capabilities": 12, "discovery_top_n": 10, "max_queries_per_run": 80,
+    "limits": {"max_capabilities_per_run": 4, "max_complementary_per_run": 2, "discovery_max_capabilities": 12, "discovery_top_n": 10, "max_queries_per_run": 80,
                "max_rows_per_query": 5000, "statement_timeout_ms": 15000, "min_confidence": 0.3},
     "agent": {"require_plan_approval": False, "cross_domain_discovery": True, "max_relationship_hops": 3},
     "email": {"mode": "dev", "smtp_host": "localhost", "smtp_port": 1025, "smtp_use_tls": False, "smtp_username": "",

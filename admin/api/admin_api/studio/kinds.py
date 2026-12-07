@@ -15,7 +15,8 @@ from secforce_shared.studio import metrics, policies, queries, registry, schemas
 CAPABILITY_FIELDS = ["name", "domain", "description", "business_objective", "required_entities", "required_relationships", "required_attributes",
                      "methodology", "time_windows", "dimensions", "detection_criteria", "playbook_key", "parameters", "expected_output",
                      "recommended_actions", "keywords", "example_questions", "priority", "status", "category", "required_metrics",
-                     "python_requirements", "evidence_requirements", "validation_criteria", "follow_ups", "output_schema", "owner"]
+                     "python_requirements", "evidence_requirements", "validation_criteria", "follow_ups", "output_schema", "owner",
+                     "analytics_type", "analytics_perspectives", "business_questions", "history_requirements", "limitations", "confidence_requirements"]
 PLAYBOOK_FIELDS = ["name", "domain", "description", "instructions", "steps", "parameters", "is_template", "owner"]
 CATEGORIES = ["retrieval", "descriptive", "comparative", "diagnostic", "discovery"]
 

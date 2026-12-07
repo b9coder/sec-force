@@ -14,16 +14,17 @@ def _run(db, cap_id):
     return run_capability(db, capability_to_dict(cap))
 
 
-def test_catalog_has_43_capabilities(admin_db):
+def test_catalog_has_51_capabilities(admin_db):
     caps = admin_db.scalars(select(Capability)).all()
     by_domain = {}
     for c in caps:
         by_domain[c.domain] = by_domain.get(c.domain, 0) + 1
     # 41 original capabilities + VM-D01 (posture deterioration diagnosis) + IAM-001 (privileged identity alert exposure)
-    assert by_domain == {"vulnerability": 22, "soc": 10, "third_party": 10, "iam": 1}
+    # + VM-022..VM-029 (predictive and prescriptive perspectives)
+    assert by_domain == {"vulnerability": 30, "soc": 10, "third_party": 10, "iam": 1}
 
 
-@pytest.mark.parametrize("cap_id", [f"VM-{i:03d}" for i in range(1, 22)] + [f"SOC-{i:03d}" for i in range(1, 11)] + [f"TPR-{i:03d}" for i in range(1, 11)] + ["IAM-001"])  # VM-D01 needs a subject: tests/test_intelligence.py
+@pytest.mark.parametrize("cap_id", [f"VM-{i:03d}" for i in range(1, 30)] + [f"SOC-{i:03d}" for i in range(1, 11)] + [f"TPR-{i:03d}" for i in range(1, 11)] + ["IAM-001"])  # VM-D01 needs a subject: tests/test_intelligence.py
 def test_capability_runs(db, cap_id):
     res = _run(db, cap_id)
     assert res["status"] in ("ok", "no_signal"), res.get("error")

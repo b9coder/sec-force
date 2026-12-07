@@ -68,9 +68,12 @@ def run_capability(db: Session, capability: Any, *, executor: QueryExecutor | No
             s["how_discovered"] += f" This analysis covers the full history and peers, not only {population['label']}; read it as context for that set."
             s["population"] = None
         s["as_of"] = str(ctx.as_of)
+        s["analytics_type"] = cap.get("analytics_type") or "descriptive"
+        s["analytics_perspectives"] = cap.get("analytics_perspectives") or [s["analytics_type"]]
     out["duration_ms"] = int((time.perf_counter() - t0) * 1000)
     out["as_of"] = str(ctx.as_of)
     out["values"] = {k: v for k, v in ctx.values.items() if k in ("flagged_count", "population_size", "persistence", "completeness",
-                                                                   "metric_versions", "query_versions", "sandbox_runs", "approvals")}
+                                                                   "metric_versions", "query_versions", "sandbox_runs", "approvals",
+                                                                   "prediction_validated", "prediction_meta", "covered_share")}
     out["playbook_version"] = pbd.get("version")
     return out

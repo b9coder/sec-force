@@ -83,6 +83,16 @@ export interface MetricCfg {
   aggregate?: string;
 }
 
+export type AnalyticsType = "descriptive" | "diagnostic" | "predictive" | "prescriptive";
+export const ANALYTICS_TYPES: AnalyticsType[] = ["descriptive", "diagnostic", "predictive", "prescriptive"];
+
+export interface HistoryRequirements {
+  min_history_days?: number;
+  granularity?: string;
+  windows?: number[];
+  note?: string;
+}
+
 export interface Capability {
   id: string;
   name: string;
@@ -122,6 +132,13 @@ export interface Capability {
   output_schema?: string | null;
   owner?: string;
   approval_status?: string;
+  // analytical perspective
+  analytics_type?: AnalyticsType;
+  analytics_perspectives?: AnalyticsType[];
+  business_questions?: string[];
+  history_requirements?: HistoryRequirements;
+  limitations?: string[];
+  confidence_requirements?: string[];
 }
 
 export interface PlaybookStep {
@@ -402,6 +419,37 @@ export interface Insight {
   feedback?: { rating: string; comment: string; created_at: string }[];
   entity_key?: string;
   parent_signal?: { id: string; title: string } | null;
+  analytics_type?: AnalyticsType;
+  analytics_perspectives?: AnalyticsType[];
+  complementary?: boolean;
+  confidence_basis?: string;
+  prediction?: Prediction;
+  recommendation?: Recommendation;
+}
+
+/** A validated prediction: produced only when its method passed a backtest on held-out history. */
+export interface Prediction {
+  kind: "forecast" | "probability";
+  validated: boolean;
+  horizon: string;
+  target_date?: string | null;
+  interval_level: number;
+  method?: string;
+  methods?: string[];
+  estimate_label?: string;
+  uncertainty: string;
+  backtest?: Record<string, any>;
+  not_validated?: string[];
+  items: { id: string | null; name: string | null; estimate: number | null; low: number | null; high: number | null; current: number | null; unit?: string }[];
+}
+
+/** Ranked actions, each with why, the evidence and the constraints that apply. */
+export interface Recommendation {
+  actions: { rank: number; target: string | null; action: string; why: string; constraints: string; evidence: Record<string, any>; impact?: string | null }[];
+  basis: string;
+  expected_impact?: string | null;
+  constraints: string[];
+  validated_on?: string;
 }
 
 export interface AdhocResult {

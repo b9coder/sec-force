@@ -40,6 +40,9 @@ def load_studio(db: Session, packs: list[Path], force: bool = False) -> dict[str
     annotations: dict[str, dict[str, Any]] = {}
     for pack in packs:
         doc = _read(pack / "studio.yaml")
+        for extra in sorted(pack.glob("studio.*.yaml")):  # e.g. studio.perspectives.yaml: more capability annotations
+            for cid, ann in (_read(extra).get("capability_annotations") or {}).items():
+                annotations[cid] = {**annotations.get(cid, {}), **ann}
         domain = None if pack.name.startswith("_") else pack.name
         for kind, section, counter in (("output_schema", "output_schemas", "output_schemas"), ("policy", "policies", "policies"),
                                        ("data_source", "data_sources", "data_sources"), ("glossary_term", "glossary", "glossary_terms"),
@@ -50,7 +53,8 @@ def load_studio(db: Session, packs: list[Path], force: bool = False) -> dict[str
                               description=item.get("description", item.get("definition", "")),
                               owner=item.get("owner") or DOMAIN_OWNERS.get(domain or "", "SecForce platform team"), force=force)
                 counts[counter] += 1
-        annotations.update(doc.get("capability_annotations") or {})
+        for cid, ann in (doc.get("capability_annotations") or {}).items():
+            annotations[cid] = {**ann, **annotations.get(cid, {})}
         counts["security_context"] = counts.get("security_context", 0) + load_security_context(db, pack, domain, force)
     _annotate_capabilities(db, annotations, force)
     _annotate_ontology(db)
@@ -96,6 +100,12 @@ def _annotate_capabilities(db: Session, annotations: dict[str, dict[str, Any]], 
             setattr(cap, f, v)
         if not ann.get("category") and cap.category in (None, "", "descriptive"):
             cap.category = PLAYBOOK_CATEGORY.get(cap.playbook_key or "", cap.category or "descriptive")
+        if not ann.get("analytics_type") and cap.analytics_type in (None, "", "descriptive"):
+            cap.analytics_type = "diagnostic" if cap.category == "diagnostic" else (cap.analytics_type or "descriptive")
+        if not cap.analytics_perspectives:
+            cap.analytics_perspectives = [cap.analytics_type]
+        elif cap.analytics_perspectives[0] != cap.analytics_type:  # primary first
+            cap.analytics_perspectives = [cap.analytics_type, *[x for x in cap.analytics_perspectives if x != cap.analytics_type]]
         if not cap.owner:
             cap.owner = DOMAIN_OWNERS.get(cap.domain, "SecForce content team")
         if not cap.output_schema:

@@ -29,6 +29,7 @@ import pandas as pd
 from secforce_agent.analytics.context import AnalysisContext
 from secforce_agent.analytics.expressions import evaluate
 from secforce_agent.analytics import diagnostics as _diagnostics  # noqa: F401  (registers diagnostic output functions)
+from secforce_agent.analytics import perspectives as _perspectives  # noqa: F401  (registers predictive and prescriptive functions)
 from secforce_agent.analytics.functions import FUNCTIONS
 from secforce_shared.data_access.asof import get_as_of  # noqa: F401  (re-exported)
 from secforce_shared.data_access.sql_validator import SQLValidationError

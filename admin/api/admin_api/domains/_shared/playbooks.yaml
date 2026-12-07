@@ -77,3 +77,68 @@ playbooks:
       - {id: trend_stats, type: stats, name: Trend statistics, function: series_trend, input: trend, args: {recent_periods: $params.recent_periods, direction: $params.direction, label: $params.trend_label}, optional: true}
       - {id: hypotheses, type: llm, name: Generate hypotheses, input: flagged_top}
       - {id: signal, type: output, name: Build evidence-backed signal, function: build_signal, input: flagged, args: {mode: group}}
+
+  # ------------------------------------------------------------------ predictive and prescriptive perspectives
+  # No language-model step: a prediction or a recommendation comes only from the registered, deterministic functions
+  # in analytics/perspectives.py. A prediction is reported only when its method passed a backtest on held-out history.
+  - key: prediction_analysis
+    name: Validated Prediction
+    domain: shared
+    is_template: true
+    description: Forecast or estimate a future outcome with a method that is backtested on held-out history first. Reports the estimate, its interval, the horizon, the method and the backtest; reports nothing as a prediction when the backtest fails.
+    instructions: |
+      1. Confirm the ontology relationships the capability depends on resolve to data.
+      2. Retrieve the history the method needs (a time series per entity, the findings with their fix times, or weekly throughput).
+      3. Reject the analysis if the history is too short.
+      4. Backtest the method: rewind the clock, predict the held-out period with what was known then, and compare with what happened.
+      5. Stop with the reason when the backtest fails: no prediction is reported.
+      6. Predict the horizon with an interval, and flag entities whose predicted outcome meets the detection criteria.
+      7. Produce a predictive signal: estimate, interval, horizon, method, backtest and the uncertainty in plain words.
+    parameters: {top_n: 5, min_rows: 6, method: forecast, interval: 0.8}
+    steps:
+      - {id: resolve_relationships, type: relationship, name: Resolve required relationships, limit: 5}
+      - {id: history, type: sql, name: Retrieve history, query: $params.query, output: history}
+      - {id: weekly, type: sql, name: Retrieve weekly throughput, when: "method == 'throughput'", query: $params.weekly_query, output: weekly}
+      - {id: data_quality, type: validate, name: Validate history length, input: history, rules: {min_rows: $params.min_rows}}
+      - {id: forecast, type: stats, name: Backtest and forecast each series, when: "method == 'forecast'", function: forecast_series, input: history,
+         args: {group_column: $params.group_column, name_column: $params.name_column, horizon: $params.horizon, holdout: $params.holdout, interval: $params.interval,
+                min_periods: $params.min_periods, max_mape: $params.max_mape, min_coverage: $params.min_coverage, period_days: $params.period_days, output: metrics}}
+      - {id: breach, type: stats, name: Backtest and score breach probability, when: "method == 'breach_probability'", function: breach_probability, input: history,
+         args: {entity_column: $params.id_column, name_column: $params.name_column, horizon_days: $params.horizon_days, backtest_days: $params.backtest_days,
+                min_backtest: $params.min_backtest, interval: $params.interval, extra_columns: $params.extra_columns, output: metrics}}
+      - {id: throughput, type: stats, name: Backtest and simulate throughput, when: "method == 'throughput'", function: throughput_forecast,
+         args: {weekly_input: weekly, backlog_input: history, group_column: $params.id_column, window_weeks: $params.window_weeks, horizon_weeks: $params.horizon_weeks,
+                interval: $params.interval, min_coverage: $params.min_coverage, output: metrics}}
+      - {id: validated, type: condition, name: "Did the backtest pass?", expression: "prediction_validated", else: "skip_to:signal"}
+      - {id: detect, type: python, name: Apply prediction criteria, function: filter_criteria, input: metrics, args: {criteria: $params.criteria, sort_by: $params.sort_by, ascending: $params.ascending, top_n: $params.top_n, id_column: $params.id_column}}
+      - {id: any_signal, type: condition, name: "Any entity predicted to cross the threshold?", expression: "flagged_count > 0", else: stop, message: $params.no_signal_message}
+      - {id: signal, type: output, name: Build predictive signal, function: predictive_signal, input: flagged}
+
+  - key: recommendation_analysis
+    name: Evidence-Based Recommendation
+    domain: shared
+    is_template: true
+    description: Rank remediation actions with a transparent score. Every recommendation states why (the factors behind its rank), the evidence, the constraints that apply and the share of open risk it addresses.
+    instructions: |
+      1. Confirm the ontology relationships the capability depends on resolve to data.
+      2. Retrieve the open items with every factor of the score and every known constraint (blocked tickets, other-team fixes, accepted risks).
+      3. Reject the analysis if the data is too sparse.
+      4. Remove items that must not be recommended (accepted risks, active exceptions).
+      5. Score and rank: single items, grouped actions (one per component or server), or capacity moves between teams.
+      6. Produce a prescriptive signal: ranked actions with their reason, evidence, constraints and expected impact.
+    parameters: {top_n: 8, min_rows: 3, method: prioritize}
+    steps:
+      - {id: resolve_relationships, type: relationship, name: Resolve required relationships, limit: 5}
+      - {id: metrics, type: sql, name: Retrieve open items and constraints, query: $params.query, output: metrics}
+      - {id: data_quality, type: validate, name: Validate data sufficiency, input: metrics, rules: {min_rows: $params.min_rows}}
+      - {id: prioritize, type: python, name: Rank items by risk, when: "method == 'prioritize'", function: prioritize, input: metrics,
+         args: {score: $params.score, factors: $params.factors, constraints: $params.constraints, exclude: $params.exclude, top_n: $params.top_n, id_column: $params.id_column}}
+      - {id: sequence, type: python, name: Group into actions and order them, when: "method == 'sequence'", function: sequence_actions, input: metrics,
+         args: {action_column: $params.id_column, score: $params.score, count_label: $params.count_label, aggregates: $params.aggregates, factors: $params.factors,
+                constraints: $params.constraints, exclude: $params.exclude, top_n: $params.top_n}}
+      - {id: capacity, type: python, name: Compare required and current pace, when: "method == 'capacity'", function: capacity_allocation, input: metrics,
+         args: {id_column: $params.id_column, name_column: $params.name_column, target_weeks: $params.target_weeks, min_gap: $params.min_gap, top_n: $params.top_n}}
+      - {id: any_signal, type: condition, name: "Any action to recommend?", expression: "flagged_count > 0", else: stop, message: $params.no_signal_message}
+      - {id: signal, type: output, name: Build recommendation, function: prescriptive_signal, input: flagged,
+         args: {action: $params.action_template, target: $params.target_column, evidence_columns: $params.recommendation_evidence, impact: $params.impact_template,
+                basis: $params.basis, constraints: $params.general_constraints, expected_impact: $params.expected_impact}}

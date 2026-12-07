@@ -15,6 +15,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
 
 from secforce_agent.agents import domain_scope, grouping
+from secforce_agent.agents import perspectives as persp
 from secforce_agent.agents.units import durations_in_days
 from secforce_agent.agents.state import AgentState
 from secforce_agent.exploration import intent as explore_intent
@@ -279,6 +280,7 @@ def select_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
     mode = state.get("mode", "interactive")
     dom_keys = [d["key"] for d in state.get("domains", [])]
     active = {c.id: capability_to_dict(c) for c in meta(db).active_capabilities()}
+    asked = persp.asked_perspectives(state.get("question") or "")
     entity_keys = {e["key"] for e in state.get("entities", [])}
     chosen: list[tuple[float, dict[str, Any], str]] = []
     if state.get("requested_capabilities"):
@@ -301,9 +303,16 @@ def select_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
                 c = active[cid]
                 overlap = len(entity_keys & set(c["required_entities"]))
                 boost = PRIMARY_BOOST if primary and c["domain"] == primary else 0
-                chosen.append((50 - rank * 10 + overlap * 2 + boost, c, f"matched the question (rank {rank + 1}, {overlap} entity overlaps)"
-                               + (" in the primary domain" if boost else "")))
+                pboost, pwhy = persp.boost(c, asked)
+                chosen.append((50 - rank * 10 + overlap * 2 + boost + pboost, c, f"matched the question (rank {rank + 1}, {overlap} entity overlaps)"
+                               + (" in the primary domain" if boost else "") + (f"; {pwhy}" if pwhy else "")))
                 seen.add(cid)
+        if asked and asked[0] != "descriptive" and not any((c.get("analytics_type") or "descriptive") == asked[0] for _, c, _ in chosen):
+            # the question asks for a perspective (e.g. a prediction) that no matched capability gives as its primary output
+            best = persp.best_of_type(asked[0], active, state.get("question") or "", set(dom_keys), seen, entity_keys)
+            if best:
+                chosen.append(best)
+                seen.add(best[1]["id"])
         if primary and len(state.get("domains", [])) > 1:
             # A cross-domain question: make sure the subject's own domain is analysed, not only the context domains.
             for score, c, why in _primary_candidates(state, active, onto, primary, exclude=seen)[:PRIMARY_EXTRA]:
@@ -349,17 +358,35 @@ def select_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
     for score, c, why in runnable:
         if len(selected) < budget and c["id"] not in {x["id"] for x in selected}:
             selected.append({**c, "selection_reason": why, "selection_score": round(score, 2)})
+    extra = []
+    if (mode == "interactive" and selected and not state.get("requested_capabilities") and not grouping_check
+            and state.get("understanding", {}).get("intent") != "discovery" and (state.get("request_class") or {}).get("category") != "discovery"):
+        # other perspectives on the same subject: run a few, show them only when material (validate_signals)
+        n = int(limits.get("max_complementary_per_run", 2))
+        for score, c, why in persp.complementary(selected, active, state.get("question") or "", asked, in_scope or set(dom_keys), n):
+            problems = check_executable(c, onto)
+            if problems:
+                blocked.append({"id": c["id"], "name": c["name"], "reason": "; ".join(problems)})
+                continue
+            extra.append({**c, "selection_reason": why, "selection_score": round(score, 2), "complementary": True})
+    selected += extra
     summary = (f"Selected {len(selected)} capabilit{'y' if len(selected) == 1 else 'ies'}: " + ", ".join(f"{c['id']} {c['name']}" for c in selected)
                if selected else "No catalog capability matches; will explore the ontology directly.")
     if grouping_check and not grouping_check["covered"]:
         summary = (f"No catalog capability groups results by {grouping_check['label']}; will query the data grouped by "
                    f"{grouping_check['label']} instead of answering per application.")
+    if extra:
+        summary += " Also checking " + ", ".join(f"{c['id']} ({c['analytics_type']})" for c in extra) + " for material outcomes from other perspectives."
+    if asked:
+        summary = f"Question asks: {', '.join(asked)}. " + summary
     if blocked:
         summary += f" {len(blocked)} blocked by ontology state."
     if outside:
         summary += f" {len(outside)} from other domains not run (outside the domain scope): " + ", ".join(dict.fromkeys(c["id"] for c in outside)) + "."
     return {"capabilities": selected, "blocked_capabilities": blocked, "_summary": summary, "grouping": grouping_check,
-            "_details": {"selected": [{"id": c["id"], "name": c["name"], "why": c["selection_reason"]} for c in selected],
+            "perspectives": asked,
+            "_details": {"selected": [{"id": c["id"], "name": c["name"], "why": c["selection_reason"], "analytics_type": c.get("analytics_type"),
+                                       "complementary": bool(c.get("complementary"))} for c in selected], "perspectives_asked": asked,
                          "blocked": blocked, "budget": budget, "candidates": len(chosen), "grouping_check": grouping_check,
                          "outside_domain_scope": outside}}
 
@@ -484,6 +511,8 @@ def execute_playbooks(state: AgentState, config: RunnableConfig) -> dict[str, An
         dom_name = next((d["name"] for d in state.get("domains", []) if d["key"] == c["domain"]), c["domain"])
         for s in r.get("signals", []):
             s["domain_name"] = dom_name
+            if c.get("complementary"):
+                s["complementary"] = True
         signals += r.get("signals", [])
         if r.get("error"):
             errors.append(f"{c['id']}: {r['error']}")
@@ -810,8 +839,11 @@ def validate_signals(state: AgentState, config: RunnableConfig) -> dict[str, Any
     kept, dropped = [], []
     for s in state.get("signals", []):
         ev = s.get("evidence") or {}
+        ok, why = persp.material(s) if s.get("complementary") else (True, "")
         if not ev.get("rows"):
             dropped.append({"title": s["title"], "reason": "no traceable evidence"})
+        elif not ok:
+            dropped.append({"title": s["title"], "reason": f"complementary {s.get('analytics_type')} outcome not material: {why}"})
         elif s.get("classification") != "hypothesis" and s.get("confidence", 0) < min_conf:
             dropped.append({"title": s["title"], "reason": f"confidence {s.get('confidence')} below {min_conf}"})
         else:
@@ -827,7 +859,7 @@ def score_and_prioritize(state: AgentState, config: RunnableConfig) -> dict[str,
     limits = _rt(config)["limits"]
     primary = state.get("primary_domain")
     # Findings before hypotheses; within each, results about the question's subject domain first.
-    sigs = sorted(state.get("signals", []), key=lambda s: (s.get("classification") == "hypothesis",
+    sigs = sorted(state.get("signals", []), key=lambda s: (s.get("classification") == "hypothesis", bool(s.get("complementary")),
                                                            bool(primary) and not s.get("cross_domain") and s.get("domain") != primary,
                                                            -s.get("priority", 0)))
     if state.get("mode") in ("discovery", "scheduled"):

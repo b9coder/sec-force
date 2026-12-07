@@ -99,6 +99,12 @@ class CapabilityIn(BaseModel):
     follow_ups: list[str] | None = None
     output_schema: str | None = None
     owner: str | None = None
+    analytics_type: Literal["descriptive", "diagnostic", "predictive", "prescriptive"] | None = None
+    analytics_perspectives: list[Literal["descriptive", "diagnostic", "predictive", "prescriptive"]] | None = None
+    business_questions: list[str] | None = None
+    history_requirements: dict[str, Any] | None = None
+    limitations: list[str] | None = None
+    confidence_requirements: list[str] | None = None
 
 
 class CapabilityTestIn(BaseModel):

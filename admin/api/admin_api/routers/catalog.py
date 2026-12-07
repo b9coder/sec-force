@@ -24,7 +24,8 @@ router = APIRouter(prefix="/api", tags=["catalog"])
 
 
 @router.get("/capabilities")
-def list_capabilities(domain: str | None = None, status: str | None = None, q: str | None = None, db: Session = Depends(get_db)):
+def list_capabilities(domain: str | None = None, status: str | None = None, q: str | None = None, analytics_type: str | None = None,
+                      db: Session = Depends(get_db)):
     onto = OntologyService(db)
     out = []
     for c in db.scalars(select(Capability).order_by(Capability.id)):
@@ -33,6 +34,8 @@ def list_capabilities(domain: str | None = None, status: str | None = None, q: s
         if status and c.status != status:
             continue
         d = capability_to_dict(c)
+        if analytics_type and analytics_type not in d["analytics_perspectives"]:  # a capability is listed under every perspective it supports
+            continue
         if q and q.lower() not in " ".join([c.id, c.name, c.description or "", " ".join(c.keywords or [])]).lower():
             continue
         d["readiness"] = check_executable(d, onto)
@@ -56,7 +59,8 @@ def get_capability(cap_id: str, db: Session = Depends(get_db)):
 
 def _next_id(db: Session, domain: str) -> str:
     prefix = {"vulnerability": "VM", "soc": "SOC", "third_party": "TPR"}.get(domain, re.sub(r"[^A-Z]", "", domain.upper())[:4] or "CAP")
-    nums = [int(c.id.split("-")[1]) for c in db.scalars(select(Capability)) if c.id.startswith(prefix + "-")]
+    nums = [int(c.id.split("-")[1]) for c in db.scalars(select(Capability))
+            if c.id.startswith(prefix + "-") and c.id.split("-")[1].isdigit()]  # skip e.g. VM-D01
     return f"{prefix}-{(max(nums) if nums else 0) + 1:03d}"
 
 
@@ -67,7 +71,7 @@ def _apply(cap: Capability, body: CapabilityIn) -> None:
 
 
 CAP_GOVERNED = ["category", "required_metrics", "python_requirements", "evidence_requirements", "validation_criteria", "follow_ups",
-                "output_schema", "owner"]
+                "output_schema", "owner", "analytics_type", "analytics_perspectives", "business_questions", "history_requirements", "limitations", "confidence_requirements"]
 
 
 def _governed(db: Session) -> bool:

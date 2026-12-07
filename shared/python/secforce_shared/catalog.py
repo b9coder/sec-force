@@ -25,6 +25,10 @@ def capability_to_dict(c: Any) -> dict[str, Any]:
         "category": c.category, "required_metrics": c.required_metrics or [], "python_requirements": c.python_requirements or {},
         "evidence_requirements": c.evidence_requirements or [], "validation_criteria": c.validation_criteria or [],
         "follow_ups": c.follow_ups or [], "output_schema": c.output_schema, "owner": c.owner or "", "approval_status": c.approval_status,
+        "analytics_type": getattr(c, "analytics_type", None) or "descriptive",
+        "analytics_perspectives": getattr(c, "analytics_perspectives", None) or [getattr(c, "analytics_type", None) or "descriptive"],
+        "business_questions": getattr(c, "business_questions", None) or [], "history_requirements": getattr(c, "history_requirements", None) or {},
+        "limitations": getattr(c, "limitations", None) or [], "confidence_requirements": getattr(c, "confidence_requirements", None) or [],
         "updated_at": _iso(c.updated_at),
     }
 

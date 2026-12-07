@@ -52,7 +52,11 @@ NARRATIVE_SYSTEM = (
     "(bold the entity names), then one line of recommended next steps. The brief lists results in order of relevance to the "
     "request: lead with the first ones, which answer the question directly, and present results from other domains as context. "
     "A hypothesis is never confirmed: if the link the question asks about is supported only by hypotheses, the bottom line must "
-    "say it is a possible link that needs validation."
+    "say it is a possible link that needs validation. Each result is tagged with its analytical perspective. A [predictive] "
+    "result is a backtested forecast: always give its range and horizon, never a single number as a certainty. A [prescriptive] "
+    "result is a ranked recommendation: say why and name its constraints. Never turn a hypothesis into a prediction or a "
+    "recommendation, and never predict anything the brief does not predict. Results marked [also] come from another "
+    "perspective than the one asked: mention them briefly after the direct answer."
 )
 NARRATIVE_USER = """Request: {question}
 Mode: {mode}
@@ -61,11 +65,29 @@ Verified analytical results:
 {brief}"""
 
 
+def perspective_detail(s: dict[str, Any]) -> str:
+    """The prediction or recommendation behind a signal, in one line: range, horizon, method and backtest, or the ranked actions."""
+    p, r = s.get("prediction"), s.get("recommendation")
+    if p:
+        bt = p.get("backtest") or {}
+        err = bt.get("median_error") if bt.get("median_error") is not None else bt.get("brier")
+        return (f" Prediction: {p.get('horizon')} (to {p.get('target_date')}), {int(float(p.get('interval_level', 0.8)) * 100)}% interval, "
+                f"method {p.get('method') or ', '.join(p.get('methods') or [])}; backtest passed"
+                + (f" (error {err})" if err is not None else "") + ".")
+    if r:
+        acts = "; ".join(f"{a.get('rank')}. {a.get('action')} (why: {a.get('why')}" + (f"; constraint: {a['constraints']}" if a.get("constraints") else "") + ")"
+                         for a in (r.get("actions") or [])[:3])
+        return f" Recommended actions: {acts}. {r.get('expected_impact') or ''}"
+    return ""
+
+
 def insight_brief(insights: list[dict[str, Any]]) -> str:
     lines = []
     for i, s in enumerate(insights[:10], 1):
-        lines.append(f"{i}. [{s.get('domain_name') or s.get('domain')}] [{s.get('classification')}] [{s.get('severity')}] [confidence {s.get('confidence')}] "
-                     f"{s.get('title')} — {s.get('summary')} Recommended: {s.get('recommended_action')}")
+        also = " [also]" if s.get("complementary") else ""
+        lines.append(f"{i}. [{s.get('domain_name') or s.get('domain')}] [{s.get('analytics_type', 'descriptive')}]{also} [{s.get('classification')}] "
+                     f"[{s.get('severity')}] [confidence {s.get('confidence')}] {s.get('title')} — {s.get('summary')}{perspective_detail(s)} "
+                     f"Recommended: {s.get('recommended_action')}")
     return "\n".join(lines)
 
 
@@ -78,12 +100,22 @@ def template_narrative(question: str, insights: list[dict[str, Any]], mode: str)
     head = (f"**Bottom line:** {len(insights)} signal{'s' if len(insights) != 1 else ''} identified"
             f"{' across ' + ', '.join(sorted({i.get('domain_name', i.get('domain', '')) for i in insights})) if len({i.get('domain') for i in insights}) > 1 else ''}; "
             f"{len(crit)} rated critical or high severity and {len(confirmed)} confirmed against historical baselines.")
-    bullets = []
-    for s in insights[:6]:
+    def bullet(s: dict[str, Any]) -> str:
         tag = {"confirmed": "Confirmed", "potential": "Potential signal", "hypothesis": "Hypothesis"}.get(s.get("classification"), "Signal")
-        bullets.append(f"- **{s.get('title')}** ({s.get('severity')}, {tag.lower()}, {s.get('confidence_label', '')} confidence). {s.get('summary')}")
-    nxt = insights[0].get("recommended_action") or "Review the flagged entities with their owners."
-    return head + "\n\n" + "\n".join(bullets) + f"\n\n**Next step:** {nxt}"
+        kind = s.get("analytics_type") or "descriptive"
+        extra = ""
+        if s.get("prediction"):
+            p = s["prediction"]
+            extra = f" *Forecast to {p.get('target_date')}, {int(float(p.get('interval_level', 0.8)) * 100)}% interval, backtested.*"
+        return f"- **{s.get('title')}** ({kind}, {s.get('severity')}, {tag.lower()}, {s.get('confidence_label', '')} confidence). {s.get('summary')}{extra}"
+
+    direct = [s for s in insights if not s.get("complementary")] or insights
+    also = [s for s in insights if s.get("complementary") and s not in direct]
+    text = head + "\n\n" + "\n".join(bullet(s) for s in direct[:6])
+    if also:
+        text += "\n\n**Also worth knowing** (other analytical perspectives):\n" + "\n".join(bullet(s) for s in also[:3])
+    nxt = direct[0].get("recommended_action") or "Review the flagged entities with their owners."
+    return text + f"\n\n**Next step:** {nxt}"
 
 
 VIEW_NARRATIVE_SYSTEM = (

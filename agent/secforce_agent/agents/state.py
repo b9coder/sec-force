@@ -8,6 +8,7 @@ class AgentState(TypedDict, total=False):
     # inputs
     mode: str  # interactive | discovery | scheduled | test
     question: str
+    perspectives: list[str]  # analytical perspectives the question asks for (agents/perspectives.py)
     requested_domains: list[str]
     requested_capabilities: list[str]
     lookback_days: int | None
