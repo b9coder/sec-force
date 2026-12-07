@@ -70,6 +70,18 @@ def run_capability(db: Session, capability: Any, *, executor: QueryExecutor | No
         s["as_of"] = str(ctx.as_of)
         s["analytics_type"] = cap.get("analytics_type") or "descriptive"
         s["analytics_perspectives"] = cap.get("analytics_perspectives") or [s["analytics_type"]]
+    if out["signals"]:
+        # KEV and EPSS enrich the signals; they are not signals of their own
+        from secforce_agent.analytics.threat_intel import enrich_signals
+
+        tq = enrich_signals(out["signals"], cap, executor, ctx.as_of, population if ctx.values.get("population_restricted") else None)
+        if tq:
+            out["queries"] = out["queries"] + tq
+            ok = [q for q in tq if q.get("status") == "ok"]
+            for s in out["signals"]:
+                if s.get("threat_intel"):
+                    s["sql"] = s["sql"] + ok
+                    s["data_sources"] = sorted(set(s["data_sources"]) | {t for q in ok for t in q.get("tables", [])})
     out["duration_ms"] = int((time.perf_counter() - t0) * 1000)
     out["as_of"] = str(ctx.as_of)
     out["values"] = {k: v for k, v in ctx.values.items() if k in ("flagged_count", "population_size", "persistence", "completeness",

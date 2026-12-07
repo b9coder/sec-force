@@ -424,6 +424,62 @@ class JobRun(Base):
     duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
+# --------------------------------------------------------------------------- External data sources
+class ExternalDataSource(Base, TimestampMixin):
+    """An external intelligence feed the platform ingests (CISA KEV, FIRST EPSS, ...): its configuration and sync state.
+    Ingested records live in `secdata.threat_intel_*`, where analytical agents read them through the governed allowlist."""
+
+    __tablename__ = "external_data_sources"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)  # cisa_kev | first_epss
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    provider: Mapped[str] = mapped_column(String(200), default="")
+    url: Mapped[str] = mapped_column(String(500), default="")  # the official endpoint read by the sync
+    homepage: Mapped[str] = mapped_column(String(500), default="")
+    data_elements: Mapped[list] = mapped_column(JSONB, default=list)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    interval_hours: Mapped[int] = mapped_column(Integer, default=24)
+    run_at: Mapped[str | None] = mapped_column(String(5), nullable=True)  # "HH:MM" UTC anchor of the schedule
+    stale_after_hours: Mapped[int] = mapped_column(Integer, default=48)
+    full_sync_every_days: Mapped[int] = mapped_column(Integer, default=7)  # periodic reconciliation against the full dataset
+    settings: Mapped[dict] = mapped_column(JSONB, default=dict)
+    status: Mapped[str] = mapped_column(String(20), default="active")  # active | syncing | failed | disabled
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_full_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_counts: Mapped[dict] = mapped_column(JSONB, default=dict)  # retrieved, inserted, updated, unchanged
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_version: Mapped[str | None] = mapped_column(String(100), nullable=True)  # KEV catalogVersion, EPSS score date
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_by: Mapped[str] = mapped_column(String(200), default="system")
+
+
+class ExternalSourceRun(Base):
+    """One synchronization of an external source, scheduled or manual."""
+
+    __tablename__ = "external_source_runs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source_key: Mapped[str] = mapped_column(ForeignKey("external_data_sources.key", ondelete="CASCADE"), index=True)
+    trigger: Mapped[str] = mapped_column(String(20), default="scheduled")  # scheduled | manual | bootstrap | snapshot
+    mode: Mapped[str] = mapped_column(String(20), default="incremental")  # incremental | full | snapshot
+    status: Mapped[str] = mapped_column(String(20), default="queued")  # queued | running | succeeded | failed | skipped
+    triggered_by: Mapped[str] = mapped_column(String(200), default="scheduler")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    retrieved: Mapped[int] = mapped_column(Integer, default=0)
+    inserted: Mapped[int] = mapped_column(Integer, default=0)
+    updated: Mapped[int] = mapped_column(Integer, default=0)
+    unchanged: Mapped[int] = mapped_column(Integer, default=0)
+    removed: Mapped[int] = mapped_column(Integer, default=0)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)  # HTTP requests retried
+    source_version: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    logs: Mapped[list] = mapped_column(JSONB, default=list)  # [{at, message}] progress and retries
+
+
 # --------------------------------------------------------------------------- Email
 class EmailMessage(Base):
     __tablename__ = "email_messages"

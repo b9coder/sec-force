@@ -123,14 +123,16 @@ playbooks:
       1. Confirm the ontology relationships the capability depends on resolve to data.
       2. Retrieve the open items with every factor of the score and every known constraint (blocked tickets, other-team fixes, accepted risks).
       3. Reject the analysis if the data is too sparse.
-      4. Remove items that must not be recommended (accepted risks, active exceptions).
-      5. Score and rank: single items, grouped actions (one per component or server), or capacity moves between teams.
-      6. Produce a prescriptive signal: ranked actions with their reason, evidence, constraints and expected impact.
-    parameters: {top_n: 8, min_rows: 3, method: prioritize}
+      4. When the capability asks for it, add CISA KEV and FIRST EPSS evidence to each finding whose CVE is confirmed to affect the installed product and version (a threat weight on its score).
+      5. Remove items that must not be recommended (accepted risks, active exceptions).
+      6. Score and rank: single items, grouped actions (one per component or server), or capacity moves between teams.
+      7. Produce a prescriptive signal: ranked actions with their reason, evidence, constraints and expected impact.
+    parameters: {top_n: 8, min_rows: 3, method: prioritize, threat_intel: false}
     steps:
       - {id: resolve_relationships, type: relationship, name: Resolve required relationships, limit: 5}
       - {id: metrics, type: sql, name: Retrieve open items and constraints, query: $params.query, output: metrics}
       - {id: data_quality, type: validate, name: Validate data sufficiency, input: metrics, rules: {min_rows: $params.min_rows}}
+      - {id: threat_intel, type: python, name: Add CISA KEV and FIRST EPSS evidence to each finding, when: "threat_intel", function: threat_intel_factors, input: metrics}
       - {id: prioritize, type: python, name: Rank items by risk, when: "method == 'prioritize'", function: prioritize, input: metrics,
          args: {score: $params.score, factors: $params.factors, constraints: $params.constraints, exclude: $params.exclude, top_n: $params.top_n, id_column: $params.id_column}}
       - {id: sequence, type: python, name: Group into actions and order them, when: "method == 'sequence'", function: sequence_actions, input: metrics,

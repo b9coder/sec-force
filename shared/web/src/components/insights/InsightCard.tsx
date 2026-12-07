@@ -12,6 +12,7 @@ import { TrendChart } from "@shared/components/charts";
 import { cn, formatValue } from "@shared/lib/utils";
 import { AppLink } from "@shared/lib/apps";
 import { AnalyticsTypeBadge, PerspectiveDetail } from "./Perspective";
+import { ThreatIntelDetail } from "./ThreatIntel";
 
 const SCORE_LABELS: Record<string, string> = {
   business_impact: "Business impact",
@@ -213,6 +214,7 @@ export function InsightCard({
           </div>
         )}
         <PerspectiveDetail insight={i} />
+        <ThreatIntelDetail insight={i} />
         {i.recommended_action && !i.recommendation && (
           <div className="mt-3 flex gap-2 rounded-md border border-blue-100 bg-blue-50/60 px-3 py-2 text-[13px] text-blue-900">
             <Target className="mt-0.5 size-4 shrink-0 text-blue-600" />

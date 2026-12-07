@@ -225,6 +225,20 @@ plus `POST /api/studio/security_context/{key}/retire` (approver). See [security-
 | GET | `/api/studio/context/overview` | Counts by category and status, in use by agents, pending approval, samples |
 | POST | `/api/studio/context/preview` | Published definitions the agent would retrieve for `{question, domains?}`, and why |
 
+### external data sources (admin API)
+
+Threat intelligence feeds (CISA KEV, FIRST EPSS). See [threat-intelligence.md](threat-intelligence.md). Changes and refreshes need the admin role and are audited.
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/admin/external-sources` | Every source: configuration, status (active, syncing, failed, disabled), stale flag, last success, attempt and next run, last counts and error, last run |
+| GET | `/api/admin/external-sources/{key}` | One source |
+| PATCH | `/api/admin/external-sources/{key}` | `{enabled?, interval_hours?, run_at? "HH:MM" UTC, stale_after_hours?, full_sync_every_days?}` |
+| POST | `/api/admin/external-sources/{key}/refresh?full=` | Start a sync now (202 `{run_id}`); 409 while one runs or when the source is disabled |
+| GET | `/api/admin/external-sources/{key}/runs?limit=` | Sync history: trigger, mode, status, duration, counts, attempts, error, logs |
+| GET | `/api/admin/external-sources/{key}/runs/{id}` | One run, for progress polling |
+| GET | `/api/admin/external-sources/audit?key=&limit=` | Configuration changes and manual refreshes |
+
 ### misc
 
 | Method | Path | Summary |

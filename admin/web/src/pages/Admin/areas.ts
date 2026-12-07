@@ -1,4 +1,4 @@
-import { BookMarked, BookOpen, BrainCircuit, ClipboardCheck, Database, FileJson, GitBranch, MessageSquareText, Network, Settings, ShieldCheck, Sigma, BookText, TerminalSquare, Workflow, type LucideIcon } from "lucide-react";
+import { BookMarked, CloudDownload, BookOpen, BrainCircuit, ClipboardCheck, Database, FileJson, GitBranch, MessageSquareText, Network, Settings, ShieldCheck, Sigma, BookText, TerminalSquare, Workflow, type LucideIcon } from "lucide-react";
 import { KIND_MAP } from "@/pages/Studio/kinds";
 
 /**
@@ -59,8 +59,9 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   },
   {
     title: "Data & configuration",
-    description: "The underlying records and platform settings.",
+    description: "The underlying records, external intelligence feeds and platform settings.",
     areas: [
+      { to: "/admin/external-sources", label: "External Data Sources", icon: CloudDownload, description: "Threat intelligence feeds (CISA KEV, FIRST EPSS): sync schedule, status, Refresh Now, sync history and audit trail." },
       { to: "/admin/explorer", label: "Data Explorer", icon: Database, description: "Browse entity records, follow relationships and preview governed SQL." },
       { to: "/admin/settings", label: "Settings", icon: Settings, description: "Language model provider, email delivery and other configuration." },
     ],

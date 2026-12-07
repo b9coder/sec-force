@@ -19,6 +19,9 @@ if [ "$SEEDED" = "no" ] || [ "${SEED_ON_START:-auto}" = "always" ]; then
   python -m secforce_shared.seed.generate_sample_data --seed "${SEED:-42}" ${SEED_AS_OF:+--as-of "$SEED_AS_OF"}
 fi
 
+echo "[bootstrap] loading threat intelligence (CISA KEV, FIRST EPSS; snapshot when offline)"
+python -m secforce_shared.threat_intel.ingest || echo "[bootstrap] threat intelligence not loaded; signals run without KEV/EPSS enrichment"
+
 echo "[bootstrap] loading ontology, capabilities, playbooks, Studio registries and prompts"
 python -m admin_api.seed.load_domains
 echo "[bootstrap] done"

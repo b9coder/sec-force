@@ -83,6 +83,10 @@ def _prepare_database() -> None:
 
     load(generate(42, AS_OF), os.environ["DATABASE_URL"])
 
+    from secforce_shared.threat_intel.ingest import ingest
+
+    ingest(os.environ["DATABASE_URL"], mode="snapshot")  # committed KEV/EPSS/NVD snapshot: deterministic
+
     from secforce_shared.core.db import SessionLocal
     from secforce_shared.data_access.executor import invalidate_allowlist
     from admin_api.seed.load_domains import load_all

@@ -3,12 +3,13 @@ data explorer and settings. Owns all metadata and serves it to the agent service
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from admin_api.routers import catalog, evaluation, explorer, feedback, knowledge_manager, metadata, ontology, prompts_admin, security_context, settings, studio
+from admin_api.routers import catalog, evaluation, explorer, external_sources, feedback, knowledge_manager, metadata, ontology, prompts_admin, security_context, settings, studio
 from secforce_shared.agent_client import AgentError
 from secforce_shared.core.config import get_settings
 from secforce_shared.core.logging import configure_logging
@@ -17,12 +18,26 @@ from secforce_shared.health import health_payload
 configure_logging()
 log = logging.getLogger("secforce.admin")
 
-app = FastAPI(title="SecForce Admin API", version="1.0.0", description="Agent Intelligence Studio and platform administration")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if get_settings().scheduler_enabled:  # scheduled syncs of external data sources (CISA KEV, FIRST EPSS)
+        try:
+            external_sources.scheduler.start()
+        except Exception:  # the API stays up even if the scheduler cannot start
+            log.exception("External data source scheduler failed to start")
+    yield
+    external_sources.scheduler.stop()
+
+
+app = FastAPI(title="SecForce Admin API", version="1.0.0", description="Agent Intelligence Studio and platform administration",
+              lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origin_list, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 
 for r in (ontology.router, catalog.router, security_context.router, studio.router, evaluation.router, explorer.router, settings.router,
-          prompts_admin.admin_router, feedback.router, metadata.router, knowledge_manager.router):
+          prompts_admin.admin_router, feedback.router, metadata.router, knowledge_manager.router, external_sources.router):
     app.include_router(r)
 
 

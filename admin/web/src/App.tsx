@@ -15,6 +15,7 @@ const PlaybooksPage = lazy(() => import("@/pages/Playbooks/PlaybooksPage"));
 const PlaybookEditorPage = lazy(() => import("@/pages/Playbooks/PlaybookEditorPage"));
 const DataExplorerPage = lazy(() => import("@/pages/DataExplorer/DataExplorerPage"));
 const SettingsPage = lazy(() => import("@/pages/Settings/SettingsPage"));
+const ExternalSourcesPage = lazy(() => import("@/pages/ExternalSources/ExternalSourcesPage"));
 const AdminOverviewPage = lazy(() => import("@/pages/Admin/AdminOverviewPage"));
 const RegistryListPage = lazy(() => import("@/pages/Studio/RegistryListPage"));
 const RegistryItemPage = lazy(() => import("@/pages/Studio/RegistryItemPage"));
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="playbooks" element={help(HELP.playbook, <PlaybooksPage />)} />
           <Route path="playbooks/:key" element={help(HELP.playbook, <PlaybookEditorPage />)} />
           <Route path="explorer" element={<DataExplorerPage />} />
+          <Route path="external-sources" element={<ExternalSourcesPage />} />
           <Route path="settings" element={help(HELP.settings, <SettingsPage />)} />
           <Route path="studio" element={<Navigate to="/admin" replace />} /> {/* the former Studio hub: its areas are on the Admin overview */}
           <Route path="security-context" element={help(HELP.securityContext, <SecurityContextListPage />)} />

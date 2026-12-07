@@ -26,3 +26,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["secforce_shared*"]
+
+[tool.setuptools.package-data]
+"secforce_shared.threat_intel" = ["snapshot/*.json"]

@@ -61,6 +61,7 @@ export const api = {
   get: <T>(p: string) => request<T>(p),
   post: <T>(p: string, json?: unknown) => request<T>(p, { method: "POST", json: json ?? {} }),
   put: <T>(p: string, json?: unknown) => request<T>(p, { method: "PUT", json }),
+  patch: <T>(p: string, json?: unknown) => request<T>(p, { method: "PATCH", json }),
   del: <T>(p: string) => request<T>(p, { method: "DELETE" }),
 };
 

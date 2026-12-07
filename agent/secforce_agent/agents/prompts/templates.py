@@ -56,7 +56,11 @@ NARRATIVE_SYSTEM = (
     "result is a backtested forecast: always give its range and horizon, never a single number as a certainty. A [prescriptive] "
     "result is a ranked recommendation: say why and name its constraints. Never turn a hypothesis into a prediction or a "
     "recommendation, and never predict anything the brief does not predict. Results marked [also] come from another "
-    "perspective than the one asked: mention them briefly after the direct answer."
+    "perspective than the one asked: mention them briefly after the direct answer. Some results carry threat intelligence "
+    "(\"Threat intel:\"). CISA KEV listing means exploitation in the wild has been confirmed: never call it proof of "
+    "widespread exploitation, or of an attack on this organisation. An EPSS score is an estimated probability of exploitation "
+    "activity anywhere in the next 30 days: never present it as a prediction that a particular application will be compromised. "
+    "Keep the two distinct, and never describe a KEV-listed vulnerability as lower priority because of a low EPSS score."
 )
 NARRATIVE_USER = """Request: {question}
 Mode: {mode}
@@ -81,12 +85,36 @@ def perspective_detail(s: dict[str, Any]) -> str:
     return ""
 
 
+def threat_intel_detail(s: dict[str, Any]) -> str:
+    """KEV and EPSS evidence behind a signal, in one line, with the source dates and the priority change."""
+    ti = s.get("threat_intel")
+    if not ti:
+        return ""
+    sm, pr = ti.get("summary") or {}, ti.get("priority") or {}
+    k, h = sm.get("kev") or {}, sm.get("epss_high") or {}
+    limits = ti.get("limitations") or []
+    caveat = (" Threat intel limitations (say so; missing or stale intelligence is not negative evidence): " + " ".join(limits)) if limits else ""
+    if not k.get("vulnerabilities") and not h.get("vulnerabilities"):
+        return caveat
+    src = {x.get("source"): x for x in ti.get("sources") or []}
+    parts = []
+    if k.get("vulnerabilities"):
+        parts.append(f"{k['vulnerabilities']} open findings are CISA KEV-listed (exploitation in the wild confirmed: {', '.join(k.get('cves', [])[:4])}"
+                     + (f"; ransomware use known for {', '.join(k['ransomware_cves'][:3])}" if k.get("ransomware_cves") else "") + ")")
+    if h.get("vulnerabilities"):
+        parts.append(f"{h['vulnerabilities']} have EPSS of at least 50% (estimated 30-day exploitation likelihood, not a prediction for these applications: "
+                     f"{', '.join(h.get('cves', [])[:4])})")
+    dates = f"KEV catalog {(src.get('cisa_kev') or {}).get('catalog_version')}, EPSS scores of {(src.get('first_epss') or {}).get('released_at')}"
+    return (f" Threat intel: {'; '.join(parts)}. Priority {pr.get('before')} → {pr.get('after')}. ({dates}.)"
+            + (f" Threat-informed action: {ti['recommended_action']}" if ti.get("recommended_action") else "") + caveat)
+
+
 def insight_brief(insights: list[dict[str, Any]]) -> str:
     lines = []
     for i, s in enumerate(insights[:10], 1):
         also = " [also]" if s.get("complementary") else ""
         lines.append(f"{i}. [{s.get('domain_name') or s.get('domain')}] [{s.get('analytics_type', 'descriptive')}]{also} [{s.get('classification')}] "
-                     f"[{s.get('severity')}] [confidence {s.get('confidence')}] {s.get('title')} — {s.get('summary')}{perspective_detail(s)} "
+                     f"[{s.get('severity')}] [confidence {s.get('confidence')}] {s.get('title')} — {s.get('summary')}{perspective_detail(s)}{threat_intel_detail(s)} "
                      f"Recommended: {s.get('recommended_action')}")
     return "\n".join(lines)
 
@@ -107,6 +135,13 @@ def template_narrative(question: str, insights: list[dict[str, Any]], mode: str)
         if s.get("prediction"):
             p = s["prediction"]
             extra = f" *Forecast to {p.get('target_date')}, {int(float(p.get('interval_level', 0.8)) * 100)}% interval, backtested.*"
+        ti = (s.get("threat_intel") or {}).get("summary") or {}
+        if (ti.get("kev") or {}).get("vulnerabilities"):
+            extra += (f" *CISA KEV: {ti['kev']['vulnerabilities']} open finding(s) with confirmed exploitation in the wild "
+                      f"({', '.join(ti['kev']['cves'][:3])}).*")
+        elif (ti.get("epss_high") or {}).get("vulnerabilities"):
+            extra += (f" *EPSS: {ti['epss_high']['vulnerabilities']} open finding(s) with a high estimated likelihood of exploitation "
+                      f"activity in the next 30 days ({', '.join(ti['epss_high']['cves'][:3])}).*")
         return f"- **{s.get('title')}** ({kind}, {s.get('severity')}, {tag.lower()}, {s.get('confidence_label', '')} confidence). {s.get('summary')}{extra}"
 
     direct = [s for s in insights if not s.get("complementary")] or insights

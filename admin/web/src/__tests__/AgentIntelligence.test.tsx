@@ -27,7 +27,7 @@ describe("Agent Intelligence Studio", () => {
     wrap(<App />, "/admin");
     expect(await screen.findByText("Administration", { selector: "h1" })).toBeInTheDocument();
     const labels = ["AI Knowledge Manager", "Ontology", "Security Context Management", "Business Glossary", "Metric Registry", "Analytical Catalog", "Playbooks", "Query Registry", "Agent Policies",
-      "Output Schemas", "Evaluation & Testing", "Governance", "Prompt Management", "Data Explorer", "Settings"];
+      "Output Schemas", "Evaluation & Testing", "Governance", "Prompt Management", "External Data Sources", "Data Explorer", "Settings"];
     const main = screen.getByRole("main");
     const nav = screen.getByRole("navigation");
     for (const label of labels) {

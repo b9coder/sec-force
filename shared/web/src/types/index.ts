@@ -425,6 +425,137 @@ export interface Insight {
   confidence_basis?: string;
   prediction?: Prediction;
   recommendation?: Recommendation;
+  threat_intel?: ThreatIntel;
+}
+
+/** A threat-intelligence feed: where it comes from, its version and when it was read. */
+export interface ThreatIntelSource {
+  source: "cisa_kev" | "first_epss" | "nvd" | string;
+  name: string;
+  url: string;
+  catalog_version?: string | null;
+  released_at?: string | null;
+  fetched_at?: string | null;
+  record_count?: number | null;
+  mode: "live" | "snapshot" | string;
+  note?: string | null;
+}
+
+export type MappingStatus = "mapped" | "product_mismatch" | "version_not_affected" | "version_unverified" | "unmapped_component" | "no_intel";
+
+export interface EpssTrend {
+  direction: "rising" | "falling" | "stable" | "unknown";
+  latest: number;
+  latest_date: string;
+  delta?: number | null;
+  prior_30d?: { date: string; epss: number } | null;
+  prior_90d?: { date: string; epss: number } | null;
+  points: { date: string; epss: number }[];
+}
+
+export interface ThreatIntelCve {
+  cve_id: string;
+  title?: string;
+  component: string;
+  vendor?: string | null;
+  product?: string | null;
+  installed_version?: string | null;
+  affected_versions?: string | null;
+  mapping_status: MappingStatus;
+  mapping_label?: string;
+  mapping_reason?: string | null;
+  enriched: boolean;
+  severity?: string;
+  cvss_score?: number | null;
+  nvd_url: string;
+  open_vulnerabilities: number;
+  applications: string[];
+  servers: string[];
+  application_count: number;
+  server_count: number;
+  overdue: number;
+  max_age_days: number;
+  internet_facing: number;
+  critical_applications: number;
+  kev?: { listed: boolean; date_added?: string | null; due_date?: string | null; ransomware: boolean; ransomware_use?: string | null;
+    vendor_project?: string | null; product?: string | null; name?: string | null; required_action?: string | null; description?: string | null;
+    catalog_version?: string | null; url: string };
+  kev_statement?: string;
+  epss?: { epss: number; percentile: number; date: string; tier: "high" | "elevated" | "low"; trend?: EpssTrend | null; url: string };
+  epss_statement?: string;
+  threat_weight?: number;
+  threat_why?: string[];
+  note?: string;
+}
+
+export interface ThreatIntelVulnerability {
+  vulnerability_id: string;
+  cve_id: string;
+  component: string;
+  product?: string | null;
+  installed_version?: string | null;
+  severity?: string;
+  cvss_score?: number | null;
+  application_id?: string;
+  application?: string;
+  criticality?: string;
+  internet_facing?: boolean;
+  server_id?: string | null;
+  hostname?: string | null;
+  team?: string | null;
+  age_days: number;
+  sla_due_at?: string | null;
+  is_overdue: boolean;
+  mapping_status: MappingStatus;
+  kev_listed: boolean;
+  kev_ransomware: boolean;
+  epss?: number | null;
+  epss_percentile?: number | null;
+  epss_trend?: string | null;
+}
+
+/** CISA KEV and FIRST EPSS evidence behind a signal and how it changed the signal's priority. Not a signal of its own. */
+export type IntelFreshnessState = "current" | "stale" | "failed" | "disabled" | "unavailable";
+
+export interface IntelFreshness {
+  source: string;
+  label: string;
+  state: IntelFreshnessState;
+  fetched_at: string | null;
+  age_hours: number | null;
+  stale_after_hours: number;
+  status?: string | null;
+  last_error?: string | null;
+  mode?: string | null;
+}
+
+export interface ThreatIntel {
+  scope: string;
+  sources: ThreatIntelSource[];
+  freshness?: Record<string, IntelFreshness>;
+  limitations?: string[];
+  summary: {
+    open_vulnerabilities: number;
+    cves: number;
+    enriched_vulnerabilities: number;
+    enriched_cves: number;
+    kev: { vulnerabilities: number; cves: string[]; ransomware_cves: string[]; internet_facing: number; critical_applications: number; overdue: number };
+    epss_high: { vulnerabilities: number; cves: string[] };
+    epss_elevated: { vulnerabilities: number; cves: string[] };
+    epss_rising_cves: string[];
+    not_enriched: Partial<Record<MappingStatus, number>>;
+    no_intel_vulnerabilities: number;
+  };
+  priority: { before: number; after: number; uplift: number; points: number; capped: boolean; rule: string;
+    reasons: { factor: string; points: number; findings: number; reason: string }[] };
+  statement: string;
+  recommended_action?: string | null;
+  interpretation: { kev: string; epss: string };
+  cves: ThreatIntelCve[];
+  entities: { id: string; name: string; open_vulnerabilities: number; kev_vulnerabilities: number; high_epss_vulnerabilities: number; max_epss: number | null; kev_cves: string[] }[];
+  vulnerabilities: ThreatIntelVulnerability[];
+  vulnerabilities_truncated?: boolean;
+  as_of?: string;
 }
 
 /** A validated prediction: produced only when its method passed a backtest on held-out history. */

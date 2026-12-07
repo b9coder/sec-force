@@ -6,7 +6,11 @@ injects realistic patterns the analytical capabilities are designed to surface.
 Usage:
     python -m secforce_shared.seed.generate_sample_data [--seed 42] [--as-of 2026-12-01] [--csv-dir ../data/sample_datasets]
 
-All names, organisations and identifiers are fictional. CVE identifiers are synthetic.
+All names and organisations are fictional. Most CVE identifiers are synthetic (CVE-yyyy-9xxxx). So that CISA KEV and
+FIRST EPSS enrichment can be shown on real intelligence, part of the CVE catalogue carries real CVEs that affect the
+product and version recorded for their component in `component_products` (the software inventory), with their NVD CVSS
+scores. A few are deliberately mismatched (a CVE for another product, or a version outside the affected range) to show
+that such findings are not enriched.
 """
 from __future__ import annotations
 
@@ -63,6 +67,120 @@ VULN_CATEGORIES = [
 ]
 COMPONENTS = ["web-framework", "java-logging-lib", "openssl", "app-server", "xml-parser", "image-library", "jdbc-driver",
               "os-kernel", "ssh-daemon", "json-parser", "template-engine", "auth-module"]
+# Software inventory: the product and installed version behind each scanner component (CPE vendor:product for NVD).
+COMPONENT_PRODUCTS = [
+    ("web-framework", "VMware", "Spring Framework", "5.3.17", "vmware", "spring_framework"),
+    ("java-logging-lib", "Apache", "Log4j", "1.2.17", "apache", "log4j"),
+    ("openssl", "OpenSSL", "OpenSSL", "1.0.1f", "openssl", "openssl"),
+    ("app-server", "Apache", "Tomcat", "8.5.20", "apache", "tomcat"),
+    ("xml-parser", "xmlsoft", "libxml2", "2.9.4", "xmlsoft", "libxml2"),
+    ("image-library", "ImageMagick", "ImageMagick", "6.9.3-9", "imagemagick", "imagemagick"),
+    ("jdbc-driver", "PostgreSQL", "PostgreSQL JDBC Driver", "42.2.18", "postgresql", "postgresql_jdbc_driver"),
+    ("os-kernel", "Linux", "Linux kernel", "5.10.0", "linux", "linux_kernel"),
+    ("ssh-daemon", "OpenBSD", "OpenSSH", "8.5p1", "openbsd", "openssh"),
+    ("json-parser", "FasterXML", "jackson-databind", "2.9.8", "fasterxml", "jackson-databind"),
+    ("template-engine", "Apache", "Commons Text", "1.9", "apache", "commons_text"),
+    ("auth-module", "Apache", "Shiro", "1.2.4", "apache", "shiro"),
+]
+# Real CVEs per component, in the order they replace synthetic catalogue entries of the same severity band:
+# (cve_id, NVD severity, NVD CVSS v3 base score, category, short name). Checked against NVD's affected versions;
+# the entries marked "not enriched" are deliberate mismatches.
+REAL_CVES: dict[str, list[tuple[str, str, float, str, str]]] = {
+    "web-framework": [
+        ("CVE-2022-22965", "critical", 9.8, "Remote Code Execution", "Spring4Shell: remote code execution via data binding"),
+        ("CVE-2016-1000027", "critical", 9.8, "Deserialization", "Java deserialization in HttpInvokerServiceExporter"),
+        ("CVE-2017-5638", "critical", 9.8, "Remote Code Execution", "Apache Struts Jakarta multipart parser RCE"),  # not enriched: Struts, not Spring
+        ("CVE-2023-20861", "medium", 6.5, "Missing Security Patch", "SpEL expression denial of service"),
+        ("CVE-2022-22950", "medium", 6.5, "Missing Security Patch", "SpEL expression denial of service"),  # not enriched: fixed in 5.3.17
+        ("CVE-2023-20863", "medium", 6.5, "Missing Security Patch", "Nested SpEL expression denial of service"),
+    ],
+    "java-logging-lib": [
+        ("CVE-2022-23302", "high", 8.8, "Deserialization", "JMSSink deserialization of untrusted data"),
+        ("CVE-2022-23307", "high", 8.8, "Deserialization", "Chainsaw deserialization of untrusted data"),
+    ],
+    "openssl": [
+        ("CVE-2014-0160", "high", 7.5, "Information Disclosure", "Heartbleed: TLS heartbeat memory disclosure"),
+        ("CVE-2016-2108", "critical", 9.8, "Missing Security Patch", "ASN.1 encoder memory corruption"),
+        ("CVE-2016-0705", "critical", 9.8, "Missing Security Patch", "DSA private key parsing double free"),
+        ("CVE-2014-0224", "high", 7.4, "Outdated TLS Library", "ChangeCipherSpec injection (man-in-the-middle)"),
+        ("CVE-2016-2105", "high", 7.5, "Missing Security Patch", "EVP_EncodeUpdate integer overflow"),
+        ("CVE-2016-2183", "high", 7.5, "Weak Cipher Suite", "SWEET32 birthday attack on 64-bit block ciphers"),
+        ("CVE-2016-2107", "medium", 5.9, "Outdated TLS Library", "AES-NI CBC padding oracle"),
+        ("CVE-2014-3566", "low", 3.4, "Outdated TLS Library", "POODLE: SSLv3 padding oracle"),
+        ("CVE-2015-4000", "low", 3.7, "Weak Cipher Suite", "Logjam: export-grade Diffie-Hellman downgrade"),
+    ],
+    "app-server": [
+        ("CVE-2017-12617", "high", 8.1, "Remote Code Execution", "JSP upload via HTTP PUT remote code execution"),
+        ("CVE-2020-9484", "high", 7.0, "Deserialization", "Session persistence deserialization"),
+        ("CVE-2022-29885", "high", 7.5, "Missing Security Patch", "EncryptInterceptor denial of service"),  # not enriched: affects 8.5.38+
+        ("CVE-2020-13935", "high", 7.5, "Missing Security Patch", "WebSocket frame length denial of service"),
+        ("CVE-2020-11996", "high", 7.5, "Missing Security Patch", "HTTP/2 request CPU exhaustion"),
+        ("CVE-2021-25329", "high", 7.0, "Deserialization", "Session persistence deserialization (incomplete fix)"),
+        ("CVE-2019-0232", "high", 8.1, "Remote Code Execution", "CGI servlet command injection on Windows"),
+        ("CVE-2018-1336", "high", 7.5, "Missing Security Patch", "UTF-8 decoder infinite loop"),
+        ("CVE-2019-0199", "high", 7.5, "Missing Security Patch", "HTTP/2 connection exhaustion"),
+        ("CVE-2020-1938", "critical", 9.8, "Remote Code Execution", "Ghostcat: AJP connector file read and inclusion"),
+        ("CVE-2025-24813", "critical", 9.8, "Remote Code Execution", "Partial PUT path equivalence remote code execution"),
+    ],
+    "xml-parser": [
+        ("CVE-2016-4658", "critical", 9.8, "Missing Security Patch", "XPointer range use-after-free"),
+        ("CVE-2023-29469", "medium", 6.5, "Missing Security Patch", "Hashing of empty dictionary strings"),
+        ("CVE-2023-39615", "medium", 6.5, "Missing Security Patch", "Crafted XML out-of-bounds read"),  # not enriched: affects 2.11.0 only
+        ("CVE-2017-9047", "high", 7.5, "Missing Security Patch", "xmlSnprintfElementContent buffer overflow"),
+        ("CVE-2022-40303", "high", 7.5, "Missing Security Patch", "Integer overflow with XML_PARSE_HUGE"),
+        ("CVE-2022-40304", "high", 7.8, "Missing Security Patch", "Dictionary corruption via entity reference cycles"),
+        ("CVE-2024-25062", "high", 7.5, "Missing Security Patch", "xmlTextReader use-after-free with XInclude"),
+        ("CVE-2021-3517", "high", 8.6, "Missing Security Patch", "xmlEncodeEntitiesInternal out-of-bounds read"),
+    ],
+    "image-library": [
+        ("CVE-2016-3714", "high", 8.4, "Remote Code Execution", "ImageTragick: command injection via delegates"),
+        ("CVE-2023-4863", "high", 8.8, "Remote Code Execution", "libwebp heap buffer overflow (Chromium WebP)"),  # not enriched: not ImageMagick
+        ("CVE-2016-3718", "medium", 5.5, "Server-Side Request Forgery", "Server-side request forgery via MVG and MSL"),
+        ("CVE-2016-3715", "medium", 5.5, "Path Traversal", "Arbitrary file deletion via the ephemeral pseudo protocol"),
+        ("CVE-2016-3717", "medium", 5.5, "Information Disclosure", "Local file read via the label pseudo protocol"),
+        ("CVE-2016-3716", "low", 3.3, "Path Traversal", "Arbitrary file move via the msl pseudo protocol"),
+    ],
+    "jdbc-driver": [
+        ("CVE-2022-21724", "critical", 9.8, "Remote Code Execution", "Unchecked class instantiation via connection properties"),
+        ("CVE-2024-1597", "critical", 9.8, "SQL Injection", "SQL injection in simple query mode"),
+        ("CVE-2022-31197", "high", 8.0, "SQL Injection", "SQL injection in ResultSet.refreshRow"),
+        ("CVE-2020-13692", "high", 7.7, "Information Disclosure", "XML external entity in PgSQLXML"),  # not enriched: fixed in 42.2.13
+        ("CVE-2022-41946", "medium", 5.5, "Information Disclosure", "Temporary file information disclosure"),
+    ],
+    "os-kernel": [
+        ("CVE-2024-1086", "high", 7.8, "Privilege Escalation", "nf_tables use-after-free privilege escalation"),
+        ("CVE-2022-0847", "high", 7.8, "Privilege Escalation", "Dirty Pipe: pipe buffer flag privilege escalation"),
+        ("CVE-2016-5195", "high", 7.0, "Privilege Escalation", "Dirty COW: copy-on-write race"),  # not enriched: fixed long before 5.10
+        ("CVE-2022-0185", "high", 8.4, "Privilege Escalation", "Filesystem context heap overflow"),
+        ("CVE-2021-22555", "high", 7.8, "Privilege Escalation", "Netfilter heap out-of-bounds write"),
+        ("CVE-2022-0492", "high", 7.8, "Privilege Escalation", "cgroups v1 release_agent container escape"),
+    ],
+    "ssh-daemon": [
+        ("CVE-2023-48795", "medium", 5.9, "Weak Cipher Suite", "Terrapin: SSH prefix truncation"),
+        ("CVE-2023-51385", "medium", 6.5, "Remote Code Execution", "OS command injection via user or host names"),
+        ("CVE-2023-51384", "medium", 5.5, "Insecure Default Configuration", "Destination constraints not applied to PKCS#11 keys"),  # not enriched: affects 8.9 to 9.5
+        ("CVE-2024-6387", "high", 8.1, "Remote Code Execution", "regreSSHion: signal handler race condition"),
+        ("CVE-2021-41617", "high", 7.0, "Privilege Escalation", "AuthorizedKeysCommand supplemental group privilege escalation"),
+        ("CVE-2023-38408", "critical", 9.8, "Remote Code Execution", "ssh-agent PKCS#11 remote code execution"),
+    ],
+    "json-parser": [
+        ("CVE-2019-14540", "critical", 9.8, "Deserialization", "Polymorphic typing deserialization (HikariConfig)"),
+        ("CVE-2019-14379", "critical", 9.8, "Deserialization", "Polymorphic typing deserialization (ehcache)"),
+        ("CVE-2020-36518", "high", 7.5, "Missing Security Patch", "Deeply nested JSON denial of service"),
+        ("CVE-2019-12086", "high", 7.5, "Deserialization", "Polymorphic typing information disclosure (MySQL driver)"),
+        ("CVE-2022-42003", "high", 7.5, "Missing Security Patch", "Deep wrapper array nesting denial of service"),
+        ("CVE-2022-42004", "high", 7.5, "Missing Security Patch", "Deeply nested arrays denial of service"),
+    ],
+    "template-engine": [
+        ("CVE-2022-42889", "critical", 9.8, "Remote Code Execution", "Text4Shell: string interpolation remote code execution"),
+    ],
+    "auth-module": [
+        ("CVE-2016-4437", "critical", 9.8, "Deserialization", "RememberMe cookie deserialization (default key)"),
+        ("CVE-2020-1957", "critical", 9.8, "Privilege Escalation", "Authentication bypass with Spring dynamic controllers"),
+        ("CVE-2020-11989", "critical", 9.8, "Privilege Escalation", "Authentication bypass via encoded slash"),
+        ("CVE-2020-17523", "critical", 9.8, "Privilege Escalation", "Authentication bypass via crafted request"),
+    ],
+}
 SLA_DAYS = {"critical": 15, "high": 30, "medium": 90, "low": 180}
 CRIT_LEVELS = ["critical", "high", "medium", "low"]
 
@@ -132,6 +250,20 @@ def gen_shared(c: Ctx) -> None:
 
 
 # ----------------------------------------------------------------------------- vulnerability management
+def _use_real_cves(cves: list[dict]) -> None:
+    """Give catalogue entries real CVEs of their component and severity band, in catalogue order. Uses no randomness,
+    so every other generated value is unchanged; only the id, title, category and CVSS score of those entries change."""
+    pending = {comp: list(items) for comp, items in REAL_CVES.items()}
+    for cve in cves:
+        cands = pending.get(cve["component"]) or []
+        pick = next((x for x in cands if x[1] == cve["severity"]), None)
+        if pick is None:
+            continue
+        cands.remove(pick)
+        cve_id, _, score, category, name = pick
+        cve.update(cve_id=cve_id, cvss=score, category=category, title=f"{name} ({cve['component']})")
+
+
 def gen_vulnerability(c: Ctx) -> None:
     r, now = c.rng, c.now
     teams = c.tables["teams"]
@@ -211,6 +343,8 @@ def gen_vulnerability(c: Ctx) -> None:
         comp = COMPONENTS[(i * 5) % len(COMPONENTS)]
         cves.append(dict(cve_id=f"CVE-{2023 + i % 3}-{90000 + i * 37}", title=f"{cat} in {comp}", category=cat,
                          component=comp, severity=sev, cvss=round(cvss, 1)))
+    _use_real_cves(cves)
+    c.tables["component_products"] = pd.DataFrame(COMPONENT_PRODUCTS, columns=["component", "vendor", "product", "version", "cpe_vendor", "cpe_product"])
     cve_df = pd.DataFrame(cves)
     widespread = list(cve_df.cve_id[:6])           # common vulnerability patterns
     emerging = list(cve_df[cve_df.severity.isin(["critical", "high"])].cve_id[-2:])  # emerging cluster in last 40 days
@@ -645,6 +779,7 @@ CREATE TABLE {SCHEMA}.applications (application_id text PRIMARY KEY, name text, 
 CREATE TABLE {SCHEMA}.servers (server_id text PRIMARY KEY, hostname text, os text, environment text, datacenter text, criticality text, ip_address text);
 CREATE TABLE {SCHEMA}.application_servers (application_id text REFERENCES {SCHEMA}.applications, server_id text REFERENCES {SCHEMA}.servers, PRIMARY KEY (application_id, server_id));
 CREATE TABLE {SCHEMA}.application_services (application_id text REFERENCES {SCHEMA}.applications, service_id text REFERENCES {SCHEMA}.business_services, PRIMARY KEY (application_id, service_id));
+CREATE TABLE {SCHEMA}.component_products (component text PRIMARY KEY, vendor text, product text, version text, cpe_vendor text, cpe_product text);
 CREATE TABLE {SCHEMA}.vulnerabilities (vulnerability_id text PRIMARY KEY, cve_id text, title text, category text, component text, severity text, cvss_score numeric(3,1),
   application_id text REFERENCES {SCHEMA}.applications, server_id text REFERENCES {SCHEMA}.servers, detected_at timestamptz, sla_due_at timestamptz,
   remediated_at timestamptz, status text, is_recurrence boolean, recurrence_of text, scanner text);
@@ -683,7 +818,7 @@ CREATE TABLE {SCHEMA}.remediation_actions (action_id text PRIMARY KEY, finding_i
 """
 
 LOAD_ORDER = ["teams", "business_services", "app_owners", "applications", "servers", "application_servers", "application_services",
-              "vulnerabilities", "remediations", "security_findings", "risk_exceptions", "users", "assets", "detection_rules", "threat_actors",
+              "component_products", "vulnerabilities", "remediations", "security_findings", "risk_exceptions", "users", "assets", "detection_rules", "threat_actors",
               "iocs", "security_incidents", "incident_assets", "security_alerts", "security_events", "vendor_companies", "vendors",
               "vendor_risk_history", "contracts", "vendor_services", "security_controls", "assessments", "vendor_findings", "remediation_actions"]
 
@@ -711,7 +846,9 @@ def load(c: Ctx, database_url: str, csv_dir: Path | None = None, reader_role: st
             if stmt.strip():
                 conn.execute(text(stmt))
         conn.execute(text(f"INSERT INTO {SCHEMA}.dataset_meta VALUES (:a, :s, now(), :n)"),
-                     dict(a=c.as_of, s=c.seed, n="Synthetic data generated by SecForce. All names and identifiers are fictional."))
+                     dict(a=c.as_of, s=c.seed, n=("Synthetic data generated by SecForce. All names are fictional. Most CVE identifiers are synthetic; part of the "
+                            "CVE catalogue uses real CVEs that affect the inventory's products (see component_products) so KEV and EPSS "
+                            "enrichment can be shown on real intelligence.")))
     counts = {}
     for name in LOAD_ORDER:
         df = c.tables[name]
