@@ -245,6 +245,9 @@ class Investigation(Base):
     duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # one ordered record of the plan, its execution and its output (agents/trail.py), built when the run finishes
     trail: Mapped[dict | None] = mapped_column(JSONB, nullable=True, deferred=True)
+    # a drill-down run (mode "drilldown") belongs to a signal's investigation branch and to the analysis it started from
+    branch_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    parent_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
 
     steps: Mapped[list["InvestigationStep"]] = relationship(
         cascade="all, delete-orphan", order_by="InvestigationStep.seq"
@@ -280,6 +283,65 @@ class Insight(Base):
     trend_direction: Mapped[str | None] = mapped_column(String(20), nullable=True)
     payload: Mapped[dict] = mapped_column(JSONB, default=dict)  # full card: metrics, trend, evidence, sql, ...
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    # signals found while investigating another signal: the parent, the branch and the original analysis
+    parent_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    branch_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    root_investigation_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+
+
+class SignalEvidence(Base):
+    """A signal's evidence package: enough to explain, reproduce and extend the finding without copying raw datasets."""
+    __tablename__ = "signal_evidence"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True, default=lambda: new_id("evp"))
+    signal_id: Mapped[str] = mapped_column(ForeignKey("insights.id", ondelete="CASCADE"), unique=True, index=True)
+    investigation_id: Mapped[str] = mapped_column(String(40), index=True)
+    domain: Mapped[str] = mapped_column(String(64), default="")
+    entity_key: Mapped[str] = mapped_column(String(120), default="")  # application | server | vulnerability.component | ...
+    entities: Mapped[list] = mapped_column(JSONB, default=list)  # [{id, name, type, metrics}]
+    record_ref: Mapped[dict] = mapped_column(JSONB, default=dict)  # how to fetch the supporting records again
+    metrics: Mapped[list] = mapped_column(JSONB, default=list)  # observed values with baselines
+    time_window: Mapped[dict] = mapped_column(JSONB, default=dict)
+    filters: Mapped[dict] = mapped_column(JSONB, default=dict)
+    detection: Mapped[dict] = mapped_column(JSONB, default=dict)  # criteria, thresholds, capability, playbook, methodology
+    queries: Mapped[list] = mapped_column(JSONB, default=list)  # references: purpose, sql, params, tables, rows
+    provenance: Mapped[dict] = mapped_column(JSONB, default=dict)  # data sources, as_of, row counts, how discovered
+    versions: Mapped[dict] = mapped_column(JSONB, default=dict)  # capability, playbook, metrics, security context, ontology
+    statements: Mapped[dict] = mapped_column(JSONB, default=dict)  # {facts, interpretations, hypotheses}
+    sample: Mapped[dict] = mapped_column(JSONB, default=dict)  # capped evidence rows (the full set is re-fetched on demand)
+    completeness: Mapped[float] = mapped_column(Float, default=1.0)
+    confidence: Mapped[float] = mapped_column(Float, default=0.5)
+    fingerprint: Mapped[str] = mapped_column(String(64), default="")
+    revalidation: Mapped[dict] = mapped_column(JSONB, default=dict)  # last check: status, at, changes
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class InvestigationBranch(Base, TimestampMixin):
+    """One signal's line of investigation inside a conversation; runs on other signals never touch it."""
+    __tablename__ = "investigation_branches"
+    __table_args__ = (UniqueConstraint("conversation_id", "signal_id", name="uq_branch_conversation_signal"),)
+    id: Mapped[str] = mapped_column(String(40), primary_key=True, default=lambda: new_id("br"))
+    conversation_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    signal_id: Mapped[str] = mapped_column(ForeignKey("insights.id", ondelete="CASCADE"), index=True)
+    root_investigation_id: Mapped[str] = mapped_column(String(40), index=True)
+    title: Mapped[str] = mapped_column(Text, default="")
+    entity_key: Mapped[str] = mapped_column(String(120), default="")
+    entity_ids: Mapped[list] = mapped_column(JSONB, default=list)
+    status: Mapped[str] = mapped_column(String(20), default="open")
+    turns: Mapped[int] = mapped_column(Integer, default=0)
+    last_question: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[str] = mapped_column(String(200), default="user")
+
+
+class SignalLink(Base):
+    """How two signals relate: child_of (found while investigating the parent), overlaps or associated_with (never causal)."""
+    __tablename__ = "signal_links"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    from_signal_id: Mapped[str] = mapped_column(ForeignKey("insights.id", ondelete="CASCADE"), index=True)
+    to_signal_id: Mapped[str] = mapped_column(ForeignKey("insights.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    basis: Mapped[dict] = mapped_column(JSONB, default=dict)
+    investigation_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class InsightFeedback(Base):

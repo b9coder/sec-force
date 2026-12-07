@@ -64,7 +64,7 @@ def _stream(work: Callable[[Callable[[str, dict], None]], dict[str, Any]]) -> St
 def _message_meta(result: dict[str, Any]) -> dict[str, Any]:
     keys = ("investigation_id", "status", "insights", "follow_ups", "adhoc", "domains", "entities", "relationships", "capabilities",
             "blocked_capabilities", "data_sources", "plan", "errors", "duration_ms", "query_count", "views", "focus", "analysis",
-            "domain_scope", "cross_domain_suggestions", "question", "basis_focus", "findings", "plan_view", "has_trail")
+            "domain_scope", "cross_domain_suggestions", "question", "basis_focus", "findings", "plan_view", "has_trail", "drilldown", "branches")
     return _safe({k: result.get(k) for k in keys})
 
 
@@ -116,6 +116,25 @@ def _previous(c: Conversation) -> dict[str, Any] | None:
     return None
 
 
+def _investigation_context(c: Conversation) -> dict[str, Any]:
+    """Which signal the user is investigating (its branch) and what the latest answer showed, for resolving references."""
+    latest, active = None, None
+    for m in sorted(c.messages, key=lambda m: m.created_at, reverse=True):
+        if m.role != "assistant":
+            continue
+        meta = m.meta or {}
+        sig = ((meta.get("drilldown") or {}).get("signal") or {}).get("id")
+        if latest is None:
+            latest = ("drilldown" if meta.get("drilldown") else "views" if meta.get("views") else
+                      "records" if (meta.get("focus") or {}).get("entity_type") == "records" else "analysis" if meta.get("insights") else "other")
+        if sig:
+            active = sig
+            break
+        if meta.get("insights") and not meta.get("drilldown"):
+            break  # a newer analysis ends the previous branch as the default reference
+    return {"active_signal_id": active, "latest": latest}
+
+
 def _last_focus(c: Conversation) -> dict[str, Any] | None:
     """The entities the latest answer was about, so "these", "it" or "the second one" can refer to them."""
     latest = True
@@ -134,19 +153,20 @@ def _last_focus(c: Conversation) -> dict[str, Any] | None:
 def send_message(cid: str, body: ChatIn, db: Session = Depends(get_db), who: Actor = Depends(current_actor)):
     if not db.get(Conversation, cid):
         raise HTTPException(404, "Conversation not found")
-    return chat_turn(db, cid, body.content, body.domain, who, fresh=body.fresh)
+    return chat_turn(db, cid, body.content, body.domain, who, fresh=body.fresh, signal_id=body.signal_id)
 
 
 def chat_turn(db: Session, cid: str, content: str, domain: str | None, who: Actor, *, user_meta: dict[str, Any] | None = None,
               lookback_days: int | None = None, prelude: list[tuple[str, dict]] | None = None,
-              on_finish: Callable[[Session, dict[str, Any] | None], None] | None = None, fresh: bool = False) -> StreamingResponse:
+              on_finish: Callable[[Session, dict[str, Any] | None], None] | None = None, fresh: bool = False,
+              signal_id: str | None = None) -> StreamingResponse:
     """One chat turn: store the user's message, run the LangGraph investigation, store and stream the answer.
 
     The only way questions reach the agent from the chat UI. Prompt Library executions call this too (with `user_meta`
     pointing at the prompt version and `on_finish` recording the outcome), so they get the same planning and governance.
     """
     c = db.get(Conversation, cid)
-    user_msg = Message(conversation_id=cid, role="user", content=content, meta=user_meta or {})
+    user_msg = Message(conversation_id=cid, role="user", content=content, meta={**(user_meta or {}), **({"signal_id": signal_id} if signal_id else {})})
     db.add(user_msg)
     if c.title == "New conversation":
         c.title = content[:80]
@@ -154,6 +174,10 @@ def chat_turn(db: Session, cid: str, content: str, domain: str | None, who: Acto
     db.commit()
     domains = [domain] if domain and domain != "all" else None
     context = {"focus": None if fresh else _last_focus(c), "role": who.role, "user": who.user}  # fresh: the user cleared the working set
+    if not fresh:
+        context["investigation"] = _investigation_context(c)  # signals in the conversation can be investigated in any order
+    if signal_id:
+        context["signal_id"] = signal_id
     question = content
     previous = None if fresh else _previous(c)
     if previous:
@@ -317,6 +341,45 @@ def retrieve_metric(body: dict[str, Any]):
 @router.get("/metrics/{key}")
 def describe_metric(key: str):
     return agent_client.describe_metric(key)
+
+
+# ----------------------------------------------------------------------------- signal investigation
+@router.get("/signals/{signal_id}")
+def get_signal(signal_id: str):
+    """A signal, its evidence package, parent, child signals and links."""
+    return agent_client.signal_detail(signal_id)
+
+
+@router.get("/signals/{signal_id}/records")
+def signal_records(signal_id: str, page: int = 1, page_size: int = 25, sort: str | None = None, descending: bool = False, ids: str | None = None):
+    """The supporting records of a signal, a page at a time."""
+    return agent_client.signal_records(signal_id, page=page, page_size=page_size, sort=sort, descending=descending, ids=ids)
+
+
+@router.post("/signals/{signal_id}/revalidate")
+def revalidate_signal(signal_id: str):
+    return agent_client.revalidate_signal(signal_id)
+
+
+@router.post("/signals/{signal_id}/investigate")
+def investigate_signal(signal_id: str, body: dict[str, Any], db: Session = Depends(get_db), who: Actor = Depends(current_actor)):
+    """Start or continue a signal's investigation branch in a conversation (a chat turn about that signal)."""
+    cid = body.get("conversation_id")
+    if not cid or not db.get(Conversation, cid):
+        raise HTTPException(404, "Conversation not found")
+    ins = db.get(Insight, signal_id)
+    if ins is None:
+        raise HTTPException(404, "Signal not found")
+    question = (body.get("question") or "").strip() or f"Investigate this signal further: “{ins.title}”"
+    return chat_turn(db, cid, question, None, who, signal_id=signal_id)
+
+
+@router.get("/chat/conversations/{cid}/branches")
+def conversation_branches(cid: str, db: Session = Depends(get_db)):
+    """The conversation's investigation branches, one per investigated signal, with their runs."""
+    if not db.get(Conversation, cid):
+        raise HTTPException(404, "Conversation not found")
+    return agent_client.conversation_branches(cid)
 
 
 # ----------------------------------------------------------------------------- insights

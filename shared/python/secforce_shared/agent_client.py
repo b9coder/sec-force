@@ -166,3 +166,20 @@ def retrieve_metric(request: dict[str, Any]) -> dict[str, Any]:
 
 def describe_metric(key: str) -> dict[str, Any]:
     return call("GET", f"/v1/metrics/{key}", timeout=30)
+
+
+# ----------------------------------------------------------------------------- signal investigation
+def signal_detail(signal_id: str) -> dict[str, Any]:
+    return call("GET", f"/v1/signals/{signal_id}")
+
+
+def signal_records(signal_id: str, **params: Any) -> dict[str, Any]:
+    return call("GET", f"/v1/signals/{signal_id}/records", params={k: v for k, v in params.items() if v is not None}, timeout=60)
+
+
+def revalidate_signal(signal_id: str) -> dict[str, Any]:
+    return call("POST", f"/v1/signals/{signal_id}/revalidate", timeout=120)
+
+
+def conversation_branches(conversation_id: str) -> list[dict[str, Any]]:
+    return call("GET", f"/v1/conversations/{conversation_id}/branches")

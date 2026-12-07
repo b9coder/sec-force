@@ -245,6 +245,59 @@ def retrieve_metric(body: MetricRequestIn, db=Depends(get_db)):
         return JSONResponse(status_code=400, content={"detail": str(e)})
 
 
+# ----------------------------------------------------------------------------- signal investigation
+@app.get("/v1/signals/{signal_id}")
+def signal_detail(signal_id: str, db=Depends(get_db)):
+    """A signal with its evidence package, parent, child signals and links to other signals."""
+    from secforce_agent.investigation.runner import signal_detail as detail
+
+    out = detail(db, signal_id)
+    if out is None:
+        return JSONResponse(status_code=404, content={"detail": "signal not found"})
+    return safe(out)
+
+
+@app.get("/v1/signals/{signal_id}/records")
+def signal_records(signal_id: str, page: int = 1, page_size: int = 25, sort: str | None = None, descending: bool = False, ids: str | None = None,
+                   db=Depends(get_db)):
+    """The records behind a signal, fetched again through the governed metric service, a page at a time."""
+    from secforce_agent.investigation import evidence
+    from secforce_shared.data_access.executor import QueryExecutor
+    from secforce_shared.studio.metrics import MetricError
+
+    pkg = evidence.package_for(db, signal_id)
+    if pkg is None:
+        return JSONResponse(status_code=404, content={"detail": "this signal has no evidence package"})
+    try:
+        return safe(evidence.records(db, QueryExecutor(db, max_queries=10), pkg, ids=[i for i in (ids or "").split(",") if i] or None,
+                                     page=page, page_size=min(max(page_size, 1), 200), sort=sort, descending=descending))
+    except MetricError as e:
+        return JSONResponse(status_code=400, content={"detail": str(e)})
+
+
+@app.post("/v1/signals/{signal_id}/revalidate")
+def signal_revalidate(signal_id: str, db=Depends(get_db)):
+    """Re-run the detection behind a signal on its original window: reproduced, changed or unavailable."""
+    from secforce_agent.agents.runner import _runtime
+    from secforce_agent.investigation import evidence
+    from secforce_shared.models import Insight
+
+    pkg, ins = evidence.package_for(db, signal_id), db.get(Insight, signal_id)
+    if pkg is None or ins is None:
+        return JSONResponse(status_code=404, content={"detail": "signal or evidence package not found"})
+    out = evidence.revalidate(db, _runtime(db, None), pkg, ins)
+    db.commit()
+    return safe(out)
+
+
+@app.get("/v1/conversations/{conversation_id}/branches")
+def conversation_branches(conversation_id: str, db=Depends(get_db)):
+    """The investigation branches of a conversation: one per investigated signal, with its runs."""
+    from secforce_agent.investigation.runner import branches
+
+    return safe(branches(db, conversation_id))
+
+
 @app.get("/v1/metrics/{key}")
 def describe_metric(key: str, db=Depends(get_db)):
     """What can be asked of a published metric: outputs, dimensions, periods, filter parameters and its source."""

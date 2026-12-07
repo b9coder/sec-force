@@ -9,6 +9,8 @@ import type { ChatMessage, Conversation, MessageMeta, PromptItem } from "@shared
 import { Button, NativeSelect, Textarea, Tip } from "@shared/components/ui";
 import { cn, timeAgo } from "@shared/lib/utils";
 import { AssistantMessage, LiveProgress, type LiveState, emptyLive, reduceLive } from "./parts";
+import { BranchBar } from "@shared/components/investigation/SignalDrilldown";
+import type { SignalBranch } from "@shared/types";
 import { PromptLauncher } from "@shared/components/prompts/PromptLauncher";
 import { resolvePromptText } from "@shared/lib/prompts";
 
@@ -77,12 +79,19 @@ export default function ChatPage() {
     }
   }
 
-  async function send(text?: string) {
+  async function send(text?: string, signalId?: string | null) {
     const content = (text ?? input).trim();
     if (!content || busy) return;
     setInput("");
     const cid = await ensureConversation();
-    await runStream(`/api/chat/conversations/${cid}/messages`, { content, domain, fresh: scopeCleared }, content, cid);
+    // a selected investigation branch, or an explicit Investigate action, names the signal the question is about
+    const sid = signalId ?? (text === undefined ? branchSignal : null);
+    await runStream(`/api/chat/conversations/${cid}/messages`, { content, domain, fresh: scopeCleared, ...(sid ? { signal_id: sid } : {}) }, content, cid);
+  }
+
+  function investigate(signalId: string, title: string) {
+    setBranchSignal(signalId);
+    send(`Investigate “${title}”`, signalId);
   }
 
   /** A Prompt Library prompt goes through the same chat workflow as a typed question (POST /api/prompts/{id}/execute). */
@@ -112,6 +121,16 @@ export default function ChatPage() {
   }
 
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
+  // the investigation branches: the latest answer carries them; otherwise they are read for the conversation
+  const metaBranches = [...messages].reverse().find((m) => m.meta?.branches)?.meta?.branches;
+  const branchQ = useQuery({
+    queryKey: ["branches", conversationId, messages.length],
+    queryFn: () => api.get<SignalBranch[]>(`/api/chat/conversations/${conversationId}/branches`),
+    enabled: !!conversationId && !metaBranches,
+  });
+  const branches = metaBranches ?? branchQ.data ?? [];
+  const [branchSignal, setBranchSignal] = React.useState<string | null>(null);
+  React.useEffect(() => setBranchSignal(null), [conversationId]);
   // the records the latest answer returned: follow-ups ("analyze these", "only the overdue ones") apply to them until cleared
   const workingSet = lastAssistant?.meta?.focus?.entity_type === "records" ? lastAssistant.meta.focus : null;
   const [clearedFor, setClearedFor] = React.useState<string | null>(null);
@@ -204,6 +223,7 @@ export default function ChatPage() {
                   isLast={m.id === lastAssistant?.id}
                   onFollowUp={(q) => send(q)}
                   onApprove={(id, ok) => approve(id, ok)}
+                  onInvestigate={investigate}
                 />
               ),
             )}
@@ -214,6 +234,7 @@ export default function ChatPage() {
         </div>
 
         <div className="border-t bg-white px-5 py-3">
+          <BranchBar branches={branches} activeId={branchSignal} onSelect={setBranchSignal} />
           {workingSet && (
             <div className="mx-auto mb-2 flex max-w-4xl items-center gap-2 text-[12px]" data-testid="working-set">
               <Crosshair className={cn("size-3.5", scopeCleared ? "text-slate-400" : "text-blue-600")} />

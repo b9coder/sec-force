@@ -48,6 +48,14 @@ def start_investigation(db: Session, *, mode: str, question: str = "", initiated
                         scope_ids: list[str] | None = None, context: dict[str, Any] | None = None,
                         emit: Emit | None = None) -> dict[str, Any]:
     rt = _runtime(db, emit)
+    if mode == "interactive" and not capability_ids:
+        # a follow-up about a signal already in the conversation: a targeted, evidence-backed investigation in its branch
+        from secforce_agent.investigation import runner as signal_investigation
+
+        resolution = signal_investigation.route(db, question, context, conversation_id)
+        if resolution:
+            return signal_investigation.run(db, rt, question=question, resolution=resolution, conversation_id=conversation_id,
+                                            context=context, initiated_by=initiated_by)
     inv = Investigation(mode=mode, question=question, initiated_by=initiated_by, conversation_id=conversation_id, job_id=job_id,
                         status="running", llm_provider=f"{rt['llm'].provider}:{rt['llm'].model}")
     db.add(inv)
@@ -133,10 +141,12 @@ def _finalise(db: Session, inv: Investigation, state: dict[str, Any], ms: int) -
         row = Insight(investigation_id=inv.id, capability_id=s.get("capability_id"), domain=s.get("domain") or "unknown",
                       title=s["title"][:2000], summary=s.get("summary", ""), severity=s.get("severity", "medium"),
                       confidence=float(s.get("confidence", 0.5)), classification=s.get("classification", "potential"),
-                      priority_score=float(s.get("priority", 0)), trend_direction=_trend_dir(s), payload=_safe(s))
+                      priority_score=float(s.get("priority", 0)), trend_direction=_trend_dir(s), payload=_safe(s),
+                      root_investigation_id=inv.id)
         db.add(row)
         db.flush()
         insights_out.append({**s, "id": row.id, "investigation_id": inv.id})
+    _evidence_packages(db, inv, state, insights_out)
     inv.domains = [d["key"] for d in state.get("domains", [])]
     inv.capabilities = [{"id": c["id"], "name": c["name"]} for c in state.get("capabilities", [])]
     inv.entities = [{"key": e["key"], "name": e["name"]} for e in state.get("entities", [])]
@@ -173,6 +183,24 @@ def _finalise(db: Session, inv: Investigation, state: dict[str, Any], ms: int) -
                                 "ids": [str(e["id"]) for e in i.get("affected_entities") or [] if e.get("id")][:50]}
                                for i in insights_out if i.get("classification") != "hypothesis"][:8]),
             "plan_view": _safe(_plan_view(db, state)), "has_trail": inv.trail is not None}
+
+
+def _evidence_packages(db: Session, inv: Investigation, state: dict[str, Any], insights: list[dict[str, Any]]) -> None:
+    """Every signal gets an evidence package, so it can be investigated, explained and re-checked later."""
+    if not insights:
+        return
+    from secforce_agent.investigation import catalog, evidence
+
+    onto = OntologyService(db)
+    catalogs: dict[str, list[dict[str, Any]]] = {}
+    for s in insights:
+        try:
+            with db.begin_nested():
+                cat = catalogs.setdefault(s.get("domain") or "", catalog.metric_catalog(db, s.get("domain")))
+                evidence.build_package(db, onto, s, investigation_id=inv.id, state=state, catalog=cat)
+        except Exception:  # an evidence package is additive: never fail the answer because of it
+            log.exception("Could not build the evidence package of signal %s", s.get("id"))
+    db.flush()
 
 
 def _plan_view(db: Session, state: dict[str, Any]) -> dict[str, Any] | None:

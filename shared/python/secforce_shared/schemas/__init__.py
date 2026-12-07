@@ -126,6 +126,7 @@ class ChatIn(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
     domain: str | None = None
     fresh: bool = False  # ignore the previous answer's focus / working set
+    signal_id: str | None = None  # "Investigate further" on a signal: the follow-up is about this signal
 
 
 class DiscoveryIn(BaseModel):

@@ -400,6 +400,8 @@ export interface Insight {
   as_of?: string;
   created_at?: string;
   feedback?: { rating: string; comment: string; created_at: string }[];
+  entity_key?: string;
+  parent_signal?: { id: string; title: string } | null;
 }
 
 export interface AdhocResult {
@@ -438,6 +440,94 @@ export interface MessageMeta {
   plan_view?: PlanView | null;
   question?: string;
   has_trail?: boolean;
+  /** a follow-up about one signal: its evidence-backed investigation inside the signal's branch */
+  drilldown?: Drilldown | null;
+  /** the conversation's investigation branches, one per investigated signal */
+  branches?: SignalBranch[];
+}
+
+/* ---------------------------------------------------------------- signal investigation */
+export interface DrilldownStep {
+  id: string;
+  kind: string;
+  title: string;
+  status: string;
+  detail?: string;
+  metric?: string;
+  target?: string;
+}
+export interface DrilldownTable {
+  title: string;
+  kind: "measure" | "breakdown" | "trend" | "related" | "relation" | string;
+  columns: string[];
+  rows: Record<string, any>[];
+  target?: string;
+  total?: number;
+  unit?: string;
+}
+export interface SignalLinkView {
+  from: string;
+  to: string;
+  kind: "child_of" | "overlaps" | "associated_with" | string;
+  strong?: boolean;
+  basis: { statement?: string; causal?: boolean; [k: string]: any };
+}
+export interface SignalRecords {
+  source: string;
+  columns: string[];
+  rows: Record<string, any>[];
+  pagination?: { page: number; page_size: number; total: number; pages?: number };
+}
+export interface Drilldown {
+  clarify?: { text: string; options: { id: string; title: string }[] };
+  signal?: {
+    id: string;
+    title: string;
+    severity?: string;
+    classification?: string;
+    entity_key: string;
+    entity_label: string;
+    entity_count: number;
+    entities: { id: string; name: string }[];
+    parent?: { id: string; title: string } | null;
+    investigation_id?: string;
+  };
+  others?: { id: string; title: string; entity_label: string }[];
+  branch?: { id: string; title?: string; turns: number; new?: boolean; root_investigation_id?: string } | null;
+  mode?: string;
+  plan?: DrilldownStep[];
+  revalidation?: { status: string; detail?: string; moved?: any[]; checked_at?: string } | null;
+  sections?: { facts: string[]; interpretations: string[]; hypotheses: string[]; gaps: string[] };
+  tables?: DrilldownTable[];
+  records?: SignalRecords | null;
+  children?: { id: string; title: string; classification: string }[];
+  links?: SignalLinkView[];
+  validation?: { gaps?: string[]; [k: string]: any } | null;
+  package_id?: string;
+  time_window?: { start?: string; end?: string; lookback_days?: number } | null;
+  detection?: { capability_id?: string; capability_name?: string; criteria?: string; rule?: string; type?: string } | null;
+  stopped?: string | null;
+}
+export interface SignalBranch {
+  id: string;
+  signal_id: string;
+  title: string;
+  entity_key: string;
+  entity_count: number;
+  turns: number;
+  status: string;
+  last_question?: string;
+  child_signals: number;
+  root_investigation_id?: string;
+  updated_at?: string;
+  runs: { investigation_id: string; question: string; status: string; at?: string }[];
+}
+export interface SignalDetail {
+  signal: { id: string; title: string; summary?: string; parent_id?: string; branch_id?: string; root_investigation_id?: string; [k: string]: any };
+  evidence: Record<string, any> | null;
+  parent: { id: string; title: string } | null;
+  children: { id: string; title: string; classification: string; severity?: string }[];
+  links: (SignalLinkView & { other_title?: string })[];
 }
 
 /* ---------------------------------------------------------------- domain-first analysis */

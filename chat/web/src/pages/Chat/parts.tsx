@@ -13,6 +13,7 @@ import { DataTable, DomainBadge, SqlBlock } from "@shared/components/common";
 import { InsightList } from "@shared/components/insights/InsightCard";
 import { ExplorationViewCard } from "@shared/components/exploration/ExplorationViews";
 import { SecurityContextPanel } from "@shared/components/context/SecurityContext";
+import { DrilldownPanel } from "@shared/components/investigation/SignalDrilldown";
 import { cn, msToHuman } from "@shared/lib/utils";
 import { AppLink } from "@shared/lib/apps";
 
@@ -107,12 +108,15 @@ export function AssistantMessage({
   isLast,
   onFollowUp,
   onApprove,
+  onInvestigate,
 }: {
   message: ChatMessage;
   busy: boolean;
   isLast: boolean;
   onFollowUp: (q: string) => void;
   onApprove: (investigationId: string, approved: boolean) => void;
+  /** investigate one signal further, by id (the signal card's Investigate action, a clarification option) */
+  onInvestigate?: (signalId: string, title: string) => void;
 }) {
   const m = message.meta ?? {};
   const insights: Insight[] = m.insights ?? [];
@@ -124,7 +128,10 @@ export function AssistantMessage({
   const [head, rest] = splitAnalysis(message.content ?? "");
   // expansions to other domains are offered in the domain banner, as an explicit choice
   const offered = new Set((m.cross_domain_suggestions ?? []).map((s) => s.question));
-  const followUps = (m.follow_ups ?? []).filter((q) => !offered.has(q));
+  const drill = m.drilldown;
+  // clarification options are shown as signal buttons in the drill-down panel
+  const followUps = drill?.clarify ? [] : (m.follow_ups ?? []).filter((q) => !offered.has(q));
+  const investigate = onInvestigate && !busy ? (i: Insight) => onInvestigate(i.id!, i.title) : undefined;
   return (
     <div className="flex gap-3">
       <AgentAvatar />
@@ -166,6 +173,8 @@ export function AssistantMessage({
           </div>
         )}
 
+        {drill && <DrilldownPanel drilldown={drill} busy={busy} onInvestigate={onInvestigate} />}
+
         {!awaiting && <AnalysisPanel analysis={m.analysis} governance={false} />}
 
         {(m.views ?? []).map((v, i) => (
@@ -176,13 +185,16 @@ export function AssistantMessage({
 
         {!awaiting && !m.views?.length && <SecurityContextPanel block={m.analysis?.security_context} />}
 
-        {confirmed.length > 0 && <InsightList insights={confirmed} expandFirst />}
+        {drill?.signal && (confirmed.length > 0 || hypotheses.length > 0) && (
+          <div className="flex items-center gap-2 pt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">New signals found in this investigation</div>
+        )}
+        {confirmed.length > 0 && <InsightList insights={confirmed} expandFirst={!drill} onInvestigate={investigate} />}
         {hypotheses.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center gap-2 pt-1 text-xs font-semibold uppercase tracking-wide text-violet-700">
               <Sparkles className="size-3.5" /> Cross-domain hypotheses to validate
             </div>
-            <InsightList insights={hypotheses} />
+            <InsightList insights={hypotheses} onInvestigate={investigate} />
           </div>
         )}
 

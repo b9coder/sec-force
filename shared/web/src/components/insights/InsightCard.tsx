@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
 import {
-  BarChart3, BookOpen, ChevronDown, Brain, Database, FlaskConical, GitBranch, Lightbulb, ListChecks, MessageSquare, Network, Route, Sigma, Table2, Target, ThumbsDown, ThumbsUp, TrendingDown, TrendingUp, TriangleAlert, Users, Workflow,
+  BarChart3, BookOpen, Search, CornerLeftUp, ChevronDown, Brain, Database, FlaskConical, GitBranch, Lightbulb, ListChecks, MessageSquare, Network, Route, Sigma, Table2, Target, ThumbsDown, ThumbsUp, TrendingDown, TrendingUp, TriangleAlert, Users, Workflow,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@shared/services/api";
@@ -102,7 +102,55 @@ export function TrendPill({ insight }: { insight: Insight }) {
   );
 }
 
-export function InsightCard({ insight, defaultExpanded = false, index }: { insight: Insight; defaultExpanded?: boolean; index?: number }) {
+/** The affected entities at a glance: how many, and the first few by name. */
+export function EntityPreview({ insight }: { insight: Insight }) {
+  const ents = insight.affected_entities ?? [];
+  const n = insight.affected_count ?? ents.length;
+  if (!n) return null;
+  const kind = (insight.entity_key ?? insight.entity_type ?? ents[0]?.type ?? "entity").split(".").pop()!.replace(/_/g, " ");
+  const shown = ents.slice(0, 4).map((e) => e.name).filter(Boolean);
+  return (
+    <div data-testid="entity-preview" className="mt-2 flex flex-wrap items-center gap-1 text-[11.5px] text-slate-600">
+      <Users className="size-3.5 text-slate-400" />
+      <span className="font-medium text-slate-700">
+        {n} {n === 1 ? kind : kind.endsWith("s") ? kind : `${kind}s`}
+      </span>
+      {shown.map((nm) => (
+        <span key={nm} className="rounded border bg-slate-50 px-1.5 py-px text-slate-600">
+          {nm}
+        </span>
+      ))}
+      {n > shown.length && <span className="text-slate-400">+{n - shown.length} more</span>}
+    </div>
+  );
+}
+
+/** One line on what the finding rests on: the detection, the window, the evidence rows and the queries. */
+function EvidenceSummary({ insight }: { insight: Insight }) {
+  const i = insight;
+  const parts = [
+    i.capability_id ? `Detected by ${i.capability_id}` : i.capability_name ? i.capability_name : null,
+    i.time_period?.start ? `${i.time_period.start} → ${i.time_period.end}` : i.time_period?.lookback_days ? `last ${i.time_period.lookback_days} days` : null,
+    plural(i.evidence?.row_count, "evidence row", "evidence rows"),
+    plural(i.sql?.length, "governed query", "governed queries"),
+    (i.data_sources ?? []).length ? (i.data_sources ?? []).join(", ") : null,
+  ].filter(Boolean);
+  if (!parts.length) return null;
+  return <p data-testid="evidence-summary" className="mt-1.5 text-[11px] text-muted-foreground">Evidence: {parts.join(" · ")}</p>;
+}
+
+export function InsightCard({
+  insight,
+  defaultExpanded = false,
+  index,
+  onInvestigate,
+}: {
+  insight: Insight;
+  defaultExpanded?: boolean;
+  index?: number;
+  /** starts (or continues) the evidence-backed investigation of this signal */
+  onInvestigate?: (insight: Insight) => void;
+}) {
   const i = insight;
   const ev = i.evidence ?? { columns: [], rows: [], row_count: 0, calculations: [] };
   const [details, setDetails] = React.useState(false);
@@ -134,7 +182,14 @@ export function InsightCard({ insight, defaultExpanded = false, index }: { insig
           </span>
         </div>
         <h3 className="mt-2 text-[14.5px] font-semibold leading-snug text-slate-900">{i.title}</h3>
+        {i.parent_signal && (
+          <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
+            <CornerLeftUp className="size-3" /> Found while investigating “{i.parent_signal.title}”
+          </p>
+        )}
         <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{i.summary}</p>
+        <EntityPreview insight={i} />
+        <EvidenceSummary insight={i} />
         {i.metrics?.length > 0 && (
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {i.metrics.slice(0, 4).map((m) => (
@@ -280,6 +335,12 @@ export function InsightCard({ insight, defaultExpanded = false, index }: { insig
       <Footer
         insight={i}
         left={
+          <>
+          {onInvestigate && i.id && (
+            <Button size="sm" variant="outline" className="mr-2 h-6 text-[11.5px]" onClick={() => onInvestigate(i)}>
+              <Search className="size-3.5" /> Investigate
+            </Button>
+          )}
           <button
             type="button"
             aria-expanded={details}
@@ -291,17 +352,18 @@ export function InsightCard({ insight, defaultExpanded = false, index }: { insig
             {detailCount && <span className="truncate text-slate-400">({detailCount})</span>}
             <ChevronDown className={cn("size-3.5 shrink-0 transition-transform", !details && "-rotate-90")} />
           </button>
+          </>
         }
       />
     </div>
   );
 }
 
-export function InsightList({ insights, expandFirst }: { insights: Insight[]; expandFirst?: boolean }) {
+export function InsightList({ insights, expandFirst, onInvestigate }: { insights: Insight[]; expandFirst?: boolean; onInvestigate?: (insight: Insight) => void }) {
   return (
     <div className="space-y-3">
       {insights.map((x, k) => (
-        <InsightCard key={x.id ?? k} insight={x} index={k} defaultExpanded={expandFirst && k === 0} />
+        <InsightCard key={x.id ?? k} insight={x} index={k} defaultExpanded={expandFirst && k === 0} onInvestigate={onInvestigate} />
       ))}
     </div>
   );

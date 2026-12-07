@@ -110,7 +110,12 @@ ordinals. See [conversational-exploration.md](conversational-exploration.md) for
 | POST | `/api/chat/conversations` | Create Conversation |
 | GET | `/api/chat/conversations/{cid}` | Get Conversation |
 | DELETE | `/api/chat/conversations/{cid}` | Delete Conversation |
-| POST | `/api/chat/conversations/{cid}/messages` | Send Message |
+| POST | `/api/chat/conversations/{cid}/messages` | Send Message. Optional `signal_id` names the signal a follow-up is about (the Investigate action, a selected branch) |
+| GET | `/api/chat/conversations/{cid}/branches` | The conversation's investigation branches, one per investigated signal, with their runs (see signal-investigation.md) |
+| GET | `/api/signals/{id}` | A signal with its evidence package, parent, child signals and links |
+| GET | `/api/signals/{id}/records` | The supporting records behind a signal, paged (`page`, `page_size`, `sort`, `descending`), through governed data access |
+| POST | `/api/signals/{id}/revalidate` | Re-run the detection on the original window and compare: reproduced, changed, not_reproduced or unavailable |
+| POST | `/api/signals/{id}/investigate` | Start or continue a signal's investigation. Body: `conversation_id`, `question` (SSE) |
 | POST | `/api/investigations/discovery` | Run Discovery |
 | POST | `/api/investigations/{inv_id}/resume` | Resume |
 | GET | `/api/investigations` | List Investigations |
@@ -238,6 +243,10 @@ send the run's progress events, then `result` (or `error`), then `done`.
 | GET | `/v1/llm` | Resolved LLM provider and model, options, which keys are configured |
 | POST | `/v1/investigations` | Start an investigation (SSE). Body: `mode`, `question`, `initiated_by`, `conversation_id`, `job_id`, `domains`, `capability_ids`, `lookback_days`, `scope_ids`, `context` |
 | POST | `/v1/investigations/{id}/resume` | Resume after plan approval or rejection (SSE). Body: `approved`, `plan_id`, `actor`, `note` |
+| GET | `/v1/signals/{id}` | Signal detail and evidence package |
+| GET | `/v1/signals/{id}/records` | Supporting records, paged |
+| POST | `/v1/signals/{id}/revalidate` | Re-check a signal against the data |
+| GET | `/v1/conversations/{cid}/branches` | Investigation branches of a conversation |
 | POST | `/v1/domain-scope/expansion` | Domains to add when a follow-up asks to expand scope |
 | POST | `/v1/capabilities/run` | Run a capability by id or from a draft definition (`overrides`, `playbook_override`, `use_llm`, `scope_ids`, `max_queries`) |
 | POST | `/v1/glossary/resolve` | Resolve business terms in text (`extra`: draft glossary artifacts to include) |
