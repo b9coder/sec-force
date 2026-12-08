@@ -43,38 +43,43 @@ FILTERS = {
         {"type": "object"},
     ],
 }
-GROUP = {"anyOf": [{"type": "string"}, {"type": "object", "required": ["field", "bucket"], "properties": {
-    "field": {"type": "string"}, "bucket": {"type": "string", "enum": list(BUCKETS)}}}]}
-MEASURE = {"type": "object", "required": ["fn"], "properties": {
-    "fn": {"type": "string", "enum": list(MEASURES)},
-    "field": {"type": "string", "description": "the field measured (not for count)"},
-    "since": {"type": "string", "description": "a duration in days: the earlier time field (field is the later one)"},
-    "filters": {**FILTERS, "description": "measure only the records matching these (e.g. the open ones)"},
-    "as": {"type": "string", "description": "the output column name"}}}
 
 
 def query_schema(fields: list[str] | None = None, conditions: list[str] | None = None, related: list[str] | None = None,
                  with_dataset: bool = False) -> dict[str, Any]:
-    field = {"type": "string", **({"enum": fields} if fields else {})}
-    group = {"anyOf": [field, GROUP["anyOf"][1] | {"properties": {"field": field, "bucket": GROUP["anyOf"][1]["properties"]["bucket"]}}]}
+    """The query tool's input schema. Shared parts sit in $defs once, so a dataset's field list is not repeated per property."""
+    ref = lambda name: {"$ref": f"#/$defs/{name}"}  # noqa: E731
+    defs: dict[str, Any] = {
+        "field": {"type": "string", **({"enum": fields} if fields else {})},
+        "filters": FILTERS,
+        "group": {"anyOf": [ref("field"), {"type": "object", "required": ["field", "bucket"], "properties": {
+            "field": ref("field"), "bucket": {"type": "string", "enum": list(BUCKETS)}}}]},
+        "measure": {"type": "object", "required": ["fn"], "properties": {
+            "fn": {"type": "string", "enum": list(MEASURES)},
+            "field": {**ref("field"), "description": "the field measured (not for count)"},
+            "since": {**ref("field"), "description": "a duration in days: the earlier time field (field is the later one)"},
+            "filters": {**ref("filters"), "description": "measure only the matching records (e.g. the open ones)"},
+            "as": {"type": "string", "description": "the output column name"}}},
+    }
     props: dict[str, Any] = {
         "output": {"type": "string", "enum": list(OUTPUTS), "default": "table",
                    "description": "table: records, a page at a time; count; aggregate: one row per group_by combination with "
                                   "the measures; pivot: rows down the side, columns across the top, one measure in the cells"},
-        "filters": FILTERS,
+        "filters": ref("filters"),
         "related": {"type": "array", "description": "keep records linked, through ontology relationships, to matching records of another dataset",
                     "items": {"type": "object", "required": ["dataset"], "properties": {
                         "dataset": {"type": "string", **({"enum": related} if related else {})},
-                        "filters": FILTERS, "ids": {"type": "array", "items": {"type": "string"}}}}},
+                        "filters": {"$ref": "#/$defs/filters", "description": "on that dataset's own fields"},
+                        "ids": {"type": "array", "items": {"type": "string"}}}}},
         "conditions": {"type": "array", "items": {"type": "string", **({"enum": conditions} if conditions else {})},
                        "description": "named conditions, e.g. overdue"},
         "ids": {"type": "array", "items": {"type": "string"}, "description": "restrict to these record ids"},
-        "fields": {"type": "array", "items": field, "description": "table: the columns to return"},
-        "group_by": {"type": "array", "items": group, "maxItems": 4, "description": "aggregate: fields to group by; time fields may be bucketed"},
-        "measures": {"type": "array", "items": MEASURE, "description": "aggregate: default [{fn: count}]"},
-        "rows": {"type": "array", "items": group, "description": "pivot: fields down the side"},
-        "columns": {**group, "description": "pivot: the field across the top"},
-        "measure": {**MEASURE, "description": "pivot: the cell value (default count)"},
+        "fields": {"type": "array", "items": ref("field"), "description": "table: the columns to return"},
+        "group_by": {"type": "array", "items": ref("group"), "maxItems": 4, "description": "aggregate: fields to group by; time fields may be bucketed"},
+        "measures": {"type": "array", "items": ref("measure"), "description": "aggregate: default [{fn: count}]"},
+        "rows": {"type": "array", "items": ref("group"), "description": "pivot: fields down the side"},
+        "columns": {**ref("group"), "description": "pivot: the field across the top"},
+        "measure": {**ref("measure"), "description": "pivot: the cell value (default count)"},
         "sort": {"type": "array", "items": {"type": "string"}, "description": "'field' or '-field' (descending); aggregate sorts by output columns"},
         "limit": {"type": "integer", "minimum": 1, "maximum": 1000},
         "page": {"type": "integer", "minimum": 1},
@@ -82,7 +87,7 @@ def query_schema(fields: list[str] | None = None, conditions: list[str] | None =
     }
     if with_dataset:
         props = {"dataset": {"type": "string", "description": "a dataset key from list_datasets"}, **props}
-    return {"type": "object", "properties": props, **({"required": ["dataset"]} if with_dataset else {})}
+    return {"type": "object", "properties": props, "$defs": defs, **({"required": ["dataset"]} if with_dataset else {})}
 
 
 # ----------------------------------------------------------------------------- catalog (per role, cached)
@@ -114,7 +119,7 @@ def dataset_tool(d: dict[str, Any]) -> dict[str, Any]:
     return {
         "name": f"query_{d['dataset']}", "title": f"Query {d['name']} records",
         "description": (f"{desc + '. ' if desc else ''}Records, a count, an aggregate or a pivot of {d['name']}. "
-                        f"Fields: {', '.join(own)}."
+                        f"Its fields are the `fields` enum below."
                         + (f" Referenced datasets: {', '.join(r['dataset'] for r in d['references'])} (as <dataset>.<field>)."
                            if d.get("references") else "")
                         + " describe_dataset gives the known values."),

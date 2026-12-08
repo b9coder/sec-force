@@ -34,8 +34,10 @@ def test_handshake_and_tool_list(mcp_http):
     tools = {t["name"]: t for t in rpc(mcp_http, "tools/list")["result"]["tools"]}
     assert {"list_datasets", "describe_dataset", "query_dataset", "query_vulnerability", "query_server", "list_metrics",
             "describe_metric", "retrieve_metric", "run_sql"} <= set(tools)
-    props = tools["query_vulnerability"]["inputSchema"]["properties"]
-    assert {"severity", "application.business_unit"} <= set(props["fields"]["items"]["enum"])
+    schema = tools["query_vulnerability"]["inputSchema"]
+    props = schema["properties"]
+    assert props["fields"]["items"] == {"$ref": "#/$defs/field"}
+    assert {"severity", "application.business_unit"} <= set(schema["$defs"]["field"]["enum"])
     assert "overdue" in props["conditions"]["items"]["enum"] and "server" in props["related"]["items"]["properties"]["dataset"]["enum"]
     assert all(t["annotations"]["readOnlyHint"] for t in tools.values())
 
