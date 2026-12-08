@@ -313,17 +313,21 @@ def describe_metric(key: str, db=Depends(get_db)):
 
 # ----------------------------------------------------------------------------- datasets and the MCP server
 @app.get("/v1/datasets")
-def list_datasets(role: str | None = None, db=Depends(get_db)):
-    """The datasets (ontology entities) a role can query through the dataset query interface."""
+def list_datasets(role: str | None = None, detail: bool = False, db=Depends(get_db)):
+    """The datasets (ontology entities) a role can query; with detail, each one's full description (without known values)."""
     from secforce_agent.datasets import catalog
     from secforce_shared.ontology.service import OntologyService
     from secforce_shared.studio import policies
 
-    return safe({"datasets": catalog.list_datasets(OntologyService(db), policies.effective_policy(db, role=role))})
+    onto, pol = OntologyService(db), policies.effective_policy(db, role=role)
+    sets = catalog.list_datasets(onto, pol)
+    if detail:
+        sets = [catalog.describe(onto, pol, d["dataset"]) for d in sets]
+    return safe({"datasets": sets})
 
 
 @app.get("/v1/datasets/{key}")
-def describe_dataset(key: str, role: str | None = None, db=Depends(get_db)):
+def describe_dataset(key: str, role: str | None = None, values: bool = True, db=Depends(get_db)):
     """A dataset's fields, operators, known values, referenced and related datasets, conditions, outputs and measures."""
     from secforce_agent.datasets import catalog
     from secforce_shared.data_access.executor import QueryExecutor
@@ -331,7 +335,8 @@ def describe_dataset(key: str, role: str | None = None, db=Depends(get_db)):
     from secforce_shared.studio import policies
 
     try:
-        return safe(catalog.describe(OntologyService(db), policies.effective_policy(db, role=role), key, QueryExecutor(db, max_queries=5)))
+        return safe(catalog.describe(OntologyService(db), policies.effective_policy(db, role=role), key,
+                                     QueryExecutor(db, max_queries=5) if values else None))
     except LookupError as e:
         return JSONResponse(status_code=404, content={"detail": str(e)})
 
@@ -352,48 +357,35 @@ def query_dataset(key: str, body: dict[str, Any], role: str | None = None, db=De
         return JSONResponse(status_code=400, content={"detail": str(e)})
 
 
-@app.post("/mcp")
-async def mcp_endpoint(request: Request):
-    """MCP over Streamable HTTP (JSON responses): governed dataset, metric and last-resort SQL tools. See secforce_agent.mcp_server."""
-    from starlette.concurrency import run_in_threadpool
+class SqlIn(BaseModel):
+    sql: str
+    reason: str = ""
+    caller: str = "api"
 
-    from secforce_agent import mcp_server
+
+@app.post("/v1/sql/run")
+def run_last_resort_sql(body: SqlIn, role: str | None = None, db=Depends(get_db)):
+    """Last resort: one validated read-only SELECT with a stated reason, for what no metric or dataset query can express."""
+    from secforce_agent.datasets import sql as last_resort
+    from secforce_shared.data_access.executor import QueryExecutor
+    from secforce_shared.ontology.service import OntologyService
+    from secforce_shared.studio import policies
 
     try:
-        body = await request.json()
-    except ValueError:
-        return JSONResponse(status_code=400, content={"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}})
-    role = request.headers.get("x-secforce-role") or None
-
-    def work() -> Any:
-        db = AgentSessionLocal()
-        try:
-            srv = None
-            msgs = body if isinstance(body, list) else [body]
-            replies = []
-            for m in msgs:
-                if not isinstance(m, dict):
-                    replies.append({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "invalid request"}})
-                    continue
-                if m.get("method") in ("tools/list", "tools/call") and srv is None:
-                    srv = mcp_server.Server(db, role)
-                r = mcp_server.handle(db, m, role, srv)
-                if r is not None:
-                    replies.append(r)
-            return replies if isinstance(body, list) else (replies[0] if replies else None)
-        finally:
-            db.close()
-
-    out = await run_in_threadpool(work)
-    if out is None or out == []:
-        return Response(status_code=202)
-    return JSONResponse(content=safe(out))
+        return safe(last_resort.run(OntologyService(db), QueryExecutor(db, max_queries=3), policies.effective_policy(db, role=role),
+                                    body.sql, body.reason, caller=body.caller[:40]))
+    except last_resort.SQLRefused as e:
+        return JSONResponse(status_code=400, content={"detail": str(e)})
 
 
-@app.get("/mcp")
-def mcp_stream_not_offered():
-    """This server sends no server-initiated messages, so it offers no SSE stream (as the transport allows)."""
-    return JSONResponse(status_code=405, content={"detail": "this MCP server answers POST requests only"})
+@app.get("/v1/metrics")
+def list_metrics(domain: str | None = None, db=Depends(get_db)):
+    """The published metrics: governed measures retrievable through /v1/metrics/retrieve."""
+    from secforce_shared.studio import registry
+
+    return safe({"metrics": [{"metric": a.key, "name": a.name, "domain": a.domain, "unit": (a.spec or {}).get("unit"),
+                              "definition": (a.spec or {}).get("definition") or a.description}
+                             for a in registry.published_all(db, "metric", domain)]})
 
 
 class ResolveTermsIn(BaseModel):

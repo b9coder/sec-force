@@ -139,79 +139,49 @@ def test_policy_hides_denied_datasets_and_fields(env):
     assert {"restricted": True} .items() <= next(f for f in catalog.describe(onto, pol, "vulnerability")["fields"] if f["name"] == "cvss_score").items()
 
 
-# ----------------------------------------------------------------------------- MCP server
+# ----------------------------------------------------------------------------- REST (what the MCP server project calls)
 @pytest.fixture
-def mcp(services):
-    c = TestClient(services["agent"], headers={"X-Internal-Token": "test-internal-token"})
-
-    def rpc(method, params=None, mid=1):
-        r = c.post("/mcp", json={"jsonrpc": "2.0", "id": mid, "method": method, "params": params or {}})
-        assert r.status_code == 200, r.text
-        return r.json()
-
-    rpc.client = c
-    return rpc
+def api(services):
+    return TestClient(services["agent"], headers={"X-Internal-Token": "test-internal-token"})
 
 
-def test_mcp_handshake_and_tool_list(mcp):
-    init = mcp("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}})["result"]
-    assert init["protocolVersion"] == "2025-06-18" and "tools" in init["capabilities"] and "run_sql" in init["instructions"]
-    assert mcp.client.post("/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code == 202
-    tools = {t["name"]: t for t in mcp("tools/list")["result"]["tools"]}
-    assert {"list_datasets", "describe_dataset", "query_dataset", "query_vulnerability", "retrieve_metric", "run_sql"} <= set(tools)
-    schema = tools["query_vulnerability"]["inputSchema"]["properties"]
-    assert {"severity", "application.business_unit"} <= set(schema["fields"]["items"]["enum"])
-    assert "overdue" in schema["conditions"]["items"]["enum"]
-    assert all(t["annotations"]["readOnlyHint"] for t in tools.values())
+def test_rest_lists_describes_and_queries_datasets(api):
+    detail = api.get("/v1/datasets", params={"detail": True}).json()["datasets"]
+    v = next(d for d in detail if d["dataset"] == "vulnerability")
+    assert {"severity", "cvss_score"} <= {f["name"] for f in v["fields"]} and not any(f.get("values") for f in v["fields"])
+    assert any(f.get("values") for f in api.get("/v1/datasets/server").json()["fields"])
+    r = api.post("/v1/datasets/vulnerability/query", json={"output": "count", "filters": {"severity": "critical"}})
+    assert r.status_code == 200 and r.json()["value"] > 0
+    bad = api.post("/v1/datasets/vulnerability/query", json={"filters": {"sevrity": "x"}})
+    assert bad.status_code == 400 and "no field 'sevrity'" in bad.json()["detail"]
 
 
-def test_mcp_dataset_tools_answer_and_explain_errors(mcp):
-    res = mcp("tools/call", {"name": "query_vulnerability", "arguments": {"output": "count", "filters": {"severity": "critical"}}})["result"]
-    assert not res.get("isError") and res["structuredContent"]["value"] > 0 and '"value"' in res["content"][0]["text"]
-    bad = mcp("tools/call", {"name": "query_vulnerability", "arguments": {"filters": {"sevrity": "x"}}})["result"]
-    assert bad["isError"] and "no field 'sevrity'" in bad["content"][0]["text"]
-    d = mcp("tools/call", {"name": "describe_dataset", "arguments": {"dataset": "server"}})["result"]["structuredContent"]
-    assert d["dataset"] == "server" and any(f["name"] == "environment" and f.get("values") for f in d["fields"])
+def test_rest_lists_metrics(api):
+    metrics = api.get("/v1/metrics").json()["metrics"]
+    assert metrics and {"metric", "name", "unit"} <= set(metrics[0])
 
 
-def test_mcp_metric_tools(mcp):
-    metrics = mcp("tools/call", {"name": "list_metrics", "arguments": {}})["result"]["structuredContent"]["metrics"]
-    assert metrics
-    key = metrics[0]["metric"]
-    d = mcp("tools/call", {"name": "describe_metric", "arguments": {"metric": key}})["result"]["structuredContent"]
-    assert d["metric"] == key and "outputs" in d
+def test_sql_is_the_last_resort(api):
+    no_reason = api.post("/v1/sql/run", json={"sql": "SELECT 1 AS x FROM secdata.servers"})
+    assert no_reason.status_code == 400 and "reason" in no_reason.json()["detail"]
+    dml = api.post("/v1/sql/run", json={"sql": "DELETE FROM secdata.servers", "reason": "testing the validator here"})
+    assert dml.status_code == 400 and "rejected" in dml.json()["detail"]
+    ok = api.post("/v1/sql/run", json={"sql": "SELECT s.environment, COUNT(*) AS n FROM secdata.servers s GROUP BY s.environment",
+                                       "reason": "needs a window function the dataset tools cannot express", "caller": "test"}).json()
+    assert ok["last_resort"] is True and ok["rows"]
 
 
-def test_mcp_sql_is_the_last_resort(mcp):
-    no_reason = mcp("tools/call", {"name": "run_sql", "arguments": {"sql": "SELECT 1 AS x FROM secdata.servers", "reason": ""}})["result"]
-    assert no_reason["isError"] and "reason" in no_reason["content"][0]["text"]
-    dml = mcp("tools/call", {"name": "run_sql", "arguments": {"sql": "DELETE FROM secdata.servers", "reason": "testing the validator here"}})["result"]
-    assert dml["isError"] and "rejected" in dml["content"][0]["text"]
-    ok = mcp("tools/call", {"name": "run_sql", "arguments": {
-        "sql": "SELECT s.environment, COUNT(*) AS n FROM secdata.servers s GROUP BY s.environment",
-        "reason": "needs a window function the dataset tools cannot express"}})["result"]
-    assert not ok.get("isError") and ok["structuredContent"]["last_resort"] is True and ok["structuredContent"]["rows"]
+def test_sql_respects_the_roles_policy(env):
+    from secforce_agent.datasets import sql as last_resort
 
-
-def test_mcp_http_endpoint_answers_a_batch_and_rejects_unknown_methods(mcp):
-    r = mcp.client.post("/mcp", json=[{"jsonrpc": "2.0", "id": 1, "method": "ping"}, {"jsonrpc": "2.0", "id": 2, "method": "resources/list"}])
-    a, b = r.json()
-    assert a["result"] == {} and b["error"]["code"] == -32601
-
-
-def test_platform_mcp_client_can_call_the_server(services, monkeypatch):
-    """The metric service's own MCP connector speaks to this server (so a metric can be sourced from a dataset query)."""
-    import httpx
-
-    from secforce_shared.data_access import connectors
-
-    agent = TestClient(services["agent"])
-    monkeypatch.setattr(httpx, "Client", lambda **kw: agent)
-    monkeypatch.setenv("SECFORCE_MCP_TOKEN", "test-internal-token")
-    data, record = connectors.mcp_call({"key": "self", "provider": "mcp", "url": "http://testserver/mcp", "read_only": True,
-                                        "auth": {"type": "header", "header": "X-Internal-Token", "env": "SECFORCE_MCP_TOKEN"}},
-                                       tool="query_server", arguments={"output": "aggregate", "group_by": ["environment"]})
-    assert record["kind"] == "mcp" and data["output"] == "aggregate" and data["rows"]
+    onto, ex, pol = env
+    with pytest.raises(last_resort.SQLRefused, match="does not allow ad-hoc SQL"):
+        last_resort.run(onto, ex, {**pol, "allow_adhoc_sql": False}, "SELECT 1 AS x FROM secdata.servers", "a long enough reason")
+    with pytest.raises(last_resort.SQLRefused, match="denies reading server"):
+        last_resort.run(onto, ex, {**pol, "denied_entities": ["server"]}, "SELECT s.server_id FROM secdata.servers s", "a long enough reason")
+    out = last_resort.run(onto, ex, {**pol, "denied_attributes": ["vulnerability.cvss_score"]},
+                          "SELECT v.vulnerability_id, v.cvss_score FROM secdata.vulnerabilities v LIMIT 3", "a long enough reason")
+    assert out["masked_columns"] == ["cvss_score"] and {r["cvss_score"] for r in out["rows"]} == {"•••"}
 
 
 # ----------------------------------------------------------------------------- the agent prefers a dataset query

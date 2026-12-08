@@ -4,12 +4,14 @@ Every ontology dataset (an entity and its source table) can be queried with type
 groupings, measures and the output shape wanted (a table of records, a count, an aggregate or a pivot). The same
 interface is offered three ways:
 
-- **MCP**: `POST /mcp` on the agent service (Streamable HTTP, JSON responses), one `query_<dataset>` tool per dataset;
-- **REST**: `GET /v1/datasets`, `GET /v1/datasets/{key}`, `POST /v1/datasets/{key}/query` on the agent service;
+- **MCP**: the separate `mcp-server` project (port 8004, `/mcp`), one `query_<dataset>` tool per dataset;
+- **REST**: `GET /v1/datasets[?detail=true]`, `GET /v1/datasets/{key}`, `POST /v1/datasets/{key}/query`, `GET /v1/metrics`
+  and `POST /v1/sql/run` on the agent service (internal; the MCP server calls these);
 - **inside the agent**: when no catalog capability answers a question, the model fills in a dataset query; generated
   SQL is used only when it says the question cannot be expressed as one, or its query is rejected twice.
 
-Free-form SQL stays available, but as the last resort: the MCP `run_sql` tool needs a stated reason, and the agent labels
+Free-form SQL stays available, but as the last resort: `POST /v1/sql/run` and the MCP `run_sql` tool need a stated reason
+(and a role whose policy allows ad-hoc SQL), and the agent labels
 a generated query "last resort" with the reason a dataset query was not used.
 
 ## Why
@@ -80,27 +82,9 @@ result with `isError`).
 
 ## MCP server
 
-`POST /mcp` on the agent service (`:8003`, internal), with the agent's `X-Internal-Token`. Send `X-SecForce-Role` to
-query as a role; its effective policy applies (default: the baseline policy). Methods: `initialize`, `ping`,
-`tools/list`, `tools/call` (single messages or batches; notifications get 202).
-
-| Tool | What it does |
-|---|---|
-| `list_datasets` | The datasets the role can query |
-| `describe_dataset` | Fields (type, operators, known values for low-cardinality text), referenced datasets, related datasets, conditions, outputs, measures |
-| `query_<dataset>` | One per dataset; the request above, with the dataset's fields and conditions enumerated in the schema |
-| `query_dataset` | The same with `dataset` as an argument |
-| `list_metrics`, `describe_metric`, `retrieve_metric` | The [metric service](metric-service.md) |
-| `run_sql` | Last resort: one validated read-only SELECT, `reason` required, 200 rows, restricted columns masked. Turned off with the `agent.mcp_sql_tool: false` setting |
-
-Results come back as `structuredContent` and as JSON text (first 50 rows), so the platform's own MCP connector can use
-this server as a metric `data_source`.
-
-Example (Claude Code):
-
-```bash
-claude mcp add --transport http secforce-data http://localhost:8003/mcp --header "X-Internal-Token: $INTERNAL_API_TOKEN"
-```
+A project of its own: `mcp-server/` (package `secforce_mcp`, the official MCP Python SDK). It holds no database
+connection: every tool calls the agent's REST API above, so the ontology, policies and the governed executor stay in one
+place. See [mcp-server/README.md](../mcp-server/README.md) for tools, settings and how to connect a client.
 
 ## In the agent
 
@@ -115,5 +99,6 @@ unchanged.
 
 - `agent/secforce_agent/datasets/` — `catalog.py` (descriptions, policy visibility), `ops.py` (typed operators), `query.py` (validate, compile, run)
 - `agent/secforce_agent/agents/data_request.py` — `select()`: the shared record selection (now with typed `where` conditions)
-- `agent/secforce_agent/mcp_server.py` — the MCP tools and JSON-RPC handling; routes in `service.py`
+- `agent/secforce_agent/datasets/sql.py` — last-resort SQL; REST routes in `agent/secforce_agent/service.py`
+- `mcp-server/` — the MCP server project
 - `agent/tests/test_dataset_queries.py`

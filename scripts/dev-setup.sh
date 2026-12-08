@@ -19,13 +19,13 @@ SQL
 
 echo "==> python environment ($ROOT/.venv): shared, agent, chat API, admin API"
 cd "$ROOT"
-REQS=(-r shared/python/requirements.txt -r agent/requirements.txt -r chat/api/requirements.txt -r admin/api/requirements.txt pytest)
+REQS=(-r shared/python/requirements.txt -r agent/requirements.txt -r chat/api/requirements.txt -r admin/api/requirements.txt -r mcp-server/requirements.txt pytest)
 if command -v uv >/dev/null; then
   uv venv -q .venv && uv pip install -q --python .venv/bin/python "${REQS[@]}"
-  uv pip install -q --python .venv/bin/python --no-deps -e shared/python -e agent -e chat/api -e admin/api
+  uv pip install -q --python .venv/bin/python --no-deps -e shared/python -e agent -e chat/api -e admin/api -e mcp-server
 else
   python3 -m venv .venv && .venv/bin/pip install -q "${REQS[@]}"
-  .venv/bin/pip install -q --no-deps -e shared/python -e agent -e chat/api -e admin/api
+  .venv/bin/pip install -q --no-deps -e shared/python -e agent -e chat/api -e admin/api -e mcp-server
 fi
 
 echo "==> migrations, sample data, domain packs"
