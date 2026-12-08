@@ -54,6 +54,67 @@ class GeneratedSQL(BaseModel):
     explanation: str = Field(description="One or two sentences explaining the query")
 
 
+class DatasetFilterIn(BaseModel):
+    field: str = Field(description="A listed field, or <referenced dataset>.<field>")
+    op: str = Field(default="eq", description="eq, ne, gt, gte, lt, lte, in, not_in, between, contains, is_null, last_days, older_than_days")
+    value: str | float | bool | list[str] | list[float] | None = Field(default=None, description="A value, a list for in/not_in/between, days for last_days")
+
+
+class DatasetRelatedIn(BaseModel):
+    dataset: str = Field(description="A related dataset")
+    filters: list[DatasetFilterIn] = Field(default_factory=list, description="Conditions on the related dataset's own fields")
+    ids: list[str] = Field(default_factory=list, description="Ids of specific related records")
+
+
+class DatasetGroupIn(BaseModel):
+    field: str
+    bucket: str | None = Field(default=None, description="For time fields: day, week, month, quarter or year")
+
+
+class DatasetMeasureIn(BaseModel):
+    fn: str = Field(description="count, count_distinct, sum, avg, min, max or median")
+    field: str | None = None
+    since: str | None = Field(default=None, description="For a duration in days: the earlier time field")
+    filters: list[DatasetFilterIn] = Field(default_factory=list, description="Measure only the records matching these")
+    name: str | None = Field(default=None, description="Output column name, lower_snake_case, with the unit (median_days_to_fix)")
+
+
+class DatasetQueryPlan(BaseModel):
+    expressible: bool = Field(description="False only when no dataset query can answer the question")
+    reason: str = Field(default="", description="When not expressible: what the dataset query cannot do")
+    dataset: str | None = None
+    output: str = Field(default="aggregate", description="table, count, aggregate or pivot")
+    filters: list[DatasetFilterIn] = Field(default_factory=list)
+    related: list[DatasetRelatedIn] = Field(default_factory=list)
+    conditions: list[str] = Field(default_factory=list)
+    fields: list[str] = Field(default_factory=list, description="table: the columns to show")
+    group_by: list[DatasetGroupIn] = Field(default_factory=list, description="aggregate: the grouping; pivot: the rows")
+    pivot_columns: DatasetGroupIn | None = Field(default=None, description="pivot: the field across the top")
+    measures: list[DatasetMeasureIn] = Field(default_factory=list)
+    sort: list[str] = Field(default_factory=list, description="Output columns, '-name' for descending")
+    limit: int | None = None
+    explanation: str = Field(default="", description="One or two sentences on what the query returns")
+
+    def request(self) -> dict[str, Any]:
+        def flt(fs: list[DatasetFilterIn]) -> list[dict[str, Any]]:
+            return [{"field": f.field, "op": f.op, "value": f.value} for f in fs]
+
+        def grp(g: DatasetGroupIn) -> Any:
+            return {"field": g.field, "bucket": g.bucket} if g.bucket else g.field
+
+        ms = [{k: v for k, v in {"fn": m.fn, "field": m.field, "since": m.since, "filters": flt(m.filters) or None, "as": m.name}.items() if v}
+              for m in self.measures]
+        req: dict[str, Any] = {"dataset": self.dataset, "output": self.output, "filters": flt(self.filters),
+                               "related": [{"dataset": r.dataset, "filters": flt(r.filters), "ids": r.ids} for r in self.related],
+                               "conditions": self.conditions, "sort": self.sort or None, "limit": self.limit}
+        if self.output == "pivot":
+            req.update(rows=[grp(g) for g in self.group_by], columns=grp(self.pivot_columns) if self.pivot_columns else None,
+                       measure=ms[0] if ms else None)
+        else:
+            req.update(group_by=[grp(g) for g in self.group_by], measures=ms or None, fields=self.fields or None)
+        return {k: v for k, v in req.items() if v not in (None, [], "")}
+
+
 class Hypotheses(BaseModel):
     hypotheses: list[str] = Field(default_factory=list)
 
@@ -143,6 +204,16 @@ class LLMClient:
             return self._structured(GeneratedSQL, P.SQL_SYSTEM, P.SQL_USER.format(question=question, schema=schema_context))
         except Exception as e:
             log.warning("LLM SQL generation failed: %s", type(e).__name__)
+            return None
+
+    def plan_dataset_query(self, question: str, catalog_text: str) -> DatasetQueryPlan | None:
+        """A dataset query (typed parameters) for the question; preferred over generate_sql, which stays the last resort."""
+        if not self.is_live:
+            return None
+        try:
+            return self._structured(DatasetQueryPlan, P.DATASET_SYSTEM, P.DATASET_USER.format(question=question, catalog=catalog_text))
+        except Exception as e:
+            log.warning("LLM dataset query planning failed: %s", type(e).__name__)
             return None
 
     def hypotheses(self, capability: dict[str, Any], rows: list[dict[str, Any]], calculations: list[str]) -> list[str]:

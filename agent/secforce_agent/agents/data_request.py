@@ -471,8 +471,25 @@ def profile(rows: list[dict[str, Any]], columns: list[str], *, as_of: date | Non
     return {"highlights": hl, "breakdowns": breakdowns}
 
 
-def execute(onto: OntologyService, ex: QueryExecutor, spec: dict[str, Any], *, policy: dict[str, Any], as_of: date | None) -> dict[str, Any]:
+def select(onto: OntologyService, ex: QueryExecutor, spec: dict[str, Any], *, policy: dict[str, Any], as_of: date | None) -> dict[str, Any]:
+    """Compile a record selection into one parameterised SELECT over the target's table, checked against the policy.
+
+    The spec (plain JSON, it lives in the checkpointed agent state):
+      target      entity key
+      anchor      {entity, ids, names, path}: records related to named instances, through ontology relationships
+      segments    [{entity, where: [{column, op, value|values}], path, label}]: conditions on related entities
+      filters     [{column, values}]: target column in values
+      where       [{column, op, value}]: typed conditions on the target's own columns (datasets.ops operators)
+      conditions  named conditions (CONDITIONS)
+      exclude_ids record ids kept out
+    Following relationships hop by hop runs queries (ids of related records); the selection itself is not run here.
+    Data requests and drill-downs (execute) and the dataset query interface (datasets.query) read records through it.
+    """
+    from secforce_agent.datasets.ops import compile_filter, field_type, needs_as_of
+
     t = onto.entity(spec["target"])
+    if t is None:
+        raise LookupError(f"unknown entity '{spec['target']}'")
     denied_entities = set(policy.get("denied_entities") or [])
     if t.key in denied_entities:
         raise PermissionError(f"policy denies access to {t.name} records")
@@ -507,12 +524,21 @@ def execute(onto: OntologyService, ex: QueryExecutor, spec: dict[str, Any], *, p
         if se is None or se.key in denied_entities:
             raise PermissionError(f"policy denies filtering on {sg['entity']}")
         conds_s, sp = [], {}
+        types_s = {a.column_name or a.name: field_type(a.data_type) for a in se.attributes}
         for j, w in enumerate(sg["where"]):
             if w["op"] == "bool":
                 conds_s.append(f"s{i}.{w['column']} IS {'TRUE' if w['value'] else 'NOT TRUE'}")
-            else:
+            elif w["op"] == "in" and "values" in w:
                 conds_s.append(f"CAST(s{i}.{w['column']} AS text) = ANY(:s{i}_{w['column']})")
                 sp[f"s{i}_{w['column']}"] = w["values"]
+            else:  # a typed condition (dataset queries): any datasets.ops operator
+                if w["column"] not in types_s:
+                    raise LookupError(f"{se.name} has no attribute '{w['column']}'")
+                c, cp = compile_filter(f"s{i}.{w['column']}", types_s[w["column"]], w["column"], w["op"], w.get("value"), f"s{i}_{j}")
+                conds_s.append(c)
+                sp.update(cp)
+                if needs_as_of(w["op"]):
+                    sp["as_of"] = (as_of or datetime.now(timezone.utc).date()).isoformat()
         sub = f"SELECT s{i}.{se.primary_key} FROM {se.source_table} s{i} WHERE {' AND '.join(conds_s)}"
         if se.primary_key in cols_t and se.key != t.key:
             # direct reference: the condition goes into the query itself, so the SQL states exactly what was selected
@@ -539,7 +565,25 @@ def execute(onto: OntologyService, ex: QueryExecutor, spec: dict[str, Any], *, p
     if spec.get("exclude_ids"):  # records a published security-context exception keeps out of the counted figure
         seg_where.append(f"CAST(t.{t.primary_key} AS text) <> ALL(:exclude_ids)")
         params["exclude_ids"] = list(spec["exclude_ids"])
+    types_t = {a.column_name or a.name: field_type(a.data_type) for a in t.attributes}
+    for j, w in enumerate(spec.get("where") or []):
+        if w["column"] not in types_t:
+            raise LookupError(f"{t.name} has no attribute '{w['column']}'")
+        c, cp = compile_filter(f"t.{w['column']}", types_t[w["column"]], w["column"], w["op"], w.get("value"), f"w{j}")
+        seg_where.append(c)
+        params.update(cp)
+        if needs_as_of(w["op"]):
+            params["as_of"] = (as_of or datetime.now(timezone.utc).date()).isoformat()
     sql, extra = build_sql(onto, ex, t.key, anchored=ids is not None, filters=spec.get("filters") or [], conds=conds, extra_where=seg_where)
+    return {"entity": t, "sql": sql, "params": params, "ids": ids, "hops": hops, "segments": seg_out, "related": related,
+            "conditions": conds, "added_columns": extra, "empty": ids is not None and not ids, "first_query": q0}
+
+
+def execute(onto: OntologyService, ex: QueryExecutor, spec: dict[str, Any], *, policy: dict[str, Any], as_of: date | None) -> dict[str, Any]:
+    sel = select(onto, ex, spec, policy=policy, as_of=as_of)
+    t, sql, params, ids, hops = sel["entity"], sel["sql"], sel["params"], sel["ids"], sel["hops"]
+    seg_out, related, conds, extra, q0 = sel["segments"], sel["related"], sel["conditions"], sel["added_columns"], sel["first_query"]
+    anchor = spec.get("anchor")
     cap = int(policy.get("max_rows") or 5000)
     if ids is not None and not params["ids"]:
         res_rows, columns, total, truncated = [], [], 0, False

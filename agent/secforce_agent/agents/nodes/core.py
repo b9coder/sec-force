@@ -542,18 +542,23 @@ def ad_hoc_query(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     ex = rt["executor"]
     ent_keys = [e["key"] for e in state["entities"]]
     llm = rt["llm"]
+    out, why_not = _dataset_adhoc(state, rt, state.get("question", ""), ent_keys)
+    if out:
+        return out
     if llm.is_live and rt["llm_cfg"].get("enable_sql_generation", True):
         gen = llm.generate_sql(state.get("question", ""), onto.schema_context(ent_keys))
         if gen is not None:
             v = ex.validate(gen.sql)
             if v.ok:
                 try:
-                    res = ex.run(gen.sql, {}, purpose="Agent-generated SQL (validated)", max_rows=200)
+                    res = ex.run(gen.sql, {}, purpose="Agent-generated SQL (validated, last resort)", max_rows=200)
                     cols, rows, fixed = durations_in_days(res.columns, res.rows[:200])
                     return {"adhoc": {"kind": "generated_sql", "sql": v.sql, "explanation": _with_unit_note(gen.explanation, fixed),
-                                      "columns": cols, "rows": rows, "row_count": res.row_count, "tables": v.tables},
-                            "_summary": f"LLM-generated SQL passed validation and returned {res.row_count} rows.",
-                            "_details": {"sql": v.sql, "tables": v.tables}}
+                                      "columns": cols, "rows": rows, "row_count": res.row_count, "tables": v.tables,
+                                      "last_resort": why_not},
+                            "_summary": f"LLM-generated SQL passed validation and returned {res.row_count} rows"
+                                        + (f" (no dataset query: {why_not[:120]})." if why_not else "."),
+                            "_details": {"sql": v.sql, "tables": v.tables, "dataset_query_not_used": why_not}}
                 except Exception as e:
                     rt["executor"].log[-1:]  # already logged
                     return {"adhoc": None, "errors": [f"Generated SQL failed: {str(e)[:200]}"], "_summary": "Generated SQL failed at execution.", "_status": "error"}
@@ -608,6 +613,60 @@ def ad_hoc_query(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
             "_details": {"relationship": r.key, "rows": res.row_count}}
 
 
+def _dataset_adhoc(state: AgentState, rt: dict[str, Any], question: str, keys: list[str], *, note: str = "",
+                   group_column: str | None = None) -> tuple[dict[str, Any] | None, str | None]:
+    """The model fills in a dataset query (typed parameters, no SQL); it is validated against the ontology and policy and run.
+
+    Returns (node output, None) on success, or (None, why not) so the caller can fall back to generated SQL, the last resort.
+    One retry tells the model why its first query was rejected.
+    """
+    llm = rt["llm"]
+    plan_fn = getattr(llm, "plan_dataset_query", None)
+    if not (llm.is_live and plan_fn and rt.get("db") is not None and rt["llm_cfg"].get("prefer_dataset_queries", True)):
+        return None, None
+    from secforce_agent.datasets import catalog
+    from secforce_agent.datasets import query as dq
+    from secforce_shared.data_access.asof import get_as_of
+    from secforce_shared.studio import policies
+
+    onto, ex = rt["ontology"], rt["executor"]
+    policy = state.get("policy") or policies.effective_policy(rt["db"], role=((state.get("context") or {}).get("role") or "analyst").lower())
+    context = catalog.prompt_context(onto, policy, keys, ex)
+    if not context:
+        return None, "no dataset this role may query"
+    problem = ""
+    for attempt in range(2):
+        plan = plan_fn(question + (f"\n\nYour previous dataset query was rejected: {problem}. Fix it." if problem else ""), context)
+        if plan is None:
+            return None, "the model returned no dataset query"
+        if not plan.expressible or not plan.dataset:
+            return None, plan.reason or "the model judged the question not expressible as a dataset query"
+        req = plan.request()
+        if group_column and group_column not in str(req.get("group_by") or req.get("rows") or ""):
+            problem = f"group the results by {group_column}"
+            continue
+        try:
+            res = dq.run(onto, ex, req, policy=policy, as_of=get_as_of(ex))
+        except dq.DatasetQueryError as e:
+            problem = str(e)
+            log.warning("Dataset query not used: %s", problem)
+            continue
+        except Exception as e:
+            problem = str(getattr(e, "orig", None) or e).splitlines()[0][:300]
+            log.warning("Dataset query failed: %s", problem)
+            continue
+        cols, rows, fixed = durations_in_days(res["columns"], res["rows"][:200])
+        explanation = " ".join(x for x in (note, plan.explanation or res["explanation"]) if x)
+        n = res.get("total", res["row_count"])
+        return {"adhoc": {"kind": "dataset_query", "dataset": res["dataset"], "request": req, "sql": res["sql"],
+                          "explanation": _with_unit_note(explanation, fixed), "columns": cols, "rows": rows, "row_count": n,
+                          "tables": res["data_sources"], "output": res["output"], "pivot": res.get("pivot")},
+                "_summary": f"Answered with a {res['output']} query of the {res['dataset_name']} dataset (no SQL written): {n} row(s)"
+                            + (" after one retry." if attempt else "."),
+                "_details": {"dataset": res["dataset"], "request": req, "sql": res["sql"], "retried": bool(attempt)}}, None
+    return None, f"dataset query rejected: {problem}"
+
+
 def _with_unit_note(explanation: str, fixed: list[str]) -> str:
     if not fixed:
         return explanation
@@ -624,6 +683,12 @@ def _grouped_adhoc(state: AgentState, rt: dict[str, Any], g: dict[str, Any]) -> 
     ex, llm = rt["executor"], rt["llm"]
     label, col, table = g["label"], g["column"], g["table"]
     note = f"No catalog capability groups results by {label}, so this is an exploratory query of the data grouped by {label}."
+    out, why_not = _dataset_adhoc(state, rt, f"{state.get('question', '')}\n\nAnswer with one row per {label}: group by {col} and include "
+                                  f"the measures the question is about, sorted so the most relevant {label} comes first.",
+                                  [g["entity"]], note=note, group_column=col)
+    if out:
+        out["adhoc"]["grouping"] = label
+        return out
     if llm.is_live and rt["llm_cfg"].get("enable_sql_generation", True):
         ask = (f"{state.get('question', '')}\n\nAnswer with one row per {label}: group by {table}.{col} and include the measures the "
                f"question is about, ordered so the most relevant {label} comes first.")

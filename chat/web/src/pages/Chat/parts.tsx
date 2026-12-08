@@ -439,6 +439,16 @@ function AdhocResult({ adhoc }: { adhoc: NonNullable<ChatMessage["meta"]["adhoc"
     <div className={cn("overflow-hidden rounded-lg border bg-white shadow-[var(--shadow-card)]")}>
       <div className="flex flex-wrap items-center gap-2 px-4 pt-3 pb-2">
         <Badge variant="blue">Ad-hoc analysis</Badge>
+        {adhoc.kind === "dataset_query" && (
+          <Badge variant="secondary" title="Typed query over the dataset, compiled from the ontology: no SQL written by the model">
+            {adhoc.output ?? "query"} of {adhoc.dataset}
+          </Badge>
+        )}
+        {adhoc.kind === "generated_sql" && adhoc.last_resort && (
+          <Badge variant="secondary" title={`No dataset query: ${adhoc.last_resort}`}>
+            generated SQL (last resort)
+          </Badge>
+        )}
         {adhoc.relationship && (
           <Badge variant={adhoc.relationship.is_custom ? "violet" : "secondary"}>
             via {adhoc.relationship.source} <span className="text-blue-700">{adhoc.relationship.name}</span> {adhoc.relationship.target}

@@ -36,6 +36,24 @@ Ontology (entities, tables, columns and relationship join keys):
 
 Write the query and explain it briefly."""
 
+DATASET_SYSTEM = (
+    "You answer data questions on a security analytics platform by filling in a dataset query, never by writing SQL. "
+    "Pick one dataset (the thing being listed, counted or measured) and use only the fields, operators, values, referenced "
+    "datasets (<dataset>.<field>), related datasets and conditions listed for it. Outputs: table (records), count, aggregate "
+    "(group_by + measures) or pivot (group_by down the side, pivot_columns across the top, the first measure in the cells). "
+    "A duration in days is a measure with field = the later time field and since = the earlier one (e.g. median of "
+    "remediated_at since detected_at). Count a subset with a measure that has its own filters (open = remediated_at is_null). "
+    "Time windows: op last_days / older_than_days with a number of days. Use values exactly as listed. "
+    "Set expressible = false, with the reason, only when the question truly needs something these queries cannot do "
+    "(comparing two datasets row by row, window functions, ratios between different datasets)."
+)
+DATASET_USER = """Question: {question}
+
+Datasets:
+{catalog}
+
+Fill in the dataset query."""
+
 HYPOTHESES_SYSTEM = (
     "You are a security analyst. Given verified metrics, propose at most 3 short hypotheses that could explain them. "
     "Each must be phrased as a hypothesis requiring validation; never state causation as fact."

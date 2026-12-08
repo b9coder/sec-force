@@ -593,6 +593,12 @@ export interface AdhocResult {
   errors?: string[];
   relationship?: { key: string; name: string; source: string; target: string; is_custom?: boolean };
   aggregate?: { sql: string; columns: string[]; rows: Record<string, any>[] };
+  /** kind "dataset_query": the dataset and the typed request the model filled in (no SQL written) */
+  dataset?: string;
+  output?: string;
+  request?: Record<string, any>;
+  /** kind "generated_sql": why no dataset query was used */
+  last_resort?: string | null;
 }
 
 export interface MessageMeta {

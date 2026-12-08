@@ -16,7 +16,7 @@ from collections.abc import Iterator
 from typing import Any, Callable
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from secforce_agent.api import plans
@@ -309,6 +309,91 @@ def describe_metric(key: str, db=Depends(get_db)):
         return JSONResponse(status_code=404, content={"detail": f"metric '{key}' has no published version"})
     return safe({"key": art.key, "version": art.version, "name": art.name, "definition": (art.spec or {}).get("definition"),
                  "unit": (art.spec or {}).get("unit"), **describe(art.spec or {})})
+
+
+# ----------------------------------------------------------------------------- datasets and the MCP server
+@app.get("/v1/datasets")
+def list_datasets(role: str | None = None, db=Depends(get_db)):
+    """The datasets (ontology entities) a role can query through the dataset query interface."""
+    from secforce_agent.datasets import catalog
+    from secforce_shared.ontology.service import OntologyService
+    from secforce_shared.studio import policies
+
+    return safe({"datasets": catalog.list_datasets(OntologyService(db), policies.effective_policy(db, role=role))})
+
+
+@app.get("/v1/datasets/{key}")
+def describe_dataset(key: str, role: str | None = None, db=Depends(get_db)):
+    """A dataset's fields, operators, known values, referenced and related datasets, conditions, outputs and measures."""
+    from secforce_agent.datasets import catalog
+    from secforce_shared.data_access.executor import QueryExecutor
+    from secforce_shared.ontology.service import OntologyService
+    from secforce_shared.studio import policies
+
+    try:
+        return safe(catalog.describe(OntologyService(db), policies.effective_policy(db, role=role), key, QueryExecutor(db, max_queries=5)))
+    except LookupError as e:
+        return JSONResponse(status_code=404, content={"detail": str(e)})
+
+
+@app.post("/v1/datasets/{key}/query")
+def query_dataset(key: str, body: dict[str, Any], role: str | None = None, db=Depends(get_db)):
+    """Records, a count, an aggregate or a pivot of a dataset, from typed parameters (datasets.query documents the request)."""
+    from secforce_agent.datasets import query as dq
+    from secforce_shared.data_access.asof import get_as_of
+    from secforce_shared.data_access.executor import QueryExecutor
+    from secforce_shared.ontology.service import OntologyService
+    from secforce_shared.studio import policies
+
+    ex = QueryExecutor(db, max_queries=40)
+    try:
+        return safe(dq.run(OntologyService(db), ex, {**body, "dataset": key}, policy=policies.effective_policy(db, role=role), as_of=get_as_of(ex)))
+    except dq.DatasetQueryError as e:
+        return JSONResponse(status_code=400, content={"detail": str(e)})
+
+
+@app.post("/mcp")
+async def mcp_endpoint(request: Request):
+    """MCP over Streamable HTTP (JSON responses): governed dataset, metric and last-resort SQL tools. See secforce_agent.mcp_server."""
+    from starlette.concurrency import run_in_threadpool
+
+    from secforce_agent import mcp_server
+
+    try:
+        body = await request.json()
+    except ValueError:
+        return JSONResponse(status_code=400, content={"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}})
+    role = request.headers.get("x-secforce-role") or None
+
+    def work() -> Any:
+        db = AgentSessionLocal()
+        try:
+            srv = None
+            msgs = body if isinstance(body, list) else [body]
+            replies = []
+            for m in msgs:
+                if not isinstance(m, dict):
+                    replies.append({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "invalid request"}})
+                    continue
+                if m.get("method") in ("tools/list", "tools/call") and srv is None:
+                    srv = mcp_server.Server(db, role)
+                r = mcp_server.handle(db, m, role, srv)
+                if r is not None:
+                    replies.append(r)
+            return replies if isinstance(body, list) else (replies[0] if replies else None)
+        finally:
+            db.close()
+
+    out = await run_in_threadpool(work)
+    if out is None or out == []:
+        return Response(status_code=202)
+    return JSONResponse(content=safe(out))
+
+
+@app.get("/mcp")
+def mcp_stream_not_offered():
+    """This server sends no server-initiated messages, so it offers no SSE stream (as the transport allows)."""
+    return JSONResponse(status_code=405, content={"detail": "this MCP server answers POST requests only"})
 
 
 class ResolveTermsIn(BaseModel):
