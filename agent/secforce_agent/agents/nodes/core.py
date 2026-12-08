@@ -615,23 +615,32 @@ def ad_hoc_query(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
 
 def _dataset_adhoc(state: AgentState, rt: dict[str, Any], question: str, keys: list[str], *, note: str = "",
                    group_column: str | None = None) -> tuple[dict[str, Any] | None, str | None]:
-    """The model fills in a dataset query (typed parameters, no SQL); it is validated against the ontology and policy and run.
+    """The model fills in a dataset query (typed parameters, no SQL); the data service validates it against the ontology and
+    the role's policy and runs it.
 
     Returns (node output, None) on success, or (None, why not) so the caller can fall back to generated SQL, the last resort.
-    One retry tells the model why its first query was rejected.
+    One retry tells the model why its first query was rejected. The data service (mcp-server project) owns dataset queries:
+    the agent calls its internal REST API, the same engine MCP clients reach through its tools.
     """
     llm = rt["llm"]
     plan_fn = getattr(llm, "plan_dataset_query", None)
-    if not (llm.is_live and plan_fn and rt.get("db") is not None and rt["llm_cfg"].get("prefer_dataset_queries", True)):
+    if not (llm.is_live and plan_fn and rt["llm_cfg"].get("prefer_dataset_queries", True)):
         return None, None
-    from secforce_agent.datasets import catalog
-    from secforce_agent.datasets import query as dq
-    from secforce_shared.data_access.asof import get_as_of
-    from secforce_shared.studio import policies
+    from secforce_shared import data_service_client as data
+    from secforce_shared.datasets.catalog import prompt_text
 
-    onto, ex = rt["ontology"], rt["executor"]
-    policy = state.get("policy") or policies.effective_policy(rt["db"], role=((state.get("context") or {}).get("role") or "analyst").lower())
-    context = catalog.prompt_context(onto, policy, keys, ex)
+    role = ((state.get("context") or {}).get("role") or "analyst").lower()
+    described = []
+    try:
+        for k in list(dict.fromkeys(keys))[:4]:
+            try:
+                described.append(data.describe_dataset(k, role))
+            except data.DataServiceRefused:
+                continue
+    except data.DataServiceUnavailable as e:
+        log.warning("Data service unavailable: %s", e)
+        return None, f"the data service is unavailable ({e})"
+    context = prompt_text(described)
     if not context:
         return None, "no dataset this role may query"
     problem = ""
@@ -646,15 +655,14 @@ def _dataset_adhoc(state: AgentState, rt: dict[str, Any], question: str, keys: l
             problem = f"group the results by {group_column}"
             continue
         try:
-            res = dq.run(onto, ex, req, policy=policy, as_of=get_as_of(ex))
-        except dq.DatasetQueryError as e:
+            res = data.query_dataset(req["dataset"], req, role)
+        except data.DataServiceRefused as e:
             problem = str(e)
             log.warning("Dataset query not used: %s", problem)
             continue
-        except Exception as e:
-            problem = str(getattr(e, "orig", None) or e).splitlines()[0][:300]
-            log.warning("Dataset query failed: %s", problem)
-            continue
+        except data.DataServiceUnavailable as e:
+            log.warning("Data service unavailable: %s", e)
+            return None, f"the data service is unavailable ({e})"
         cols, rows, fixed = durations_in_days(res["columns"], res["rows"][:200])
         explanation = " ".join(x for x in (note, plan.explanation or res["explanation"]) if x)
         n = res.get("total", res["row_count"])
@@ -663,7 +671,8 @@ def _dataset_adhoc(state: AgentState, rt: dict[str, Any], question: str, keys: l
                           "tables": res["data_sources"], "output": res["output"], "pivot": res.get("pivot")},
                 "_summary": f"Answered with a {res['output']} query of the {res['dataset_name']} dataset (no SQL written): {n} row(s)"
                             + (" after one retry." if attempt else "."),
-                "_details": {"dataset": res["dataset"], "request": req, "sql": res["sql"], "retried": bool(attempt)}}, None
+                "_details": {"dataset": res["dataset"], "request": req, "sql": res["sql"], "retried": bool(attempt),
+                             "data_service_queries": res.get("lineage")}}, None
     return None, f"dataset query rejected: {problem}"
 
 

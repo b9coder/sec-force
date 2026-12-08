@@ -1,4 +1,2 @@
-# Pinned dependencies of the MCP server. It does not use secforce-shared: it reaches the data only through the agent service.
+# Pinned dependencies of the data service (on top of shared/python/requirements.txt).
 mcp==2.3.0
-httpx==0.29.0
-uvicorn[standard]==0.55.0

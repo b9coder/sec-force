@@ -1,11 +1,13 @@
-"""SecForce MCP server: governed tools over the security data, for any MCP client.
+"""SecForce data service: governed dataset, metric and last-resort SQL tools, over MCP for any client and over an
+internal REST API for the platform's own services (the agent).
 
-Its own project and service (port 8004). It holds no database connection and no business logic: every tool is a call
-to the agent service's REST API (`/v1/datasets`, `/v1/metrics`, `/v1/sql/run`), where the ontology, the caller's
-policy and the governed query executor apply.
+Its own project and service (port 8004), connected to the database: it reads the ontology, policies and metric
+definitions from the metadata tables and the security data through the read-only analytics connection of the governed
+QueryExecutor. The query engine itself is shared code (secforce_shared.datasets).
 
-  config      settings from the environment
-  agent_api   the HTTP client for the agent service
-  tools       tool definitions (one query tool per dataset) and dispatch
-  server      the MCP server (official Python SDK, Streamable HTTP), bearer-token check and health route
+  config      MCP settings from the environment (database settings come from secforce_shared)
+  data        the operations: list/describe/query datasets, metrics, last-resort SQL
+  rest        the internal REST API (X-Internal-Token)
+  tools       MCP tool definitions (one query tool per dataset) and dispatch
+  server      the ASGI app: MCP (official Python SDK, Streamable HTTP, bearer token), REST and /health
 """

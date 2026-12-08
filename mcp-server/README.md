@@ -1,15 +1,19 @@
-# MCP server project
+# Data service project (MCP server)
 
 Governed access to SecForce's security data for any MCP client (Claude, IDE agents, other services), so callers ask
 for data with typed parameters instead of writing SQL.
 
 | | Path | Runs on |
 |---|---|---|
-| MCP server (official MCP Python SDK, Streamable HTTP) | `mcp-server/secforce_mcp/server.py` | http://localhost:8004/mcp, health at `/health` |
+| MCP (official MCP Python SDK, Streamable HTTP) | `mcp-server/secforce_mcp/server.py` | http://localhost:8004/mcp |
+| Internal REST for the platform's services (the agent) | `mcp-server/secforce_mcp/rest.py` | http://localhost:8004/v1/... (`X-Internal-Token`) |
+| Health | | http://localhost:8004/health |
 
-It has no database connection and no business logic of its own. Every tool calls the agent service's data API
-(`/v1/datasets`, `/v1/metrics`, `/v1/sql/run`), where the ontology, the caller's policy and the governed query executor
-apply. The request format is documented in [docs/dataset-queries.md](../docs/dataset-queries.md).
+The data tools live here, not in the agent. The service connects to the database: ontology, policies and metric
+definitions come from the metadata tables, and the security data is read through the read-only analytics connection of
+the governed `QueryExecutor` (validated, allowlisted, row-capped, logged). The query engine is shared code
+(`secforce_shared.datasets`) because the agent's record lists and drill-downs use the same record selection. The request
+format is documented in [docs/dataset-queries.md](../docs/dataset-queries.md).
 
 ## Tools
 
@@ -40,8 +44,8 @@ The platform itself can use the server as a metric `data_source` (provider `mcp`
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `AGENT_API_URL` | `http://localhost:8003` | The agent service |
-| `INTERNAL_API_TOKEN` | | Sent to the agent as `X-Internal-Token` |
+| `DATABASE_URL`, `ANALYTICS_DATABASE_URL` | see `.env.example` | Metadata (read/write role) and security data (read-only role) |
+| `INTERNAL_API_TOKEN` | | Required as `X-Internal-Token` on the internal REST API |
 | `MCP_API_TOKEN` | | Bearer token clients must send; empty turns the check off (local development only, logged as a warning) |
 | `MCP_HOST`, `MCP_PORT` | `127.0.0.1`, `8004` | Where `secforce-mcp` listens |
 | `MCP_ALLOWED_HOSTS` | `localhost:*,127.0.0.1:*,[::1]:*,mcp-server:*` | Host headers accepted (DNS rebinding protection); `*` accepts any |
@@ -57,5 +61,6 @@ docker compose -p secforce up -d --build mcp-server     # or scripts/run-dev.sh,
 scripts/test.sh mcp
 ```
 
-The tests run the server and the agent in-process against the test database: protocol and auth, every tool, refusals
-as tool errors, the role header, and the platform's own MCP connector calling the server.
+The tests run the service in-process against the test database: the query engine checked against hand-written SQL,
+policy, last-resort SQL, the internal REST API, MCP protocol and auth, every tool, refusals as tool errors, the role
+header, and the platform's own MCP connector calling the server. The agent's tests call it in-process too.

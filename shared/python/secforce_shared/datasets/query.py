@@ -20,7 +20,7 @@ Request (JSON):
   page, page_size          table paging (default 1 / 50, max 500)
 
 Every query is compiled from the ontology (no caller text reaches the SQL except as bound parameters), restricted by the
-caller's effective policy, built on agents.data_request.select (the record selection of data requests and drill-downs)
+caller's effective policy, built on secforce_shared.datasets.selection.select (the record selection of data requests and drill-downs)
 and run by the governed QueryExecutor, which validates and logs it.
 """
 from __future__ import annotations
@@ -30,9 +30,9 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from typing import Any
 
-from secforce_agent.agents import data_request as dr
-from secforce_agent.datasets import catalog
-from secforce_agent.datasets.ops import FilterError, compile_filter, field_type, needs_as_of
+from secforce_shared.datasets import selection as dr
+from secforce_shared.datasets import catalog
+from secforce_shared.datasets.ops import FilterError, compile_filter, field_type, needs_as_of
 from secforce_shared.data_access.executor import QueryExecutor
 from secforce_shared.ontology.service import OntologyService
 

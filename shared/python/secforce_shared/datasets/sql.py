@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from secforce_agent.datasets import catalog
+from secforce_shared.datasets import catalog
 from secforce_shared.data_access.executor import QueryExecutor
 from secforce_shared.data_access.sql_validator import SQLValidationError
 from secforce_shared.ontology.service import OntologyService

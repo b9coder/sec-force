@@ -1,14 +1,19 @@
-# Dataset queries and the MCP server
+# Dataset queries and the data service (MCP)
 
 Every ontology dataset (an entity and its source table) can be queried with typed parameters instead of SQL: filters,
-groupings, measures and the output shape wanted (a table of records, a count, an aggregate or a pivot). The same
-interface is offered three ways:
+groupings, measures and the output shape wanted (a table of records, a count, an aggregate or a pivot).
 
-- **MCP**: the separate `mcp-server` project (port 8004, `/mcp`), one `query_<dataset>` tool per dataset;
-- **REST**: `GET /v1/datasets[?detail=true]`, `GET /v1/datasets/{key}`, `POST /v1/datasets/{key}/query`, `GET /v1/metrics`
-  and `POST /v1/sql/run` on the agent service (internal; the MCP server calls these);
-- **inside the agent**: when no catalog capability answers a question, the model fills in a dataset query; generated
-  SQL is used only when it says the question cannot be expressed as one, or its query is rejected twice.
+These data tools live in their own service, the **data service** (`mcp-server/`, port 8004), which connects to the
+database itself. It offers them two ways:
+
+- **MCP** at `/mcp` for any client: one `query_<dataset>` tool per dataset, metric tools and last-resort SQL;
+- **internal REST** at `/v1/...` for the platform's services: `GET /v1/datasets[?detail=true]`, `GET /v1/datasets/{key}`,
+  `POST /v1/datasets/{key}/query`, `GET /v1/metrics`, `GET /v1/metrics/{key}`, `POST /v1/metrics/retrieve`,
+  `POST /v1/sql/run` (`X-Internal-Token`, `?role=`).
+
+The agent is one of those services: when no catalog capability answers a question, the model fills in a dataset query
+and the agent runs it through the data service. Generated SQL is used only when the model says the question cannot be
+expressed as one, or its query is rejected twice.
 
 Free-form SQL stays available, but as the last resort: `POST /v1/sql/run` and the MCP `run_sql` tool need a stated reason
 (and a role whose policy allows ad-hoc SQL), and the agent labels
@@ -80,25 +85,28 @@ A **duration** in days is a measure over two time fields: `{"fn": "median", "fie
 Requests that do not fit the dataset or the policy are refused with a message saying how (HTTP 400, or an MCP tool
 result with `isError`).
 
-## MCP server
+## The data service
 
-A project of its own: `mcp-server/` (package `secforce_mcp`, the official MCP Python SDK). It holds no database
-connection: every tool calls the agent's REST API above, so the ontology, policies and the governed executor stay in one
-place. See [mcp-server/README.md](../mcp-server/README.md) for tools, settings and how to connect a client.
+A project of its own: `mcp-server/` (package `secforce_mcp`, the official MCP Python SDK, Starlette). It reads the
+ontology, policies and metric definitions from the metadata tables and the security data through the read-only analytics
+connection of the governed `QueryExecutor`. The query engine is shared code (`secforce_shared.datasets`), because the
+agent's record lists and drill-downs use the same record selection in-process. See
+[mcp-server/README.md](../mcp-server/README.md) for tools, settings and how to connect a client.
 
 ## In the agent
 
 `ad_hoc_query` (and its grouped variant) first asks the model for a `DatasetQueryPlan` against a compact description of
-the question's datasets (`datasets.catalog.prompt_context`). The plan is validated and run; if it is rejected, the error
-goes back to the model once. Only when the model says the question is not expressible, or the retry fails, does the
+the question's datasets, which it reads from the data service (`secforce_shared.data_service_client`). The data service
+validates and runs the plan; if it refuses it, the error goes back to the model once. If the data service is down, the step
+falls back as if the question were not expressible, and says why. Only when the model says the question is not expressible, or the retry fails, does the
 step fall back to generated SQL, which the answer labels as the last resort. Settings: `llm.prefer_dataset_queries`
 (default true), `llm.enable_sql_generation` (default true). The deterministic paths used without a live model are
 unchanged.
 
 ## Code
 
-- `agent/secforce_agent/datasets/` — `catalog.py` (descriptions, policy visibility), `ops.py` (typed operators), `query.py` (validate, compile, run)
-- `agent/secforce_agent/agents/data_request.py` — `select()`: the shared record selection (now with typed `where` conditions)
-- `agent/secforce_agent/datasets/sql.py` — last-resort SQL; REST routes in `agent/secforce_agent/service.py`
-- `mcp-server/` — the MCP server project
-- `agent/tests/test_dataset_queries.py`
+- `shared/python/secforce_shared/datasets/` — `selection.py` (the record selection, also used by `agents/data_request`),
+  `catalog.py` (descriptions, policy visibility), `ops.py` (typed operators), `query.py` (validate, compile, run), `sql.py` (last resort)
+- `mcp-server/secforce_mcp/` — the data service: `data.py` (operations on the database), `rest.py`, `tools.py`, `server.py`
+- `shared/python/secforce_shared/data_service_client.py` — the agent's client; `agent/secforce_agent/agents/nodes/core.py` `_dataset_adhoc`
+- Tests: `mcp-server/tests/` (engine, REST, MCP), `agent/tests/test_dataset_queries.py` (the agent through the data service)

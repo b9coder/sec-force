@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     agent_api_url: str = "http://localhost:8003"
     admin_api_url: str = "http://localhost:8002"
     chat_api_url: str = "http://localhost:8001"
+    # The data service (mcp-server project): dataset queries, metrics and last-resort SQL, over REST and MCP.
+    data_service_url: str = "http://localhost:8004"
+    data_service_timeout_seconds: float = 60.0
     # Shared secret for /internal/* endpoints (sent as X-Internal-Token). Empty disables the check (local development only).
     internal_api_token: str = ""
     # How long the agent caches metadata read from the admin API.

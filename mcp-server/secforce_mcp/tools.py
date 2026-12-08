@@ -7,8 +7,8 @@ Tools (as plain dicts; server.py turns them into MCP types):
   list_metrics, describe_metric, retrieve_metric      the metric service
   run_sql                                 last resort, with a required reason (MCP_SQL_TOOL=false removes it)
 
-The datasets come from the agent (`/v1/datasets?detail=true`) for the caller's role, cached for MCP_CATALOG_TTL_SECONDS,
-so a dataset or field the admin publishes appears without a restart.
+The datasets come from the ontology for the caller's role, cached for MCP_CATALOG_TTL_SECONDS, so a dataset or field the
+admin publishes appears without a restart.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import threading
 import time
 from typing import Any
 
-from secforce_mcp import agent_api
+from secforce_mcp import data
 from secforce_mcp.config import get_settings
 
 OUTPUTS = ("table", "count", "aggregate", "pivot")
@@ -101,7 +101,7 @@ def catalog(role: str | None) -> list[dict[str, Any]]:
         hit = _cache.get(role)
         if hit and time.monotonic() - hit[0] < ttl:
             return hit[1]
-    sets = agent_api.datasets(role, detail=True)
+    sets = data.datasets(role, detail=True)
     with _lock:
         _cache[role] = (time.monotonic(), sets)
     return sets
@@ -181,22 +181,22 @@ def call(name: str, args: dict[str, Any] | None, role: str | None) -> dict[str, 
     s = get_settings()
     try:
         if name == "list_datasets":
-            return {"datasets": agent_api.datasets(role)}
+            return {"datasets": data.datasets(role)}
         if name == "describe_dataset":
-            return agent_api.describe_dataset(_key(args.get("dataset")), role)
+            return data.describe_dataset(_key(args.get("dataset")), role)
         if name == "query_dataset":
-            return agent_api.query_dataset(_key(args.pop("dataset", None)), args, role)
+            return data.query_dataset(_key(args.pop("dataset", None)), args, role)
         if name.startswith("query_") and s.per_dataset_tools:
-            return agent_api.query_dataset(_key(name.removeprefix("query_")), args, role)
+            return data.query_dataset(_key(name.removeprefix("query_")), args, role)
         if name == "list_metrics":
-            return {"metrics": agent_api.metrics(args.get("domain"))}
+            return {"metrics": data.metrics(args.get("domain"))}
         if name == "describe_metric":
-            return agent_api.describe_metric(_key(args.get("metric")))
+            return data.describe_metric(_key(args.get("metric")))
         if name == "retrieve_metric":
-            return agent_api.retrieve_metric({k: v for k, v in args.items() if k != "spec"})
+            return data.retrieve_metric(args)
         if name == "run_sql" and s.sql_tool:
-            return agent_api.run_sql(str(args.get("sql") or ""), str(args.get("reason") or ""), role)
-    except agent_api.Refused as e:
+            return data.run_sql(str(args.get("sql") or ""), str(args.get("reason") or ""), role)
+    except (data.Refused, data.NotFound) as e:
         raise ToolError(str(e)) from None
     raise ToolError(f"unknown tool '{name}'")
 

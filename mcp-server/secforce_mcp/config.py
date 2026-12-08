@@ -1,4 +1,5 @@
-"""Settings, read from the environment once."""
+"""Settings of the MCP side, read from the environment once. Database URLs and INTERNAL_API_TOKEN come from
+secforce_shared's settings (DATABASE_URL, ANALYTICS_DATABASE_URL), like every other service."""
 from __future__ import annotations
 
 import os
@@ -13,9 +14,6 @@ def _flag(name: str, default: bool) -> bool:
 
 @dataclass(frozen=True)
 class Settings:
-    agent_url: str = field(default_factory=lambda: os.environ.get("AGENT_API_URL", "http://localhost:8003").rstrip("/"))
-    # the agent service is internal: this server sends the shared internal token
-    internal_token: str = field(default_factory=lambda: os.environ.get("INTERNAL_API_TOKEN", ""))
     # MCP clients authenticate with `Authorization: Bearer <MCP_API_TOKEN>`; empty turns the check off (local only)
     api_token: str = field(default_factory=lambda: os.environ.get("MCP_API_TOKEN", ""))
     host: str = field(default_factory=lambda: os.environ.get("MCP_HOST", "127.0.0.1"))
@@ -26,7 +24,6 @@ class Settings:
     sql_tool: bool = field(default_factory=lambda: _flag("MCP_SQL_TOOL", True))
     per_dataset_tools: bool = field(default_factory=lambda: _flag("MCP_PER_DATASET_TOOLS", True))
     default_role: str | None = field(default_factory=lambda: os.environ.get("MCP_DEFAULT_ROLE") or None)
-    timeout_seconds: float = field(default_factory=lambda: float(os.environ.get("MCP_AGENT_TIMEOUT_SECONDS", "60")))
     catalog_ttl_seconds: float = field(default_factory=lambda: float(os.environ.get("MCP_CATALOG_TTL_SECONDS", "60")))
 
 

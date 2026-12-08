@@ -7,7 +7,7 @@
 #   Chat API    http://localhost:8001/docs
 #   Admin API   http://localhost:8002/docs   (+ /internal/metadata/v1 for the agent)
 #   Agent API   http://localhost:8003/docs   (internal: called by chat-api and admin-api)
-#   MCP server  http://localhost:8004/mcp    (Bearer MCP_API_TOKEN; governed data tools over the agent API)
+#   Data/MCP    http://localhost:8004/mcp    (Bearer MCP_API_TOKEN; dataset, metric and last-resort SQL tools; /v1 internal REST)
 #   Mailpit     http://localhost:8025
 #
 # Ports 8000 and 5173 are left free for other projects.
@@ -19,6 +19,7 @@ x-internal: &internal
   AGENT_API_URL: http://agent:8000
   ADMIN_API_URL: http://admin-api:8000
   CHAT_API_URL: http://chat-api:8000
+  DATA_SERVICE_URL: http://mcp-server:8000
   CORS_ORIGINS: http://localhost:8080,http://localhost:8081
 
 services:
@@ -74,18 +75,18 @@ services:
       interval: 5s
       retries: 20
 
-  # MCP server: governed dataset, metric and last-resort SQL tools for MCP clients; reaches data only through the agent
+  # Data service (MCP + internal REST): governed dataset queries, metrics and last-resort SQL; reads the database directly
   mcp-server:
     build: { context: ., dockerfile: mcp-server/Dockerfile }
+    env_file: .env
     environment:
-      AGENT_API_URL: http://agent:8000
-      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-secforce-local-internal-token}
+      <<: [*db, *internal]
       MCP_API_TOKEN: ${MCP_API_TOKEN:-secforce-local-mcp-token}
       MCP_HOST: 0.0.0.0
       MCP_PORT: "8000"
       MCP_ALLOWED_HOSTS: localhost:*,127.0.0.1:*,mcp-server:*
     depends_on:
-      agent: { condition: service_healthy }
+      admin-api: { condition: service_healthy }
     ports: ["8004:8000"]
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]

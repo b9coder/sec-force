@@ -1,0 +1,63 @@
+"""Internal REST API of the data service, for the platform's own services (the agent's ad hoc step). Same operations as
+the MCP tools; requires `X-Internal-Token` (INTERNAL_API_TOKEN) like the agent's own internal API.
+
+  GET  /v1/datasets[?detail=true]       GET /v1/datasets/{key}[?values=false]     POST /v1/datasets/{key}/query
+  GET  /v1/metrics                      GET /v1/metrics/{key}                     POST /v1/metrics/retrieve
+  POST /v1/sql/run   {sql, reason, caller}                                        (last resort)
+Every route takes `?role=` for the role whose policy applies.
+"""
+from __future__ import annotations
+
+import hmac
+from typing import Any, Callable
+
+import anyio
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+from secforce_mcp import data
+from secforce_shared.core.config import get_settings as shared_settings
+
+
+def _flag(v: str | None, default: bool) -> bool:
+    return default if v is None else v.lower() in ("1", "true", "yes")
+
+
+def _endpoint(fn: Callable[[Request, Any], Any]) -> Callable[[Request], Any]:
+    async def handle(request: Request) -> JSONResponse:
+        token = shared_settings().internal_api_token
+        if token and not hmac.compare_digest((request.headers.get("x-internal-token") or "").encode(), token.encode()):
+            return JSONResponse({"detail": "missing or invalid X-Internal-Token"}, status_code=401)
+        body = None
+        if request.method == "POST":
+            try:
+                body = await request.json()
+            except ValueError:
+                return JSONResponse({"detail": "the body must be JSON"}, status_code=400)
+            if not isinstance(body, dict):
+                return JSONResponse({"detail": "the body must be a JSON object"}, status_code=400)
+        try:
+            return JSONResponse(await anyio.to_thread.run_sync(fn, request, body))
+        except data.NotFound as e:
+            return JSONResponse({"detail": str(e)}, status_code=404)
+        except data.Refused as e:
+            return JSONResponse({"detail": str(e)}, status_code=400)
+    return handle
+
+
+def _role(r: Request) -> str | None:
+    return r.query_params.get("role") or None
+
+
+routes = [
+    Route("/v1/datasets", _endpoint(lambda r, b: {"datasets": data.datasets(_role(r), _flag(r.query_params.get("detail"), False))})),
+    Route("/v1/datasets/{key}", _endpoint(lambda r, b: data.describe_dataset(r.path_params["key"], _role(r),
+                                                                             _flag(r.query_params.get("values"), True)))),
+    Route("/v1/datasets/{key}/query", _endpoint(lambda r, b: data.query_dataset(r.path_params["key"], b, _role(r))), methods=["POST"]),
+    Route("/v1/metrics", _endpoint(lambda r, b: {"metrics": data.metrics(r.query_params.get("domain"))})),
+    Route("/v1/metrics/retrieve", _endpoint(lambda r, b: data.retrieve_metric(b)), methods=["POST"]),
+    Route("/v1/metrics/{key}", _endpoint(lambda r, b: data.describe_metric(r.path_params["key"]))),
+    Route("/v1/sql/run", _endpoint(lambda r, b: data.run_sql(str(b.get("sql") or ""), str(b.get("reason") or ""), _role(r),
+                                                             str(b.get("caller") or "api"))), methods=["POST"]),
+]

@@ -8,7 +8,7 @@ They live in one repository (see `.github/CODEOWNERS`) and share one PostgreSQL 
 | **Chat**: analyst workspace and its API | `chat/web`, `chat/api` | `chat-web` (nginx), `chat-api` (FastAPI, runs the scheduler) | 8080, 8001 | Team 1 |
 | **Admin**: admin portal and its API | `admin/web`, `admin/api` | `admin-web` (nginx), `admin-api` (FastAPI) | 8081, 8002 | Team 2 |
 | **Agent**: LangGraph agent, analytics, playbooks, sandbox | `agent` | `agent` (FastAPI, internal) | 8003 | Team 3 |
-| **MCP server**: governed data tools for MCP clients | `mcp-server` | `mcp-server` (MCP SDK, Streamable HTTP) | 8004 | Team 3 (proposed) |
+| **Data service**: dataset queries, metrics, last-resort SQL over MCP and internal REST | `mcp-server` | `mcp-server` (MCP SDK + Starlette, reads the DB) | 8004 | Team 3 (proposed) |
 | Shared | `shared/python`, `shared/web`, `shared/postgres` | Python package `secforce_shared`, npm package `@secforce/web`, migrations | | All three |
 
 Ports 8000 and 5173 are not used by any service or script (another project uses them).
@@ -35,7 +35,8 @@ secforce/
 │  ├─ api/           admin_api: ontology, catalog, playbooks, Studio, evaluation, explorer, settings,
 │  │                 prompt management, feedback summary, metadata API; domain packs (YAML) and their loader
 │  └─ web/           every /admin page
-├─ mcp-server/       secforce_mcp: MCP server (dataset, metric, last-resort SQL tools) over the agent's REST API
+├─ mcp-server/       secforce_mcp: data service (dataset, metric, last-resort SQL tools) over MCP and internal REST;
+│                    connects to the database. The query engine is secforce_shared.datasets
 ├─ tests/e2e/        cross-project API tests (all three apps in-process)
 └─ docker-compose.yml
 ```
@@ -65,6 +66,10 @@ secforce/
   (default 5). A guard on the agent's database session raises if agent code selects from a metadata table, so the
   contract can't erode silently. The agent still writes its own run data (investigations, plans, insights, query
   audit) and reads the analytical `secdata` schema read-only.
+* **The data service** (`mcp-server`, :8004) owns the dataset query tools. It reads the database itself (metadata
+  tables and, through the read-only analytics role, the security data) and serves them over MCP (`/mcp`, bearer token)
+  and internal REST (`/v1/...`). The agent calls its REST API (`secforce_shared.data_service_client`, `DATA_SERVICE_URL`)
+  for ad hoc dataset queries.
 * **Internal calls** (`/v1/*` on the agent, `/internal/*` on the APIs) need the `X-Internal-Token` header matching
   `INTERNAL_API_TOKEN`. nginx never proxies `/internal` or the agent.
 * **Routing.** Both web servers route the admin-owned API paths (`/api/domains`, `ontology`, `capabilities`,

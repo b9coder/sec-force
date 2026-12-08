@@ -1,4 +1,5 @@
-"""The MCP server: official Python SDK, Streamable HTTP at /mcp (stateless, JSON responses), plus /health.
+"""The data service: MCP (official Python SDK, Streamable HTTP at /mcp, stateless, JSON responses), the internal REST API
+for the platform's services (/v1/..., see rest.py), and /health.
 
 Clients send `Authorization: Bearer <MCP_API_TOKEN>` (when a token is configured) and may send `X-SecForce-Role`; the
 role's effective policy, applied by the agent, decides which datasets, fields and rows the tools can read.
@@ -19,7 +20,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from secforce_mcp import agent_api, tools
+from secforce_mcp import data, rest, tools
 from secforce_mcp.config import get_settings
 
 log = logging.getLogger("secforce.mcp")
@@ -52,9 +53,9 @@ async def call_tool(ctx: Any, params: types.CallToolRequestParams) -> types.Call
         result = await anyio.to_thread.run_sync(tools.call, params.name, dict(params.arguments or {}), role)
     except tools.ToolError as e:
         return _error(str(e))
-    except agent_api.Unavailable as e:
+    except Exception as e:  # the database, a statement timeout, the query budget
         log.warning("tool %s failed: %s", params.name, e)
-        return _error(f"{e}. Try again shortly.")
+        return _error(f"the query could not run: {str(getattr(e, 'orig', None) or e).splitlines()[0][:300]}")
     return types.CallToolResult(content=[types.TextContent(type="text", text=tools.text_of(result))], structured_content=result)
 
 
@@ -64,20 +65,21 @@ server = Server("secforce-data", version=VERSION, title="SecForce governed data"
 
 async def health(request: Request) -> JSONResponse:
     try:
-        n = len(await anyio.to_thread.run_sync(agent_api.datasets, None))
-        return JSONResponse({"status": "ok", "agent": "ok", "datasets": n})
-    except (agent_api.Unavailable, agent_api.Refused) as e:
-        return JSONResponse({"status": "degraded", "agent": str(e)[:200]}, status_code=503)
+        n = await anyio.to_thread.run_sync(data.ping)
+        return JSONResponse({"status": "ok", "database": "ok", "datasets": n})
+    except Exception as e:
+        return JSONResponse({"status": "degraded", "database": f"{type(e).__name__}: {str(e)[:200]}"}, status_code=503)
 
 
 class BearerToken:
-    """Requires `Authorization: Bearer <MCP_API_TOKEN>` on the MCP endpoint when a token is configured."""
+    """Requires `Authorization: Bearer <MCP_API_TOKEN>` on the MCP endpoint when a token is configured (the internal REST
+    API checks X-Internal-Token itself)."""
 
     def __init__(self, app: Any, token: str) -> None:
         self.app, self.token = app, token
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
-        if scope["type"] == "http" and self.token and scope.get("path") != "/health":
+        if scope["type"] == "http" and self.token and str(scope.get("path", "")).startswith("/mcp"):
             auth = dict(scope.get("headers") or []).get(b"authorization", b"").decode("latin-1")
             given = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
             if not hmac.compare_digest(given.encode(), self.token.encode()):
@@ -95,7 +97,7 @@ def create_app() -> Any:
                 TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts,
                                           allowed_origins=[f"http://{h}" for h in hosts] + [f"https://{h}" for h in hosts]))
     app = server.streamable_http_app(streamable_http_path="/mcp", json_response=True, stateless_http=True, transport_security=security,
-                                     host=s.host, custom_starlette_routes=[Route("/health", health, methods=["GET"])])
+                                     host=s.host, custom_starlette_routes=[Route("/health", health, methods=["GET"]), *rest.routes])
     if not s.api_token:
         log.warning("MCP_API_TOKEN is not set: the MCP endpoint accepts requests without a token (local development only)")
     return BearerToken(app, s.api_token)

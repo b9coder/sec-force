@@ -9,8 +9,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from secforce_agent.agents import data_request as dr
-from secforce_agent.datasets.ops import OPERATOR_HELP, OPERATORS, field_type
+from secforce_shared.datasets import selection as dr
+from secforce_shared.datasets.ops import OPERATOR_HELP, OPERATORS, field_type
 from secforce_shared.data_access.executor import QueryExecutor
 from secforce_shared.ontology.service import OntologyService
 
@@ -164,20 +164,27 @@ def prompt_context(onto: OntologyService, policy: dict[str, Any], keys: list[str
     out = []
     for key in list(dict.fromkeys(keys))[:max_datasets]:
         try:
-            d = describe(onto, policy, key, ex)
+            out.append(describe(onto, policy, key, ex))
         except LookupError:
             continue
+    return prompt_text(out)
+
+
+def prompt_text(described: list[dict[str, Any]]) -> str:
+    """Dataset descriptions (describe's output, e.g. from the data service) as compact text for a model."""
+    out = []
+    for d in described:
         lines = [f"## {d['dataset']} ({d['name']}){': ' + d['description'] if d.get('description') else ''}"]
         for f in d["fields"]:
             if f.get("restricted"):
                 continue
             vals = f" values: {', '.join(f['values'])}" if f.get("values") else ""
             lines.append(f"- {f['name']} [{f['type']}]{vals}")
-        for r in d["references"]:
+        for r in d.get("references") or []:
             lines.append(f"- referenced {r['dataset']}.<field> via {r['via']}: {', '.join(r['fields'])}")
-        if d["related"]:
+        if d.get("related"):
             lines.append("- related datasets: " + ", ".join(f"{r['dataset']} ({r['hops']} hop{'s' if r['hops'] > 1 else ''})" for r in d["related"]))
-        if d["conditions"]:
+        if d.get("conditions"):
             lines.append("- conditions: " + ", ".join(f"{c['name']} ({c['description']})" for c in d["conditions"]))
         out.append("\n".join(lines))
     return "\n\n".join(out)

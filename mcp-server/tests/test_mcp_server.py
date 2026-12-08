@@ -1,4 +1,4 @@
-"""The MCP server project: protocol, auth, the tools over the agent's data API, and the platform's own MCP client."""
+"""The data service's MCP side: protocol, auth, the tools on the database, and the platform's own MCP client."""
 import pytest
 
 pytestmark = pytest.mark.integration
@@ -76,16 +76,16 @@ def test_sql_is_the_last_resort(mcp_http):
 
 
 def test_the_role_header_applies_that_roles_policy(mcp_http, monkeypatch):
-    from secforce_mcp import agent_api
+    from secforce_mcp import data
 
     seen = []
-    real = agent_api._call
+    real = data._policy
 
-    def spy(method, path, *, role=None, **kw):
+    def spy(db, role):
         seen.append(role)
-        return real(method, path, role=role, **kw)
+        return real(db, role)
 
-    monkeypatch.setattr(agent_api, "_call", spy)
+    monkeypatch.setattr(data, "_policy", spy)
     call(mcp_http, "query_server", {"output": "count"}, headers={"X-SecForce-Role": "auditor"})
     assert seen == ["auditor"]
 
