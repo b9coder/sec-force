@@ -47,7 +47,8 @@ FACTORS: dict[str, Factor] = {f.key: f for f in [
     Factor("mttr_days", "Median days to remediate", "days", "median {v} to remediate (enterprise median {m})", short="Days to fix"),
     Factor("recurring", "Recurring vulnerabilities (365 days)", "int", "{v} vulnerabilities recurred in the last year (median {m})", short="Recurring"),
     Factor("backlog_growth", "Backlog change (90 days)", "int", "open backlog grew by {v} in 90 days (median {m})", short="Backlog Δ 90d"),
-    Factor("open_findings", "Open critical/high findings", "int", "{v} open critical/high security findings (median {m})", short="Findings"),
+    Factor("open_findings", "Open critical/high security findings", "int",
+           "{v} open critical/high security findings from scans and tests, separate from vulnerabilities (median {m})", short="Findings"),
     Factor("incidents_90", "Linked incidents (90 days)", "int", "{v} security incidents on its servers in the last 90 days (median {m})", short="Incidents"),
     Factor("exposure", "Business exposure", "score", "{v} business exposure from criticality and internet exposure", "exposure", short="Exposure"),
 ]}
@@ -222,6 +223,30 @@ class ApplicationRiskModel:
         crit = m["criticality"].map(CRITICALITY).fillna(0.5)
         m["exposure"] = (0.7 * crit + 0.3 * m["internet_facing"].fillna(False).astype(float)).round(3)
         return m
+
+    # ------------------------------------------------------------------ drillable figures
+    FIGURE_FLAGS = {"open_critical": "open_critical", "open_high": "open_high", "aged_90": "aged_90", "overdue": "overdue",
+                    "sla_breach_rate": "recent_breached", "remediation_rate": "recent_remediated", "recurring": "recurring"}
+
+    def figure(self, app_id: str, factor: str, value: Any) -> dict[str, Any] | None:
+        """The records behind one of this application's numbers (see agents/drill.py): their count and ids."""
+        from secforce_agent.agents import drill
+
+        name = str(self.metrics.loc[app_id, "name"])
+        if factor in self.FIGURE_FLAGS:
+            v = self.vulns[(self.vulns["application_id"] == app_id) & self.vulns[self.FIGURE_FLAGS[factor]].astype(bool)]
+        elif factor == "mttr_days":
+            v = self.vulns[(self.vulns["application_id"] == app_id) & self.vulns["fix_days"].notna()]
+        elif factor == "open_findings":
+            f = self.findings
+            if not len(f):
+                return None
+            sel = f[(f["application_id"] == app_id) & f["status"].eq("open") & f["severity"].isin(["critical", "high"])]
+            return drill.application_figure(factor, app_id, name, value, len(sel), sel["finding_id"].astype(str).tolist())
+        else:
+            return None
+        excluded = sorted(set(self.vulns.loc[self.vulns["application_id"] == app_id, "vulnerability_id"].astype(str)) & self.exclude_backlog)
+        return drill.application_figure(factor, app_id, name, value, len(v), v["vulnerability_id"].astype(str).tolist(), excluded)
 
     def medians(self) -> dict[str, float | None]:
         out = {}

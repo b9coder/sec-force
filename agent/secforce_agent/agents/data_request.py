@@ -41,12 +41,27 @@ PREVIEW_ROWS = 200
 MAX_FILTER_COLUMNS = 6
 MAX_DISTINCT = 12
 SEVERITY_ORDER = "CASE lower(t.{c}) WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END"
+AS_OF_END = "(CAST(:as_of AS date) + 1 - INTERVAL '1 second')"
 # conditions the question can name that are not a single column value
 CONDITIONS = {
     "overdue": (re.compile(r"\b(overdue|past (their |the )?(due|sla)( date)?|sla breach(es|ed)?|breach(ed|ing)? (the |their )?sla|late)\b"),
                 ("sla_due_at", "remediated_at"), "t.sla_due_at < CAST(:as_of AS date) AND t.remediated_at IS NULL", "past due"),
     "recurring": (re.compile(r"\b(recurr(ing|ence|ences|ent)|re-?opened|came back|reintroduced)\b"), ("is_recurrence",),
                   "t.is_recurrence IS TRUE", "recurring"),
+    # windows and states the application risk model counts (agents/drill.py opens its numbers with these); the model's "now"
+    # is the last second of the as-of day, so the bounds here are the same instants
+    "past_sla": (re.compile(r"(?!x)x"), ("sla_due_at",), f"t.sla_due_at < {AS_OF_END}", "past their SLA"),
+    "aged_90": (re.compile(r"\b((open|older|aged?|outstanding) (for )?(more than|over|longer than|>) ?90 days|older than 90 days|over 90 days old)\b"),
+                ("detected_at",), f"t.detected_at <= {AS_OF_END} - INTERVAL '91 days'", "open more than 90 days"),
+    "found_180d": (re.compile(r"\b(found|detected|discovered|opened) (in|during|over) the (last|past) 180 days\b"), ("detected_at",),
+                   f"t.detected_at >= {AS_OF_END} - INTERVAL '180 days'", "found in the last 180 days"),
+    "found_365d": (re.compile(r"\b(found|detected|discovered|opened) (in|during|over) the (last|past) (365 days|year|12 months)\b"), ("detected_at",),
+                   f"t.detected_at >= {AS_OF_END} - INTERVAL '365 days'", "found in the last year"),
+    "remediated_180d": (re.compile(r"\b(remediated|fixed|closed|resolved) (in|during|over) the (last|past) 180 days\b"), ("remediated_at",),
+                        f"t.remediated_at >= {AS_OF_END} - INTERVAL '180 days'", "remediated in the last 180 days"),
+    "breached_sla": (re.compile(r"\b(breached (their |the )?sla|sla breaches)\b"), ("sla_due_at", "remediated_at", "status"),
+                     f"((t.remediated_at IS NOT NULL AND t.remediated_at > t.sla_due_at) OR (t.status = 'open' AND t.sla_due_at < {AS_OF_END}))",
+                     "breached their SLA"),
 }
 SCOPE_COLUMNS = ("component", "category", "cve_id", "scanner", "business_unit", "industry")
 _ID_TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-.:]*\d[A-Za-z0-9_\-.:]*|[A-Za-z]+[-_][A-Za-z0-9\-_]+")
@@ -519,8 +534,11 @@ def execute(onto: OntologyService, ex: QueryExecutor, spec: dict[str, Any], *, p
     for f in spec.get("filters") or []:
         params[f"f_{f['column']}"] = f["values"]
     conds = [c for c in spec.get("conditions") or [] if c in CONDITIONS]
-    if "overdue" in conds:
+    if any(":as_of" in CONDITIONS[c][2] for c in conds):
         params["as_of"] = (as_of or datetime.now(timezone.utc).date()).isoformat()
+    if spec.get("exclude_ids"):  # records a published security-context exception keeps out of the counted figure
+        seg_where.append(f"CAST(t.{t.primary_key} AS text) <> ALL(:exclude_ids)")
+        params["exclude_ids"] = list(spec["exclude_ids"])
     sql, extra = build_sql(onto, ex, t.key, anchored=ids is not None, filters=spec.get("filters") or [], conds=conds, extra_where=seg_where)
     cap = int(policy.get("max_rows") or 5000)
     if ids is not None and not params["ids"]:

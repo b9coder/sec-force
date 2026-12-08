@@ -78,6 +78,40 @@ vulnerabilities open for more than 90 days (median 0)").
 Each view carries its SQL and analysis steps. The narrative above it is written by the model from the view's facts only
 (or by a template without a key), and follow-up suggestions continue the exploration.
 
+## Drilling into a number
+
+Every count in a view is a **figure**: the number, the record selection that defines it, and the ids that were counted.
+`agent/secforce_agent/agents/drill.py` builds them (`attach_to_view`) for profile KPIs, ranked-table cells and comparison
+matrix cells, and stores them in the conversation focus. A figure's selection is a data-request spec (target, anchor path
+from the application, filters, conditions), so drilling re-runs the definition as governed SQL rather than trusting the
+model's memory.
+
+| Figure | Records | Selection |
+|---|---|---|
+| Open critical / open high | vulnerabilities | status open, that severity |
+| Aged > 90 days | vulnerabilities | open critical/high, detected 91+ days before the as-of day (backlog excluded) |
+| Past SLA | vulnerabilities | open, `sla_due_at` before the end of the as-of day (backlog excluded) |
+| SLA breach rate, remediation rate | vulnerabilities | found in the last 180 days, breached / remediated (the rate is counted over these) |
+| Days to remediate | vulnerabilities | remediated in the last 180 days |
+| Recurring | vulnerabilities | recurring, found in the last 365 days |
+| Open findings | security findings | open critical/high (scan and test results, separate from vulnerabilities) |
+
+**Asking for them.** Numbers in the UI are underlined buttons that ask "Show the N … of App". Typed follow-ups resolve
+too: "show 6 open critical vulns mentioned above" matches the figure whose count is 6 and whose qualifiers (critical,
+open) are in the question; a named application narrows the pool; a tie between applications asks nothing and falls back.
+Without a count, every qualifier of the figure must be present.
+
+**Reconciliation.** The drilled records are compared with the ids that were counted, and the answer says so:
+"✓ These are the 6 open critical vulnerabilities of Advisor API counted in the previous answer", or what was added or
+removed since.
+
+**Carried context.** A follow-up that refers back ("its high vulnerabilities", "these") but matches no figure keeps the
+application in focus and says "Kept on Advisor API from the previous answer"; naming another application or asking
+across the enterprise widens it.
+
+To make a new number drillable, add its selection to `APPLICATION_FIGURES` and its counted ids to
+`ApplicationRiskModel.figure`; `agent/tests/test_drill.py` checks every figure reconciles exactly.
+
 ## Extending it
 
 The model is applications-only today. A new entity type needs a model class with the same `rank`, `profile` and

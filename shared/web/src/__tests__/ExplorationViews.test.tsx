@@ -39,3 +39,19 @@ describe("Exploration ranked table", () => {
     expect(onAsk).toHaveBeenLastCalledWith("Compare Advisor API, Trade Workbench and explain why they are considered high risk");
   });
 });
+
+describe("Drillable numbers", () => {
+  it("opens a ranking cell as the records behind it", () => {
+    const onAsk = vi.fn();
+    const drill = { id: "application:APP7:open_critical", question: "Show the 5 open critical vulnerabilities of Advisor API", count: 5, noun: "open critical vulnerabilities" };
+    const v = { ...view, rows: view.rows.map((r, i) => (i === 0 ? { ...r, drill: { open_critical: drill } } : r)) } as RankedTableView;
+    render(
+      <TooltipProvider>
+        <ExplorationViewCard view={v} onAsk={onAsk} busy={false} />
+      </TooltipProvider>,
+    );
+    fireEvent.click(screen.getByTestId("drill-application:APP7:open_critical"));
+    expect(onAsk).toHaveBeenLastCalledWith("Show the 5 open critical vulnerabilities of Advisor API");
+    expect(screen.queryByTestId("drill-application:APP1:open_critical")).toBeNull();
+  });
+});

@@ -26,6 +26,9 @@ RE_ORDINAL = re.compile(r"\b(?:(" + "|".join(ORDINALS) + r")(?: one| app| applic
 RE_TOPN = re.compile(r"\btop\s+(\d{1,2}|" + "|".join(NUMBER_WORDS) + r")\b")
 RE_REMEDIATION = re.compile(r"(remediat|not (getting|being) (fixed|patched|remediated|addressed)|unremediated|\baging\b|\bageing\b|\baged\b|"
                             r"overdue|backlog|\bsla\b|stale|slow(ly)? to (fix|patch|remediate)|recurring|lingering|not fixed)")
+# records of another kind about an application ("show the critical vulns of Advisor API"): a data request, not a profile
+RE_ITEMS = re.compile(r"\b(vulns?|vulnerabilit(y|ies)|cves?|findings?|incidents?|alerts?|exceptions?|tickets?|records)\b")
+RE_PROFILE = re.compile(r"\b(drill|deep[- ]?dive|profile|tell me (more )?about|more about|zoom|focus on|what'?s (going on|wrong) with|why is)\b")
 RE_CRITICALITY = re.compile(r"\b(critical|high|medium|low)[- ]criticality\b")
 
 
@@ -97,6 +100,8 @@ def detect(question: str, apps: dict[str, str], business_units: list[str] | None
     one_ref = bool(RE_PREV_ONE.search(q))
     ordinal = _ordinal(q)
     hint = (llm_hint or {}).get("intent")
+    if RE_ITEMS.search(q) and not RE_PROFILE.search(q) and not RE_COMPARE.search(q) and not (RE_RANK.search(q) and about_apps and not named):
+        return None
 
     # 1. comparison
     if RE_COMPARE.search(q) or hint == "compare":

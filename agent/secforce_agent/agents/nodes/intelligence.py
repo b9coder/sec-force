@@ -16,7 +16,7 @@ from langgraph.types import interrupt
 from sqlalchemy import select
 
 from secforce_agent.agents import data_request as dr
-from secforce_agent.agents import working_set
+from secforce_agent.agents import drill, working_set
 from secforce_agent.agents import planning
 from secforce_agent.agents.nodes.core import _rt, node
 from secforce_agent.agents.state import AgentState
@@ -238,7 +238,9 @@ def refine_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
     spec, ws = None, None
     if not state.get("explore"):
         try:
-            ws = working_set.resolve(rt["ontology"], rt["executor"], question, (state.get("context") or {}).get("focus"))
+            focus = (state.get("context") or {}).get("focus")
+            # a number or entity of the previous answer ("the 6 open critical vulns mentioned above"), then its record set
+            ws = drill.resolve(rt["ontology"], rt["executor"], question, focus) or working_set.resolve(rt["ontology"], rt["executor"], question, focus)
             if ws:
                 spec = ws["spec"]
             elif dr.wants_records(question, cat, bool(ctx.get("query"))):
@@ -254,7 +256,9 @@ def refine_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
     if spec:
         mode = ws["mode"] if ws else ("analyze" if working_set.ANALYSE.search(question.lower()) else "records")
         out_extra["data_request"] = {**spec, "mode": mode, "follow_up": bool(ws), "pivot": bool(ws and ws["pivot"]), "label": (ws or {}).get("label")}
-        if ws:
+        if ws and (ws.get("figure") or ws.get("carried_from")):
+            notes.append(f"drill into {ws['label']}" if ws.get("figure") else f"follow-up kept on {ws['carried_from']} from the previous answer")
+        elif ws:
             notes.append(f"follow-up on {ws['label']}" + (" (pivot to related records)" if ws["pivot"] else "")
                          + ("; narrowed" if ws.get("narrowed") else "") + f"; mode {mode}")
             if cat in ("unsupported", "retrieval") and mode == "analyze":
@@ -270,7 +274,12 @@ def refine_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
 
             eff = policies.effective_policy(db, domains=[d["key"] for d in state.get("domains", [])] or None, role=_role(state))
             records = dr.execute(rt["ontology"], rt["executor"], out_extra["data_request"], policy=eff, as_of=get_as_of(rt["executor"]))
-            records.update(mode=mode, follow_up=bool(ws), working_set_label=(ws or {}).get("label") if ws and not ws.get("narrowed") and not ws.get("pivot") else None)
+            records.update(mode=mode, follow_up=bool(ws),
+                           working_set_label=(ws or {}).get("label") if ws and not ws.get("narrowed") and not ws.get("pivot") and not ws.get("figure") else None)
+            if ws and ws.get("figure"):
+                records["drill"] = drill.reconcile(records, spec.get("figure"))
+            if ws and ws.get("carried_from"):
+                records["carried_from"] = ws["carried_from"]
             out_extra["records"] = records
         except Exception as e:
             records = None
@@ -987,7 +996,7 @@ def _records_narrative(state: AgentState) -> str:
     if not v["row_count"]:
         where = f" for {v['anchor']['entity']} {', '.join(v['anchor']['names'][:3])}" if v.get("anchor") else ""
         flt = "; ".join(f"{c.replace('_', ' ')} = {', '.join(vals)}" for c, vals in (v.get("filters") or {}).items())
-        return f"**No {plural} found{where}**" + (f" with {flt}" if flt else "") + f". Searched {', '.join(v['data_sources'])}."
+        return f"**No {plural} found{where}**" + (f" with {flt}" if flt else "") + f". Searched {', '.join(v['data_sources'])}." + _drill_note(v)
     n = v["row_count"]
     if n > len(v["rows"]):
         exported = min(n, v["row_cap"])
@@ -996,12 +1005,23 @@ def _records_narrative(state: AgentState) -> str:
     else:
         shown = " All of them are in the table below, and **Download CSV** exports them."
     text = f"**Found {n} {plural if n != 1 else v['entity_name'].lower()}** — {v['title'][0].lower() + v['title'][1:]}.{shown}"
+    text += _drill_note(v)
     hl = (v.get("profile") or {}).get("highlights") or []
     if hl:
         text += "\n\n**What stands out in these records**\n" + "".join(f"- {h}\n" for h in hl[:8])
     if v.get("path"):
         text += f"\n_Retrieved via the ontology relationship path {v['path']}, from {', '.join(v['data_sources'])}._"
     return text
+
+
+def _drill_note(v: dict[str, Any]) -> str:
+    """How these records relate to the number or entity of the previous answer they were opened from."""
+    d = v.get("drill")
+    if d:
+        return f"\n\n{'✓' if d['matches'] else '⚠'} {d['text']}"
+    if v.get("carried_from"):
+        return f"\n\n_Kept on {v['carried_from']} from the previous answer; name another application, or ask across the enterprise, to widen it._"
+    return ""
 
 
 def _fmt(v: Any, fmt: str | None, unit: str | None = None) -> str:

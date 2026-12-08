@@ -755,6 +755,9 @@ export interface Driver { factor: string; label: string; value: number | null; m
 export interface AppIdentity { id: string; name: string; business_unit: string; criticality: string; environment: string; internet_facing: boolean; owner?: string; team?: string }
 interface ViewBase { title: string; entity_type: string; as_of: string; queries?: ViewQuery[]; analysis_steps?: ViewStep[]; excluded_domains?: { domain: string; what: string }[]; security_context?: SecurityContextBlock }
 type WithContext = { context?: RowContext };
+/** A number that opens as the records behind it (agents/drill.py): asking `question` runs its exact selection. */
+export interface FigureDrill { id: string; question: string; count: number; noun: string; count_of?: string | null }
+
 export interface RankedTableView extends ViewBase {
   type: "ranked_table";
   lens: "risk" | "remediation";
@@ -766,14 +769,14 @@ export interface RankedTableView extends ViewBase {
   factors: { key: string; label: string; weight: number }[];
   groups: string[];
   medians: Record<string, number | null>;
-  rows: (AppIdentity & WithContext & { rank: number; score: number; base_score?: number; context_adjustments?: ContextAdjustment[]; metrics: Record<string, number | null>; groups: Record<string, number>; drivers: Driver[] })[];
+  rows: (AppIdentity & WithContext & { rank: number; score: number; base_score?: number; context_adjustments?: ContextAdjustment[]; metrics: Record<string, number | null>; groups: Record<string, number>; drivers: Driver[]; drill?: Record<string, FigureDrill> })[];
 }
 export interface ProfileLens { label: string; score: number; rank: number; of: number; drivers: Driver[]; contributions: Record<string, number> }
 export interface EntityProfileView extends ViewBase {
   type: "entity_profile";
   entity: AppIdentity & WithContext;
   lenses: { risk: ProfileLens; remediation: ProfileLens };
-  kpis: { key: string; label: string; value: number | null; median: number | null; format: string; worse: boolean }[];
+  kpis: { key: string; label: string; value: number | null; median: number | null; format: string; worse: boolean; drill?: FigureDrill }[];
   summary: { open_vulns: number; oldest_open_days: number | null; recurring: number; backlog_growth: number; incidents_90?: number; incidents_365?: number };
   signals: { factor: string; label: string; level: string; value: number | null; median: number | null; text: string; classification: string; detection: string }[];
   vulnerabilities: Record<string, any>[];
@@ -788,7 +791,7 @@ export interface EntityProfileView extends ViewBase {
 export interface ComparisonView extends ViewBase {
   type: "comparison";
   entities: (AppIdentity & WithContext & { scores: { risk: number; remediation: number }; ranks: { risk: number; remediation: number }; metrics: Record<string, number | null>; why: Driver[]; why_remediation: Driver[] })[];
-  matrix: { factor: string; label: string; format: string; median: number | null; values: (number | null)[]; worst: number | null }[];
+  matrix: { factor: string; label: string; format: string; median: number | null; values: (number | null)[]; worst: number | null; drill?: (FigureDrill | null)[] }[];
   chart: Record<string, any>[];
   chart_series: string[];
   shared: { factor: string; label: string; text: string }[];

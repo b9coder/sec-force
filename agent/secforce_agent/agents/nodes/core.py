@@ -935,8 +935,13 @@ def explore(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         [{"type": "sql", "name": q["purpose"]} for q in view["queries"]] + [{"type": s["type"], "name": s["name"]} for s in model.steps])}
     from secforce_agent.agents.runner import _safe  # plain JSON types for the checkpointer (no numpy scalars)
 
+    from secforce_agent.agents import drill
+
+    figures = drill.attach_to_view(view, model)  # every number of the view can be opened as its records
     view = _safe(view)
     focus = explore_intent.focus_from_view(view, (state.get("context") or {}).get("focus"))
+    if focus is not None:
+        focus["figures"] = _safe(figures)
     plan["domain_scope"] = scope
     names = {k: d.name for k, d in all_domains.items()}
     sugg = [{"domain": x["domain"], "domain_name": names.get(x["domain"], x["domain"]), "question": f"Expand this analysis to {names.get(x['domain'], x['domain'])}",
@@ -995,6 +1000,13 @@ def respond(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         from secforce_agent.agents.working_set import focus_from_records
 
         focus = focus_from_records(state["records"], state.get("data_request"))
+        prev = (state.get("context") or {}).get("focus") or {}
+        if focus is not None and state["records"].get("drill") and prev.get("figures"):
+            # opened from a number: the other numbers of that answer stay one click (or one "and the overdue ones?") away
+            focus["figures"] = prev["figures"]
+            for k in ("ids", "names"):
+                if prev.get(k):
+                    focus[f"source_{k}"] = prev[k]
     else:
         focus = explore_intent.focus_from_insights(state.get("insights", []))
     return {"focus": focus,

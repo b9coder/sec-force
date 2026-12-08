@@ -3,7 +3,7 @@
    exploration stays in the conversation, with its own plan, queries and trace. */
 import * as React from "react";
 import { ArrowRight, BarChart3, Database, Globe, GitCompare, ListOrdered, Lock, Search, ShieldAlert, Sigma, Users } from "lucide-react";
-import type { ComparisonView, Driver, EntityProfileView, ExplorationView, RankedTableView, ViewQuery, ViewStep } from "@shared/types";
+import type { ComparisonView, Driver, FigureDrill, EntityProfileView, ExplorationView, RankedTableView, ViewQuery, ViewStep } from "@shared/types";
 import { Badge, Button, Section, Table, TBody, TD, TH, THead, TR, Tabs, TabsContent, TabsList, TabsTrigger, Tip } from "@shared/components/ui";
 import { ClassificationBadge, DataTable, SeverityBadge, SqlBlock } from "@shared/components/common";
 import { BarSeriesChart, LineSeriesChart } from "@shared/components/charts";
@@ -11,6 +11,20 @@ import { CHART_COLORS, SEVERITY_COLORS, cn, formatValue } from "@shared/lib/util
 import { ContextChips, SecurityContextPanel } from "@shared/components/context/SecurityContext";
 
 type Ask = (question: string) => void;
+
+/** A number that opens as its records: the same selection that counted it, asked as a follow-up in the chat. */
+function DrillNumber({ drill, onAsk, busy, children, className }: { drill?: FigureDrill | null; onAsk: Ask; busy: boolean; children: React.ReactNode; className?: string }) {
+  if (!drill || drill.count === 0) return <span className={className}>{children}</span>;
+  const what = drill.count_of ? `the ${drill.count} ${drill.count_of}: ${drill.noun}` : `the ${drill.count} ${drill.noun}`;
+  return (
+    <Tip content={`Show ${what}`}>
+      <button type="button" data-testid={`drill-${drill.id}`} disabled={busy} onClick={() => onAsk(drill.question)}
+        className={cn("cursor-pointer rounded-sm underline decoration-dotted decoration-1 underline-offset-[3px] hover:text-blue-700 hover:decoration-solid disabled:cursor-default disabled:opacity-60", className)}>
+        {children}
+      </button>
+    </Tip>
+  );
+}
 
 export function ExplorationViewCard({ view, onAsk, busy }: { view: ExplorationView; onAsk: Ask; busy: boolean }) {
   switch (view.type) {
@@ -210,7 +224,7 @@ function RankedTable({ view, onAsk, busy }: { view: RankedTableView; onAsk: Ask;
                   const worse = v !== null && med !== null && (c.key === "remediation_rate" ? v < med : v > med);
                   return (
                     <TD key={c.key} className={cn("text-right tabular-nums", worse ? "font-semibold text-red-700" : "text-slate-700")}>
-                      {formatValue(v, c.format)}
+                      <DrillNumber drill={r.drill?.[c.key]} onAsk={onAsk} busy={busy}>{formatValue(v, c.format)}</DrillNumber>
                     </TD>
                   );
                 })}
@@ -305,8 +319,13 @@ function EntityProfile({ view, onAsk, busy }: { view: EntityProfileView; onAsk: 
             <div className="truncate text-[11px] text-muted-foreground" title={k.label}>
               {k.label}
             </div>
-            <div className={cn("text-[17px] font-semibold tabular-nums", k.worse ? "text-red-700" : "text-slate-900")}>{formatValue(k.value, k.format)}</div>
-            <div className="text-[11px] text-muted-foreground">median {formatValue(k.median, k.format)}</div>
+            <div className={cn("text-[17px] font-semibold tabular-nums", k.worse ? "text-red-700" : "text-slate-900")}>
+              <DrillNumber drill={k.drill} onAsk={onAsk} busy={busy}>{formatValue(k.value, k.format)}</DrillNumber>
+            </div>
+            <div className="text-[11px] text-muted-foreground">
+              median {formatValue(k.median, k.format)}
+              {k.drill && k.drill.count > 0 && k.format !== "int" && <span> · {k.drill.count} records</span>}
+            </div>
           </div>
         ))}
       </div>
@@ -476,7 +495,7 @@ function Comparison({ view, onAsk, busy }: { view: ComparisonView; onAsk: Ask; b
                 <TD className="text-slate-700">{row.label}</TD>
                 {row.values.map((v, i) => (
                   <TD key={i} className={cn("text-right tabular-nums", v !== null && v === row.worst && ents.length > 1 ? "font-semibold text-red-700" : "text-slate-700")}>
-                    {formatValue(v, row.format === "score" ? undefined : row.format)}
+                    <DrillNumber drill={row.drill?.[i]} onAsk={onAsk} busy={busy}>{formatValue(v, row.format === "score" ? undefined : row.format)}</DrillNumber>
                   </TD>
                 ))}
                 <TD className="text-right tabular-nums text-muted-foreground">{formatValue(row.median, row.format === "score" ? undefined : row.format)}</TD>
