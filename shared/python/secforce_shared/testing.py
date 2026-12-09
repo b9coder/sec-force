@@ -139,8 +139,11 @@ def services(database):
 
     try:
         from secforce_mcp.server import create_app as data_app_factory
-    except ImportError:  # the data service project is not installed: agent paths that read records are not exercised
+    except ImportError:  # the data service project is not installed: the agent reads through a connection of its own
         data_app = None
+        from secforce_shared.core.config import get_settings
+
+        get_settings().agent_data_access = "direct"
     else:
         data_app = data_app_factory()
         data_service_client.use_client(TestClient(data_app))  # its REST API needs no lifespan (only /mcp does)

@@ -117,6 +117,11 @@ step fall back to generated SQL, which the answer labels as the last resort. Set
 (default true), `llm.enable_sql_generation` (default true). The deterministic paths used without a live model are
 unchanged.
 
+Every query the agent runs reaches the database through the data service, not only dataset queries: its governed
+`QueryExecutor` validates and logs as before, then sends the query to `POST /v1/sql/execute` (bound parameters keep their
+types), where it is validated again and run on the read-only analytics role (`secforce_shared.data_access.remote`). The
+agent's container has no analytics connection (`AGENT_DATA_ACCESS=service`).
+
 ## Code
 
 - `mcp-server/secforce_mcp/engine/` — `selection.py` (the record selection behind `/v1/records/*` and dataset queries),

@@ -65,11 +65,15 @@ secforce/
   evaluation cases) and settings. The agent's `AdminApiMetadata` caches each response for `METADATA_CACHE_SECONDS`
   (default 5). A guard on the agent's database session raises if agent code selects from a metadata table, so the
   contract can't erode silently. The agent still writes its own run data (investigations, plans, insights, query
-  audit) and reads the analytical `secdata` schema read-only.
+  audit). It has no connection to the analytical `secdata` schema: see the data service below.
 * **The data service** (`mcp-server`, :8004) owns the dataset query tools. It reads the database itself (metadata
   tables and, through the read-only analytics role, the security data) and serves them over MCP (`/mcp`, bearer token)
-  and internal REST (`/v1/...`). The agent calls its REST API (`secforce_shared.data_service_client`, `DATA_SERVICE_URL`)
-  for ad hoc dataset queries.
+  and internal REST (`/v1/...`). **The agent reads security data only through it** (`secforce_shared.data_service_client`,
+  `DATA_SERVICE_URL`): dataset queries, record lists and drill-downs (`/v1/records/*`), and every other query it runs
+  (capability templates, metric definitions, signals, threat intel, relationship hops, planner value lookups). The
+  agent's `QueryExecutor` still validates and logs each query, then its provider is the data service
+  (`POST /v1/sql/execute`), which validates it again and runs it on the read-only analytics role. Setting:
+  `AGENT_DATA_ACCESS` (`service`, the default; `direct` gives the agent a connection of its own again).
 * **Internal calls** (`/v1/*` on the agent, `/internal/*` on the APIs) need the `X-Internal-Token` header matching
   `INTERNAL_API_TOKEN`. nginx never proxies `/internal` or the agent.
 * **Routing.** Both web servers route the admin-owned API paths (`/api/domains`, `ontology`, `capabilities`,

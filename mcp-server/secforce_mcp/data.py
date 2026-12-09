@@ -1,8 +1,8 @@
 """The data operations behind the MCP tools and the internal REST API. Each opens its own database session.
 
 Metadata (ontology, policies, metric definitions, settings) and data (the secdata schema, through the read-only analytics
-connection of the governed QueryExecutor) are both read from the database. The query engine is shared code
-(secforce_mcp.engine) lives in this project.
+connection of the governed QueryExecutor) are both read from the database. The query engine (secforce_mcp.engine) lives
+in this project. The agent has no analytics connection: every query it runs comes here (execute_sql).
 """
 from __future__ import annotations
 
@@ -258,3 +258,49 @@ def hop_ids(path: list[dict[str, Any]], ids: list[str]) -> dict[str, Any]:
         except (LookupError, KeyError) as e:
             raise Refused(str(e).strip("'\""), "lookup") from None
         return safe({"ids": out, "hops": hops, "queries": ex.log})
+
+
+# ----------------------------------------------------------------------------- the agent's governed executor, remote
+MAX_EXECUTE_ROWS = 50000
+MAX_EXECUTE_TIMEOUT_MS = 120000
+
+
+def execute_sql(body: dict[str, Any]) -> dict[str, Any]:
+    """Validate and run one read-only query for the agent: platform-authored SQL (capability templates, metric definitions,
+    relationship implementations, record selections) or SQL the agent generated as its last resort. The same allowlist
+    and read-only connection as every other query of this service; the agent no longer has one of its own."""
+    from secforce_shared import data_service_client as wire
+    from secforce_shared.data_access.sql_validator import SQLValidationError
+
+    sql = str(body.get("sql") or "").strip()
+    if not sql:
+        raise Refused("`sql` is required")
+    try:
+        params = wire.decode_params(body.get("params") or {})
+    except (TypeError, ValueError) as e:
+        raise Refused(f"bad parameters: {e}") from None
+    max_rows = max(1, min(int(body.get("max_rows") or 1000), MAX_EXECUTE_ROWS))
+    timeout = max(100, min(int(body.get("timeout_ms") or 15000), MAX_EXECUTE_TIMEOUT_MS))
+    with _session() as db:
+        ex = QueryExecutor(db, max_rows=max_rows, timeout_ms=timeout)
+        try:
+            res = ex.run(sql, params, purpose=str(body.get("purpose") or "agent query")[:200], provider=str(body.get("provider") or "postgres"),
+                         max_rows=max_rows)
+        except SQLValidationError as e:
+            raise Refused(str(e), "rejected") from None
+        except KeyError as e:
+            raise Refused(f"unknown data provider {e}", "rejected") from None
+        except Exception as e:  # a database error: its first line, as the agent's own executor reported it
+            raise Refused(str(e).splitlines()[0][:300] if str(e) else type(e).__name__, "error") from None
+        return safe({"sql": res.sql, "columns": res.columns, "rows": res.rows, "row_count": res.row_count, "truncated": res.truncated,
+                     "duration_ms": res.duration_ms, "provider": res.provider, "params": res.params})
+
+
+def list_tables(schema: str | None, provider: str | None = None) -> dict[str, Any]:
+    from secforce_shared.core.config import get_settings
+    from secforce_shared.data_access.executor import physical_columns
+
+    s = get_settings()
+    if schema and schema != s.sample_data_schema:
+        raise Refused(f"only the security data schema ({s.sample_data_schema}) is served")
+    return {"tables": physical_columns(provider or "postgres")}

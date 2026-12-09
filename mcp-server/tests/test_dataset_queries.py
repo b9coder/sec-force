@@ -220,3 +220,23 @@ def test_records_anchors_and_hops(api):
     assert h["ids"] and h["hops"][0]["relationship"] == "application.hosted_on.server"
     bad = api.post("/v1/records/hops", json={"path": [{"relationship": "nope", "forward": True}], "ids": ["APP024"]})
     assert bad.status_code == 400 and bad.json()["kind"] == "lookup"
+
+
+# ----------------------------------------------------------------------------- the agent's governed executor, remote
+def test_execute_runs_validated_read_only_sql_with_typed_parameters(api):
+    r = api.post("/v1/sql/execute", json={"sql": "SELECT COUNT(*) AS n FROM secdata.vulnerabilities v WHERE v.detected_at >= :since",
+                                          "params": {"since": {"$type": "date", "value": "2024-01-01"}}, "max_rows": 5})
+    assert r.status_code == 200 and r.json()["rows"][0]["n"] > 0
+    big = api.post("/v1/sql/execute", json={"sql": "SELECT s.server_id FROM secdata.servers s", "max_rows": 10 ** 9}).json()
+    assert big["row_count"] <= 50000
+    bad = api.post("/v1/sql/execute", json={"sql": "DELETE FROM secdata.servers"})
+    assert bad.status_code == 400 and bad.json()["kind"] == "rejected"
+    err = api.post("/v1/sql/execute", json={"sql": "SELECT 1 / (COUNT(*) - COUNT(*)) AS x FROM secdata.servers s"})
+    assert err.status_code == 400 and err.json()["kind"] == "error"
+    assert api.post("/v1/sql/execute", json={"sql": "SELECT 1", "params": {"x": {"$type": "bogus"}}}).status_code == 400
+
+
+def test_tables_lists_only_the_security_data_schema(api):
+    t = api.get("/v1/sql/tables", params={"schema": "secdata"}).json()["tables"]
+    assert "secdata.servers" in t and any(c["name"] == "hostname" for c in t["secdata.servers"])
+    assert api.get("/v1/sql/tables", params={"schema": "public"}).status_code == 400

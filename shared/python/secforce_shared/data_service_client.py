@@ -7,6 +7,9 @@ reason (unknown field, policy restriction, ...); anything else means the service
 """
 from __future__ import annotations
 
+import datetime as dt
+import decimal
+import uuid
 from typing import Any
 
 import httpx
@@ -80,3 +83,57 @@ def find_anchors(text: str, candidates: dict[str, int]) -> dict[str, Any]:
 
 def hop_ids(path: list[dict[str, Any]], ids: list[str]) -> dict[str, Any]:
     return _request("POST", "/v1/records/hops", json={"path": path, "ids": ids})
+
+
+# ----------------------------------------------------------------------------- the agent's queries (data_access.remote)
+def encode_params(params: dict[str, Any] | None) -> dict[str, Any]:
+    """Bound parameters as JSON that keeps their types: a date stays a date for the database, not a string."""
+    def enc(v: Any) -> Any:
+        if isinstance(v, dt.datetime):
+            return {"$type": "datetime", "value": v.isoformat()}
+        if isinstance(v, dt.date):
+            return {"$type": "date", "value": v.isoformat()}
+        if isinstance(v, dt.time):
+            return {"$type": "time", "value": v.isoformat()}
+        if isinstance(v, dt.timedelta):
+            return {"$type": "timedelta", "value": v.total_seconds()}
+        if isinstance(v, decimal.Decimal):
+            return {"$type": "decimal", "value": str(v)}
+        if isinstance(v, uuid.UUID):
+            return str(v)
+        if isinstance(v, (list, tuple, set, frozenset)):
+            return [enc(x) for x in v]
+        return v
+    return {str(k): enc(v) for k, v in (params or {}).items()}
+
+
+def decode_params(params: dict[str, Any] | None) -> dict[str, Any]:
+    def dec(v: Any) -> Any:
+        if isinstance(v, dict) and "$type" in v:
+            t, x = v["$type"], v.get("value")
+            if t == "datetime":
+                return dt.datetime.fromisoformat(x)
+            if t == "date":
+                return dt.date.fromisoformat(x)
+            if t == "time":
+                return dt.time.fromisoformat(x)
+            if t == "timedelta":
+                return dt.timedelta(seconds=float(x))
+            if t == "decimal":
+                return decimal.Decimal(x)
+            raise ValueError(f"unknown parameter type {t!r}")
+        if isinstance(v, list):
+            return [dec(x) for x in v]
+        return v
+    return {k: dec(v) for k, v in (params or {}).items()}
+
+
+def execute_sql(sql: str, params: dict[str, Any] | None = None, *, max_rows: int = 1000, timeout_ms: int = 15000,
+                provider: str = "postgres", purpose: str = "") -> dict[str, Any]:
+    """Run one validated read-only query in the data service (the agent's governed executor, remote)."""
+    return _request("POST", "/v1/sql/execute", json={"sql": sql, "params": encode_params(params), "max_rows": int(max_rows),
+                                                     "timeout_ms": int(timeout_ms), "provider": provider, "purpose": purpose})
+
+
+def list_tables(schema: str, provider: str = "postgres") -> dict[str, list[dict[str, str]]]:
+    return _request("GET", "/v1/sql/tables", params={"schema": schema, "provider": provider})["tables"]

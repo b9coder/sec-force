@@ -1,4 +1,8 @@
-"""Governed query execution: allowlist resolution + validation + provider execution."""
+"""Governed query execution: allowlist resolution + validation + provider execution.
+
+On an agent session (one whose metadata comes from the admin API) the provider is the data service: the agent validates
+and logs as before, but the query runs there (data_access.remote). AGENT_DATA_ACCESS=direct restores a connection of its own.
+"""
 from __future__ import annotations
 
 import time
@@ -14,26 +18,44 @@ from secforce_shared.metadata import source_of
 from secforce_shared.models import DataTable
 
 _cache: dict[str, Any] = {"at": 0.0, "allowlist": None, "columns": None}
+_remote_cache: dict[str, Any] = {"at": 0.0, "allowlist": None, "columns": None}
 CACHE_SECONDS = 30
 
 
 def invalidate_allowlist() -> None:
     _cache["at"] = 0.0
+    _remote_cache["at"] = 0.0
 
 
-def physical_columns(provider: str = "postgres") -> dict[str, list[dict[str, str]]]:
+def through_data_service(db: Any) -> bool:
+    """Whether queries of this session run in the data service: agent sessions do, unless AGENT_DATA_ACCESS=direct."""
+    return source_of(db) is not None and get_settings().agent_data_access != "direct"
+
+
+def _provider(name: str, remote: bool) -> Any:
+    if remote:
+        from secforce_shared.data_access.remote import remote_provider
+
+        return remote_provider(name)
+    return get_provider(name)
+
+
+def physical_columns(provider: str = "postgres", remote: bool = False) -> dict[str, list[dict[str, str]]]:
     s = get_settings()
+    cache = _remote_cache if remote else _cache
     now = time.time()
-    if _cache["columns"] is None or now - _cache["at"] > CACHE_SECONDS:
-        _cache["columns"] = get_provider(provider).list_tables(s.sample_data_schema)
-    return _cache["columns"]
+    if cache["columns"] is None or now - cache["at"] > CACHE_SECONDS:
+        cache["columns"] = _provider(provider, remote).list_tables(s.sample_data_schema)
+    return cache["columns"]
 
 
 def get_allowlist(db: Session) -> dict[str, set[str]]:
+    remote = through_data_service(db)
+    cache = _remote_cache if remote else _cache
     now = time.time()
-    if _cache["allowlist"] is not None and now - _cache["at"] <= CACHE_SECONDS:
-        return _cache["allowlist"]
-    cols = physical_columns()
+    if cache["allowlist"] is not None and now - cache["at"] <= CACHE_SECONDS:
+        return cache["allowlist"]
+    cols = physical_columns(remote=remote)
     src = source_of(db)
     if src is not None:
         registered = [t for t in src.data_tables() if t.enabled]
@@ -44,8 +66,8 @@ def get_allowlist(db: Session) -> dict[str, set[str]]:
         name = t.table_name.lower()
         if name in cols:
             allow[name] = {c["name"].lower() for c in cols[name]}
-    _cache["allowlist"] = allow
-    _cache["at"] = now
+    cache["allowlist"] = allow
+    cache["at"] = now
     return allow
 
 
@@ -59,6 +81,7 @@ class QueryExecutor:
         self.max_rows = max_rows or s.max_query_rows
         self.timeout_ms = timeout_ms or s.statement_timeout_ms
         self.max_queries = max_queries
+        self.remote = through_data_service(db)
         self.log: list[dict[str, Any]] = []
 
     def validate(self, sql: str) -> ValidationResult:
@@ -70,12 +93,14 @@ class QueryExecutor:
             raise SQLValidationError(f"Query budget exhausted ({self.max_queries} queries)")
         v = self.validate(sql)
         entry: dict[str, Any] = {"purpose": purpose, "sql": v.sql, "tables": v.tables, "params": _short(params)}
+        if self.remote:
+            entry["via"] = "data service"
         if not v.ok:
             entry.update(status="rejected", errors=v.errors)
             self.log.append(entry)
             raise SQLValidationError("; ".join(v.errors))
         try:
-            res = get_provider(provider).execute(v.sql, params, max_rows=max_rows or self.max_rows, timeout_ms=self.timeout_ms)
+            res = _provider(provider, self.remote).execute(v.sql, params, max_rows=max_rows or self.max_rows, timeout_ms=self.timeout_ms)
         except Exception as e:  # surface DB errors as structured log entries
             entry.update(status="error", errors=[str(e).splitlines()[0][:300]])
             self.log.append(entry)

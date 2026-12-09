@@ -62,13 +62,17 @@ services:
       retries: 20
 
   # Team 3 · Agent: investigations, analytics, playbooks, sandbox. Reads metadata from admin-api; holds the LLM keys.
+  # reads metadata from admin-api and security data only through the data service (mcp-server): no analytics connection
   agent:
     build: { context: ., dockerfile: agent/Dockerfile }
     env_file: .env
     environment:
-      <<: [*db, *internal]
+      <<: *internal
+      DATABASE_URL: postgresql+psycopg://secforce:secforce@postgres:5432/secforce
+      AGENT_DATA_ACCESS: service
     depends_on:
       admin-api: { condition: service_healthy }
+      mcp-server: { condition: service_healthy }
     ports: ["8003:8000"]
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen(urllib.request.Request('http://localhost:8000/health', headers={'X-Internal-Token': '${INTERNAL_API_TOKEN:-secforce-local-internal-token}'}))\""]

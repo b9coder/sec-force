@@ -13,7 +13,8 @@ The data tools live here, not in the agent. The service connects to the database
 definitions come from the metadata tables, and the security data is read through the read-only analytics connection of
 the governed `QueryExecutor` (validated, allowlisted, row-capped, logged). The query engine lives here
 (`secforce_mcp/engine/`), and the agent reads every record through this service, its record lists and drill-downs
-included (`/v1/records/select`, `/v1/records/anchors`, `/v1/records/hops`). The request
+included (`/v1/records/select`, `/v1/records/anchors`, `/v1/records/hops`), and every other query the agent runs
+(`/v1/sql/execute`: validated again here and run on the read-only role; the agent has no analytics connection). The request
 format is documented in [docs/dataset-queries.md](../docs/dataset-queries.md).
 
 ## Tools

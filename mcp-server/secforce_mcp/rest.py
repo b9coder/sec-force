@@ -9,6 +9,8 @@ the MCP tools; requires `X-Internal-Token` (INTERNAL_API_TOKEN) like the agent's
   POST /v1/ontology/related {dataset, ids, target, ...dataset query fields}
   POST /v1/records/select {spec, policy?, as_of?}   POST /v1/records/anchors {text, candidates}   POST /v1/records/hops {path, ids}
        (the agent's data requests and drill-downs: a record selection, named records in a question, relationship hops)
+  POST /v1/sql/execute {sql, params, max_rows, timeout_ms}   GET /v1/sql/tables?schema=
+       (the agent's governed executor: every other query the agent runs, validated and run here)
 Every route takes `?role=` for the role whose policy applies.
 """
 from __future__ import annotations
@@ -81,6 +83,8 @@ routes = [
     Route("/v1/records/select", _endpoint(lambda r, b: data.select_records(_role(r), b)), methods=["POST"]),
     Route("/v1/records/anchors", _endpoint(lambda r, b: data.find_anchors(str(b.get("text") or ""), b.get("candidates") or {})), methods=["POST"]),
     Route("/v1/records/hops", _endpoint(lambda r, b: data.hop_ids(b.get("path"), b.get("ids"))), methods=["POST"]),
+    Route("/v1/sql/execute", _endpoint(lambda r, b: data.execute_sql(b)), methods=["POST"]),
+    Route("/v1/sql/tables", _endpoint(lambda r, b: data.list_tables(r.query_params.get("schema"), r.query_params.get("provider")))),
     Route("/v1/sql/run", _endpoint(lambda r, b: data.run_sql(str(b.get("sql") or ""), str(b.get("reason") or ""), _role(r),
                                                              str(b.get("caller") or "api"))), methods=["POST"]),
 ]
