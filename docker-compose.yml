@@ -70,6 +70,7 @@ services:
       <<: *internal
       DATABASE_URL: postgresql+psycopg://secforce:secforce@postgres:5432/secforce
       AGENT_DATA_ACCESS: service
+      ANALYTICS_DATABASE_URL: ""  # .env may set one for local runs; the agent container gets none
     depends_on:
       admin-api: { condition: service_healthy }
       mcp-server: { condition: service_healthy }
