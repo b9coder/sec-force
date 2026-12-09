@@ -627,7 +627,7 @@ def _dataset_adhoc(state: AgentState, rt: dict[str, Any], question: str, keys: l
     if not (llm.is_live and plan_fn and rt["llm_cfg"].get("prefer_dataset_queries", True)):
         return None, None
     from secforce_shared import data_service_client as data
-    from secforce_shared.datasets.catalog import prompt_text
+    from secforce_agent.agents.prompts.templates import dataset_catalog_text as prompt_text
 
     role = ((state.get("context") or {}).get("role") or "analyst").lower()
     described = []

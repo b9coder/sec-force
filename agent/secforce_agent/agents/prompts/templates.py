@@ -313,3 +313,23 @@ def template_view_narrative(view: dict[str, Any]) -> str:
                 f"({ents[0]['scores']['risk']}/100); each is driven by different factors.{shared}\n\n"
                 + "\n".join(bullets))
     return ""
+
+
+def dataset_catalog_text(described: list[dict]) -> str:
+    """Dataset descriptions (the data service's describe output) as compact text for the model filling in a dataset query."""
+    out = []
+    for d in described:
+        lines = [f"## {d['dataset']} ({d['name']}){': ' + d['description'] if d.get('description') else ''}"]
+        for f in d["fields"]:
+            if f.get("restricted"):
+                continue
+            vals = f" values: {', '.join(f['values'])}" if f.get("values") else ""
+            lines.append(f"- {f['name']} [{f['type']}]{vals}")
+        for r in d.get("references") or []:
+            lines.append(f"- referenced {r['dataset']}.<field> via {r['via']}: {', '.join(r['fields'])}")
+        if d.get("related"):
+            lines.append("- related datasets: " + ", ".join(f"{r['dataset']} ({r['hops']} hop{'s' if r['hops'] > 1 else ''})" for r in d["related"]))
+        if d.get("conditions"):
+            lines.append("- conditions: " + ", ".join(f"{c['name']} ({c['description']})" for c in d["conditions"]))
+        out.append("\n".join(lines))
+    return "\n\n".join(out)

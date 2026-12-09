@@ -89,8 +89,13 @@ result with `isError`).
 
 A project of its own: `mcp-server/` (package `secforce_mcp`, the official MCP Python SDK, Starlette). It reads the
 ontology, policies and metric definitions from the metadata tables and the security data through the read-only analytics
-connection of the governed `QueryExecutor`. The query engine is shared code (`secforce_shared.datasets`), because the
-agent's record lists and drill-downs use the same record selection in-process. See
+connection of the governed `QueryExecutor`. The query engine lives in this project (`secforce_mcp.engine`). The agent
+reads every record through it: dataset queries, and also its record lists and drill-downs, which call
+`POST /v1/records/select` (a record selection spec, run under the role's policy narrowed by the agent's), `POST
+/v1/records/anchors` (named records in a question) and `POST /v1/records/hops` (ids reached through a relationship path).
+The queries the data service ran come back with each answer and join the agent's evidence trail. Only ontology metadata
+the agent plans with stays shared: the relationship graph and named conditions (`secforce_shared.ontology.graph`) and
+glossary matching (`secforce_shared.studio.glossary`). See
 [mcp-server/README.md](../mcp-server/README.md) for tools, settings and how to connect a client.
 
 ### Ontology tools (read-only)
@@ -114,9 +119,11 @@ unchanged.
 
 ## Code
 
-- `shared/python/secforce_shared/datasets/` — `selection.py` (the record selection, also used by `agents/data_request`),
+- `mcp-server/secforce_mcp/engine/` — `selection.py` (the record selection behind `/v1/records/*` and dataset queries),
   `catalog.py` (descriptions, policy visibility), `ops.py` (typed operators), `query.py` (validate, compile, run), `sql.py` (last resort),
-  `explore.py` (the read-only ontology tools); `secforce_shared/studio/glossary.py` (glossary matching, also used by the planner)
+  `explore.py` (the read-only ontology tools)
+- Shared metadata: `secforce_shared/ontology/graph.py` (relationship graph, named conditions), `secforce_shared/studio/glossary.py` (glossary matching)
 - `mcp-server/secforce_mcp/` — the data service: `data.py` (operations on the database), `rest.py`, `tools.py`, `server.py`
-- `shared/python/secforce_shared/data_service_client.py` — the agent's client; `agent/secforce_agent/agents/nodes/core.py` `_dataset_adhoc`
+- `shared/python/secforce_shared/data_service_client.py` — the agent's client; `agent/secforce_agent/agents/nodes/core.py` `_dataset_adhoc`,
+  `agent/secforce_agent/agents/data_request.py` (`find_anchors`, `_hop_ids`, `execute` call the data service)
 - Tests: `mcp-server/tests/` (engine, REST, MCP), `agent/tests/test_dataset_queries.py` (the agent through the data service)

@@ -12,10 +12,11 @@ def data_service(services):
     server = pytest.importorskip("secforce_mcp.server")
     from secforce_shared import data_service_client
 
+    before = data_service_client._override
     with TestClient(server.app) as c:
         data_service_client.use_client(c)
         yield c
-    data_service_client.use_client(None)
+    data_service_client.use_client(before)
 
 
 # ----------------------------------------------------------------------------- the agent prefers a dataset query
@@ -71,9 +72,10 @@ def test_when_the_data_service_is_down_the_step_falls_back_with_the_reason():
         def plan_dataset_query(self, q, ctx):  # pragma: no cover - never reached
             raise AssertionError
 
+    before = data_service_client._override
     data_service_client.use_client(Down())
     try:
         out, why = _dataset_adhoc({"question": "q"}, {"llm": LLM(), "llm_cfg": {}}, "q", ["vulnerability"])
     finally:
-        data_service_client.use_client(None)
+        data_service_client.use_client(before)
     assert out is None and "data service is unavailable" in why

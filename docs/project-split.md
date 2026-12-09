@@ -36,7 +36,7 @@ secforce/
 │  │                 prompt management, feedback summary, metadata API; domain packs (YAML) and their loader
 │  └─ web/           every /admin page
 ├─ mcp-server/       secforce_mcp: data service (dataset, metric, last-resort SQL tools) over MCP and internal REST;
-│                    connects to the database. The query engine is secforce_shared.datasets
+│                    connects to the database; owns the query engine (secforce_mcp.engine)
 ├─ tests/e2e/        cross-project API tests (all three apps in-process)
 └─ docker-compose.yml
 ```

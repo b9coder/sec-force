@@ -1,11 +1,11 @@
-"""The dataset query engine (secforce_shared.datasets) and the data service's internal REST API: typed queries over
+"""The dataset query engine (secforce_mcp.engine) and the data service's internal REST API: typed queries over
 every ontology dataset (table, count, aggregate, pivot), policy, and last-resort SQL."""
 from copy import deepcopy
 
 import pytest
 
-from secforce_shared.datasets import catalog
-from secforce_shared.datasets import query as dq
+from secforce_mcp.engine import catalog
+from secforce_mcp.engine import query as dq
 from secforce_shared.data_access.executor import QueryExecutor
 from secforce_shared.ontology.service import OntologyService
 from secforce_shared.studio import policies
@@ -174,7 +174,7 @@ def test_sql_is_the_last_resort(api):
 
 
 def test_sql_respects_the_roles_policy(env):
-    from secforce_shared.datasets import sql as last_resort
+    from secforce_mcp.engine import sql as last_resort
 
     onto, ex, pol = env
     with pytest.raises(last_resort.SQLRefused, match="does not allow ad-hoc SQL"):
@@ -189,3 +189,34 @@ def test_sql_respects_the_roles_policy(env):
 def test_rest_needs_the_internal_token(mcp_http):
     assert mcp_http.get("/v1/datasets").status_code == 401
     assert mcp_http.get("/v1/datasets", headers={"X-Internal-Token": "nope"}).status_code == 401
+
+
+# ----------------------------------------------------------------------------- the agent's data requests and drill-downs
+def test_records_select_runs_a_selection_and_returns_its_queries(api):
+    spec = {"target": "server", "filters": [], "conditions": [], "segments": [],
+            "anchor": {"entity": "application", "ids": ["APP024"], "names": ["Advisor API"],
+                       "path": [{"relationship": "application.hosted_on.server", "forward": True}]}}
+    r = api.post("/v1/records/select", json={"spec": spec}).json()
+    assert r["entity"] == "server" and r["rows"] and r["row_count"] == len(r["rows"]) and r["hops"]
+    assert any("secdata.servers" in q["tables"] for q in r["queries"]) and "ANY(:ids)" in r["sql"]
+
+
+def test_records_select_policy_can_narrow_never_widen(api):
+    spec = {"target": "vulnerability", "filters": [{"column": "severity", "values": ["critical"]}]}
+    masked = api.post("/v1/records/select", json={"spec": spec, "policy": {"denied_attributes": ["vulnerability.cvss_score"]}}).json()
+    assert masked["rows"] and all(row["cvss_score"] == "•••" for row in masked["rows"])
+    denied = api.post("/v1/records/select", json={"spec": spec, "policy": {"denied_entities": ["vulnerability"]}})
+    assert denied.status_code == 400 and denied.json()["kind"] == "permission"
+    widened = api.post("/v1/records/select", json={"spec": spec, "policy": {"max_rows": 10 ** 9}}).json()
+    assert widened["row_cap"] <= 5000
+    unknown = api.post("/v1/records/select", json={"spec": {"target": "nope"}})
+    assert unknown.status_code == 400 and unknown.json()["kind"] == "lookup"
+
+
+def test_records_anchors_and_hops(api):
+    a = api.post("/v1/records/anchors", json={"text": "servers of Advisor API", "candidates": {"application": 1, "server": 0}}).json()
+    assert a["anchors"][0]["entity"] == "application" and "APP024" in a["anchors"][0]["ids"] and a["queries"]
+    h = api.post("/v1/records/hops", json={"path": [{"relationship": "application.hosted_on.server", "forward": True}], "ids": ["APP024"]}).json()
+    assert h["ids"] and h["hops"][0]["relationship"] == "application.hosted_on.server"
+    bad = api.post("/v1/records/hops", json={"path": [{"relationship": "nope", "forward": True}], "ids": ["APP024"]})
+    assert bad.status_code == 400 and bad.json()["kind"] == "lookup"

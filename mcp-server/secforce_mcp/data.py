@@ -2,7 +2,7 @@
 
 Metadata (ontology, policies, metric definitions, settings) and data (the secdata schema, through the read-only analytics
 connection of the governed QueryExecutor) are both read from the database. The query engine is shared code
-(secforce_shared.datasets); this service is where it is offered.
+(secforce_mcp.engine) lives in this project.
 """
 from __future__ import annotations
 
@@ -14,16 +14,22 @@ from secforce_shared import settings_service
 from secforce_shared.core.db import SessionLocal
 from secforce_shared.data_access.asof import get_as_of
 from secforce_shared.data_access.executor import QueryExecutor
-from secforce_shared.datasets import catalog
-from secforce_shared.datasets import query as dq
-from secforce_shared.datasets import sql as last_resort
+from secforce_mcp.engine import catalog
+from secforce_mcp.engine import query as dq
+from secforce_mcp.engine import sql as last_resort
 from secforce_shared.ontology.service import OntologyService
 from secforce_shared.serialize import safe
 from secforce_shared.studio import policies
 
 
 class Refused(ValueError):
-    """The request does not fit the data or the policy; the message says why (HTTP 400, or a tool error)."""
+    """The request does not fit the data or the policy; the message says why (HTTP 400, or a tool error).
+
+    kind: "permission" (the policy forbids it), "lookup" (something named does not exist) or None."""
+
+    def __init__(self, message: str, kind: str | None = None) -> None:
+        super().__init__(message)
+        self.kind = kind
 
 
 class NotFound(LookupError):
@@ -121,7 +127,7 @@ def ping() -> int:
 
 # ----------------------------------------------------------------------------- ontology (read-only)
 def _explore(fn, role: str | None, *args: Any, executor: bool = False, **kw: Any) -> dict[str, Any]:
-    from secforce_shared.datasets import explore
+    from secforce_mcp.engine import explore
 
     with _session() as db:
         onto, pol = OntologyService(db), _policy(db, role)
@@ -134,19 +140,19 @@ def _explore(fn, role: str | None, *args: Any, executor: bool = False, **kw: Any
 
 
 def list_relationships(role: str | None, dataset: str | None = None, relationship: str | None = None) -> dict[str, Any]:
-    from secforce_shared.datasets import explore
+    from secforce_mcp.engine import explore
 
     return _explore(explore.relationships, role, dataset, relationship)
 
 
 def find_path(role: str | None, source: str, target: str, max_hops: int | None = None) -> dict[str, Any]:
-    from secforce_shared.datasets import explore
+    from secforce_mcp.engine import explore
 
     return _explore(explore.paths, role, source, target, int(max_hops or 3))
 
 
 def resolve_terms(role: str | None, text: str) -> dict[str, Any]:
-    from secforce_shared.datasets import explore
+    from secforce_mcp.engine import explore
 
     with _session() as db:
         try:
@@ -156,13 +162,13 @@ def resolve_terms(role: str | None, text: str) -> dict[str, Any]:
 
 
 def find_records(role: str | None, text: str, datasets: list[str] | None = None, limit: int | None = None) -> dict[str, Any]:
-    from secforce_shared.datasets import explore
+    from secforce_mcp.engine import explore
 
     return _explore(explore.find_records, role, text, datasets or None, int(limit or 20), executor=True)
 
 
 def related_records(role: str | None, request: dict[str, Any]) -> dict[str, Any]:
-    from secforce_shared.datasets import explore
+    from secforce_mcp.engine import explore
 
     with _session() as db:
         ex = _executor(db)
@@ -170,3 +176,85 @@ def related_records(role: str | None, request: dict[str, Any]) -> dict[str, Any]
             return safe(explore.related_records(OntologyService(db), ex, _policy(db, role), request, as_of=get_as_of(ex)))
         except explore.ExploreError as e:
             raise Refused(str(e)) from None
+
+
+# ----------------------------------------------------------------------------- record selection (the agent's data requests and drill-downs)
+def _as_of(ex: QueryExecutor, v: Any):
+    from datetime import date
+
+    if v:
+        try:
+            return date.fromisoformat(str(v)[:10])
+        except ValueError:
+            raise Refused(f"as_of is not a date: {v!r}") from None
+    return get_as_of(ex)
+
+
+def _narrowed(db: Any, role: str | None, narrow: dict[str, Any] | None) -> dict[str, Any]:
+    """The role's policy, narrowed by the caller's (its domain and capability policies): a caller can restrict, never widen."""
+    rules = {k: v for k, v in (narrow or {}).items() if k in policies.BASELINE}
+    return policies._merge(_policy(db, role), rules)
+
+
+def select_records(role: str | None, body: dict[str, Any]) -> dict[str, Any]:
+    """Run a record selection spec (target, anchor, segments, filters, where, conditions, exclude_ids): the records, the SQL that
+    selected them, the relationship hops followed, and every query run (for the caller's evidence trail)."""
+    from secforce_mcp.engine import selection
+
+    spec = body.get("spec")
+    if not isinstance(spec, dict) or not spec.get("target"):
+        raise Refused("`spec` with a `target` is required")
+    with _session() as db:
+        ex, onto = _executor(db), OntologyService(db)
+        pol = _narrowed(db, role, body.get("policy"))
+        as_of = _as_of(ex, body.get("as_of"))
+        try:
+            sel = selection.select(onto, ex, spec, policy=pol, as_of=as_of)
+        except PermissionError as e:
+            raise Refused(str(e), "permission") from None
+        except (LookupError, KeyError) as e:
+            raise Refused(str(e).strip("'\""), "lookup") from None
+        t, sql, params = sel["entity"], sel["sql"], sel["params"]
+        cap = int(pol.get("max_rows") or 5000)
+        if sel["ids"] is not None and not params["ids"]:
+            rows, columns, total, truncated = [], [], 0, False
+        else:
+            res = ex.run(sql, params, purpose=f"Retrieve the requested {t.name} records", max_rows=cap)
+            rows, columns, total, truncated = res.rows, res.columns, res.row_count, res.truncated
+            if truncated:
+                cnt = ex.run(f"SELECT COUNT(*) AS n FROM (\n{sql}\n) AS q", params, purpose=f"Count the requested {t.name} records", max_rows=1)
+                total = int(cnt.rows[0]["n"])
+        denied = {a.split(".", 1)[1] for a in pol.get("denied_attributes") or [] if "." in a}  # any column of that name, joined ones too
+        if denied:
+            rows = [{k: ("•••" if k in denied else v) for k, v in r.items()} for r in rows]
+        return safe({"entity": t.key, "sql": sql, "params": params, "ids": sel["ids"], "hops": sel["hops"], "segments": sel["segments"],
+                     "related": sel["related"], "conditions": sel["conditions"], "added_columns": sel["added_columns"], "rows": rows,
+                     "columns": columns, "row_count": total, "returned": len(rows), "truncated": truncated, "row_cap": cap,
+                     "as_of": as_of.isoformat() if as_of else None, "queries": ex.log})
+
+
+def find_anchors(text: str, candidates: dict[str, int]) -> dict[str, Any]:
+    """Named records in a question: display names (whole phrase) or ids of the candidate datasets, longest match first."""
+    from secforce_mcp.engine import selection
+
+    if not isinstance(candidates, dict):
+        raise Refused("`candidates` must map dataset keys to their distance")
+    with _session() as db:
+        ex = _executor(db)
+        found = selection.find_anchors(OntologyService(db), ex, str(text or ""), {str(k): int(v) for k, v in candidates.items()})
+        return safe({"anchors": found, "queries": ex.log})
+
+
+def hop_ids(path: list[dict[str, Any]], ids: list[str]) -> dict[str, Any]:
+    """The ids reached from `ids` by following a relationship path ([{relationship, forward}])."""
+    from secforce_mcp.engine import selection
+
+    if not isinstance(path, list) or not isinstance(ids, list):
+        raise Refused("`path` and `ids` must be lists")
+    with _session() as db:
+        ex = _executor(db)
+        try:
+            out, hops = selection._hop_ids(OntologyService(db), ex, path, [str(i) for i in ids])
+        except (LookupError, KeyError) as e:
+            raise Refused(str(e).strip("'\""), "lookup") from None
+        return safe({"ids": out, "hops": hops, "queries": ex.log})

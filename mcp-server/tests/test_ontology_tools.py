@@ -1,11 +1,11 @@
-"""Read-only ontology exploration (secforce_shared.datasets.explore) and the data service's ontology tools and routes."""
+"""Read-only ontology exploration (secforce_mcp.engine.explore) and the data service's ontology tools and routes."""
 from copy import deepcopy
 
 import pytest
 
 from secforce_shared.data_access.executor import QueryExecutor
-from secforce_shared.datasets import explore
-from secforce_shared.datasets import query as dq
+from secforce_mcp.engine import explore
+from secforce_mcp.engine import query as dq
 from secforce_shared.ontology.service import OntologyService
 from secforce_shared.studio import policies
 from secforce_shared.testing import AS_OF

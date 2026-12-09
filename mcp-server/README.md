@@ -11,8 +11,9 @@ for data with typed parameters instead of writing SQL.
 
 The data tools live here, not in the agent. The service connects to the database: ontology, policies and metric
 definitions come from the metadata tables, and the security data is read through the read-only analytics connection of
-the governed `QueryExecutor` (validated, allowlisted, row-capped, logged). The query engine is shared code
-(`secforce_shared.datasets`) because the agent's record lists and drill-downs use the same record selection. The request
+the governed `QueryExecutor` (validated, allowlisted, row-capped, logged). The query engine lives here
+(`secforce_mcp/engine/`), and the agent reads every record through this service, its record lists and drill-downs
+included (`/v1/records/select`, `/v1/records/anchors`, `/v1/records/hops`). The request
 format is documented in [docs/dataset-queries.md](../docs/dataset-queries.md).
 
 ## Tools

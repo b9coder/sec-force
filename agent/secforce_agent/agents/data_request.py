@@ -9,24 +9,27 @@ turns such a question into a governed record retrieval over the ontology, with n
   3. path     the shortest chain of executable ontology relationships from the anchor to the target, executed hop by hop
               through each relationship's registered implementation (validated, allowlisted, read-only)
   4. filters  low-cardinality attribute values the question names ("critical", "open", "production")
-  5. records  one SELECT over the target's table (plus display names of the entities it references), executed by the
-              governed executor under the effective policy (row cap, denied attributes masked)
+  5. records  one SELECT over the target's table (plus display names of the entities it references), built and run by the
+              data service (mcp-server) under the effective policy (row cap, denied attributes masked)
   6. profile  a deterministic summary of the returned records (breakdowns, open/overdue, age, scores), shown with them
 
 The result is a `data_table` analysis view with an `export` spec: the server re-runs exactly that SQL and those bound
 parameters for a CSV download (app.api.exports), so a download always matches what the agent retrieved.
+
+Reading records (named records in the question, relationship hops, the selection itself) is the data service's job: this
+module calls its internal REST API (secforce_shared.data_service_client) and copies the queries it ran into the agent's
+executor log, so the answer's evidence trail still lists them. Planning (which entity, which filters) stays here.
 """
 from __future__ import annotations
 
 import logging
 import re
-from collections import deque
 from datetime import date, datetime, timezone
 from typing import Any
 
+from secforce_shared import data_service_client as data_service
 from secforce_shared.data_access.executor import QueryExecutor
-from secforce_shared.datasets.selection import (AS_OF_END, CONDITIONS, MAX_HOPS, MAX_IDS, SEVERITY_ORDER, _graph,  # noqa: F401
-                                                _ID_TOKEN, _hop_ids, _neighbourhood, _path, _plural, build_sql, find_anchors, select)
+from secforce_shared.ontology.graph import AS_OF_END, CONDITIONS, MAX_HOPS, MAX_IDS, _graph, _neighbourhood, _path, _plural  # noqa: F401
 from secforce_shared.ontology.service import OntologyService
 
 log = logging.getLogger(__name__)
@@ -188,6 +191,31 @@ def segments(onto: OntologyService, ex: QueryExecutor, question: str, target, ed
     return segs, target_bools, rest
 
 
+def _service(ex: QueryExecutor, fn, *args: Any, **kw: Any) -> dict[str, Any]:
+    """Call the data service; its queries join the agent's evidence trail. Refusals come back as the errors callers handle."""
+    try:
+        out = fn(*args, **kw)
+    except data_service.DataServiceRefused as e:
+        raise (PermissionError if e.kind == "permission" else LookupError)(str(e)) from None
+    for q in out.pop("queries", None) or []:
+        ex.log.append({**q, "via": "data service"})
+    return out
+
+
+def find_anchors(onto: OntologyService, ex: QueryExecutor, question: str, candidates: dict[str, int]) -> list[dict[str, Any]]:
+    """Named instances in the question (display names or ids of the candidate entities), found by the data service."""
+    try:
+        return _service(ex, data_service.find_anchors, question, dict(candidates))["anchors"]
+    except data_service.DataServiceUnavailable as e:
+        log.warning("anchor lookup failed: %s", e)
+        return []
+
+
+def _hop_ids(onto: OntologyService, ex: QueryExecutor, path: list[dict[str, Any]], ids: list[str]) -> tuple[list[str], list[dict[str, Any]]]:
+    out = _service(ex, data_service.hop_ids, path, list(ids))
+    return out["ids"], out["hops"]
+
+
 def plan(onto: OntologyService, ex: QueryExecutor, question: str) -> dict[str, Any] | None:
     subject = onto.resolve_subject(question)
     if subject is None:
@@ -300,23 +328,15 @@ def profile(rows: list[dict[str, Any]], columns: list[str], *, as_of: date | Non
     return {"highlights": hl, "breakdowns": breakdowns}
 
 
-def execute(onto: OntologyService, ex: QueryExecutor, spec: dict[str, Any], *, policy: dict[str, Any], as_of: date | None) -> dict[str, Any]:
-    sel = select(onto, ex, spec, policy=policy, as_of=as_of)
-    t, sql, params, ids, hops = sel["entity"], sel["sql"], sel["params"], sel["ids"], sel["hops"]
-    seg_out, related, conds, extra, q0 = sel["segments"], sel["related"], sel["conditions"], sel["added_columns"], sel["first_query"]
+def execute(onto: OntologyService, ex: QueryExecutor, spec: dict[str, Any], *, policy: dict[str, Any], as_of: date | None,
+            role: str | None = None) -> dict[str, Any]:
+    q0 = len(ex.log)
+    sel = _service(ex, data_service.select_records, spec, policy=policy, as_of=as_of, role=role)
+    t = onto.entity(sel["entity"])
+    sql, params, hops = sel["sql"], sel["params"], sel["hops"]
+    seg_out, related, conds, extra = sel["segments"], sel["related"], sel["conditions"], sel["added_columns"]
+    res_rows, columns, total, truncated, cap = sel["rows"], sel["columns"], sel["row_count"], sel["truncated"], sel["row_cap"]
     anchor = spec.get("anchor")
-    cap = int(policy.get("max_rows") or 5000)
-    if ids is not None and not params["ids"]:
-        res_rows, columns, total, truncated = [], [], 0, False
-    else:
-        res = ex.run(sql, params, purpose=f"Retrieve the requested {t.name} records", max_rows=cap)
-        res_rows, columns, total, truncated = res.rows, res.columns, res.row_count, res.truncated
-        if truncated:
-            cnt = ex.run(f"SELECT COUNT(*) AS n FROM (\n{sql}\n) AS q", params, purpose=f"Count the requested {t.name} records", max_rows=1)
-            total = int(cnt.rows[0]["n"])
-    denied_cols = {a.split(".", 1)[1] for a in policy.get("denied_attributes") or [] if "." in a}
-    if denied_cols:
-        res_rows = [{k: ("•••" if k in denied_cols else v) for k, v in r.items()} for r in res_rows]
     plural = _plural(t.name)
     scope = ""
     if anchor:

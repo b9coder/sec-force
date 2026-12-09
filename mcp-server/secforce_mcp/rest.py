@@ -7,6 +7,8 @@ the MCP tools; requires `X-Internal-Token` (INTERNAL_API_TOKEN) like the agent's
   GET  /v1/ontology/relationships[?dataset=&relationship=]                       GET /v1/ontology/path?source=&target=[&max_hops=]
   POST /v1/ontology/resolve {text}      POST /v1/ontology/records {text, datasets?, limit?}
   POST /v1/ontology/related {dataset, ids, target, ...dataset query fields}
+  POST /v1/records/select {spec, policy?, as_of?}   POST /v1/records/anchors {text, candidates}   POST /v1/records/hops {path, ids}
+       (the agent's data requests and drill-downs: a record selection, named records in a question, relationship hops)
 Every route takes `?role=` for the role whose policy applies.
 """
 from __future__ import annotations
@@ -45,7 +47,7 @@ def _endpoint(fn: Callable[[Request, Any], Any]) -> Callable[[Request], Any]:
         except data.NotFound as e:
             return JSONResponse({"detail": str(e)}, status_code=404)
         except data.Refused as e:
-            return JSONResponse({"detail": str(e)}, status_code=400)
+            return JSONResponse({"detail": str(e), "kind": e.kind}, status_code=400)
     return handle
 
 
@@ -76,6 +78,9 @@ routes = [
     Route("/v1/ontology/records", _endpoint(lambda r, b: data.find_records(_role(r), str(b.get("text") or ""), b.get("datasets"),
                                                                           b.get("limit"))), methods=["POST"]),
     Route("/v1/ontology/related", _endpoint(lambda r, b: data.related_records(_role(r), b)), methods=["POST"]),
+    Route("/v1/records/select", _endpoint(lambda r, b: data.select_records(_role(r), b)), methods=["POST"]),
+    Route("/v1/records/anchors", _endpoint(lambda r, b: data.find_anchors(str(b.get("text") or ""), b.get("candidates") or {})), methods=["POST"]),
+    Route("/v1/records/hops", _endpoint(lambda r, b: data.hop_ids(b.get("path"), b.get("ids"))), methods=["POST"]),
     Route("/v1/sql/run", _endpoint(lambda r, b: data.run_sql(str(b.get("sql") or ""), str(b.get("reason") or ""), _role(r),
                                                              str(b.get("caller") or "api"))), methods=["POST"]),
 ]

@@ -17,9 +17,9 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from secforce_shared.data_access.executor import QueryExecutor
-from secforce_shared.datasets import catalog
-from secforce_shared.datasets import query as dq
-from secforce_shared.datasets import selection
+from secforce_mcp.engine import catalog
+from secforce_mcp.engine import query as dq
+from secforce_mcp.engine import selection
 from secforce_shared.ontology.service import OntologyService
 from secforce_shared.studio import glossary, registry
 

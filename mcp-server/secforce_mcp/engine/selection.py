@@ -1,49 +1,27 @@
 """The governed record selection: which records of an ontology entity a spec selects, as one parameterised SELECT.
 
-Shared by the agent (data requests, drill-downs: agents/data_request) and the data service (dataset queries and the MCP
-tools: secforce_shared.datasets.query). Relationships are followed through their registered implementations, conditions
-are named (CONDITIONS) or typed (datasets.ops), and the caller's effective policy is checked before anything runs.
+Behind the agent's data requests and drill-downs (POST /v1/records/select, /anchors, /hops) and the dataset queries and
+MCP tools (engine.query). Relationships are followed through their registered implementations, conditions are named
+(CONDITIONS, from secforce_shared.ontology.graph) or typed (engine.ops), and the caller's effective policy is checked
+before anything runs.
 """
 from __future__ import annotations
 
 import logging
 import re
-from collections import deque
 from datetime import date, datetime, timezone
 from typing import Any
 
 from secforce_shared.data_access.executor import QueryExecutor
-from secforce_shared.datasets.ops import compile_filter, field_type, needs_as_of
+from secforce_mcp.engine.ops import compile_filter, field_type, needs_as_of
+from secforce_shared.ontology.graph import (AS_OF_END, CONDITIONS, MAX_HOPS, MAX_IDS, _graph, _neighbourhood, _path,  # noqa: F401
+                                            _plural)
 from secforce_shared.ontology.service import OntologyService
 
 log = logging.getLogger(__name__)
 
-MAX_HOPS = 3
 _ID_TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-.:]*\d[A-Za-z0-9_\-.:]*|[A-Za-z]+[-_][A-Za-z0-9\-_]+")
-MAX_IDS = 5000
 SEVERITY_ORDER = "CASE lower(t.{c}) WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END"
-AS_OF_END = "(CAST(:as_of AS date) + 1 - INTERVAL '1 second')"
-# conditions the question can name that are not a single column value
-CONDITIONS = {
-    "overdue": (re.compile(r"\b(overdue|past (their |the )?(due|sla)( date)?|sla breach(es|ed)?|breach(ed|ing)? (the |their )?sla|late)\b"),
-                ("sla_due_at", "remediated_at"), "t.sla_due_at < CAST(:as_of AS date) AND t.remediated_at IS NULL", "past due"),
-    "recurring": (re.compile(r"\b(recurr(ing|ence|ences|ent)|re-?opened|came back|reintroduced)\b"), ("is_recurrence",),
-                  "t.is_recurrence IS TRUE", "recurring"),
-    # windows and states the application risk model counts (agents/drill.py opens its numbers with these); the model's "now"
-    # is the last second of the as-of day, so the bounds here are the same instants
-    "past_sla": (re.compile(r"(?!x)x"), ("sla_due_at",), f"t.sla_due_at < {AS_OF_END}", "past their SLA"),
-    "aged_90": (re.compile(r"\b((open|older|aged?|outstanding) (for )?(more than|over|longer than|>) ?90 days|older than 90 days|over 90 days old)\b"),
-                ("detected_at",), f"t.detected_at <= {AS_OF_END} - INTERVAL '91 days'", "open more than 90 days"),
-    "found_180d": (re.compile(r"\b(found|detected|discovered|opened) (in|during|over) the (last|past) 180 days\b"), ("detected_at",),
-                   f"t.detected_at >= {AS_OF_END} - INTERVAL '180 days'", "found in the last 180 days"),
-    "found_365d": (re.compile(r"\b(found|detected|discovered|opened) (in|during|over) the (last|past) (365 days|year|12 months)\b"), ("detected_at",),
-                   f"t.detected_at >= {AS_OF_END} - INTERVAL '365 days'", "found in the last year"),
-    "remediated_180d": (re.compile(r"\b(remediated|fixed|closed|resolved) (in|during|over) the (last|past) 180 days\b"), ("remediated_at",),
-                        f"t.remediated_at >= {AS_OF_END} - INTERVAL '180 days'", "remediated in the last 180 days"),
-    "breached_sla": (re.compile(r"\b(breached (their |the )?sla|sla breaches)\b"), ("sla_due_at", "remediated_at", "status"),
-                     f"((t.remediated_at IS NOT NULL AND t.remediated_at > t.sla_due_at) OR (t.status = 'open' AND t.sla_due_at < {AS_OF_END}))",
-                     "breached their SLA"),
-}
 
 
 def find_anchors(onto: OntologyService, ex: QueryExecutor, question: str, candidates: dict[str, int]) -> list[dict[str, Any]]:
@@ -83,55 +61,6 @@ def find_anchors(onto: OntologyService, ex: QueryExecutor, question: str, candid
     # one anchor per mention: the longest match wins ("Policy Engine" over "Policy"), then the closest entity
     out = sorted(found.values(), key=lambda a: (-a["match_len"], candidates.get(a["entity"], 9)))
     return out
-
-
-def _graph(onto: OntologyService) -> dict[str, list[tuple[Any, bool, str]]]:
-    edges: dict[str, list[tuple[Any, bool, str]]] = {}
-    for r in onto.relationships(active_only=True):
-        if not onto.active_implementation(r):
-            continue
-        edges.setdefault(r.source_entity, []).append((r, True, r.target_entity))
-        edges.setdefault(r.target_entity, []).append((r, False, r.source_entity))
-    return edges
-
-
-def _path(edges: dict[str, list[tuple[Any, bool, str]]], start: str, goal: str) -> list[tuple[Any, bool]] | None:
-    if start == goal:
-        return []
-    q: deque[tuple[str, list]] = deque([(start, [])])
-    seen = {start}
-    while q:
-        node, path = q.popleft()
-        if len(path) >= MAX_HOPS:
-            continue
-        for r, fwd, nxt in edges.get(node, []):
-            if nxt in seen:
-                continue
-            new = path + [(r, fwd)]
-            if nxt == goal:
-                return new
-            seen.add(nxt)
-            q.append((nxt, new))
-    return None
-
-
-def _neighbourhood(edges: dict[str, list[tuple[Any, bool, str]]], target: str) -> dict[str, int]:
-    dist = {target: 0}
-    q = deque([target])
-    while q:
-        n = q.popleft()
-        if dist[n] >= MAX_HOPS:
-            continue
-        for _r, _f, nxt in edges.get(n, []):
-            if nxt not in dist:
-                dist[nxt] = dist[n] + 1
-                q.append(nxt)
-    return dist
-
-
-def _plural(name: str) -> str:
-    n = name.lower()
-    return n[:-1] + "ies" if n.endswith("y") and not n.endswith(("ay", "ey", "oy")) else n + ("es" if n.endswith(("s", "x")) else "s")
 
 
 def _hop_ids(onto: OntologyService, ex: QueryExecutor, path: list[dict[str, Any]], ids: list[str]) -> tuple[list[str], list[dict[str, Any]]]:
@@ -201,11 +130,11 @@ def select(onto: OntologyService, ex: QueryExecutor, spec: dict[str, Any], *, po
       anchor      {entity, ids, names, path}: records related to named instances, through ontology relationships
       segments    [{entity, where: [{column, op, value|values}], path, label}]: conditions on related entities
       filters     [{column, values}]: target column in values
-      where       [{column, op, value}]: typed conditions on the target's own columns (datasets.ops operators)
+      where       [{column, op, value}]: typed conditions on the target's own columns (engine.ops operators)
       conditions  named conditions (CONDITIONS)
       exclude_ids record ids kept out
     Following relationships hop by hop runs queries (ids of related records); the selection itself is not run here.
-    Data requests and drill-downs (execute) and the dataset query interface (datasets.query) read records through it.
+    Data requests and drill-downs (execute) and the dataset query interface (engine.query) read records through it.
     """
     t = onto.entity(spec["target"])
     if t is None:
@@ -251,7 +180,7 @@ def select(onto: OntologyService, ex: QueryExecutor, spec: dict[str, Any], *, po
             elif w["op"] == "in" and "values" in w:
                 conds_s.append(f"CAST(s{i}.{w['column']} AS text) = ANY(:s{i}_{w['column']})")
                 sp[f"s{i}_{w['column']}"] = w["values"]
-            else:  # a typed condition (dataset queries): any datasets.ops operator
+            else:  # a typed condition (dataset queries): any engine.ops operator
                 if w["column"] not in types_s:
                     raise LookupError(f"{se.name} has no attribute '{w['column']}'")
                 c, cp = compile_filter(f"s{i}.{w['column']}", types_s[w["column"]], w["column"], w["op"], w.get("value"), f"s{i}_{j}")

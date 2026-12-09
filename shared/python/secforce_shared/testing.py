@@ -120,8 +120,9 @@ def admin_db(database):
 
 @pytest.fixture(scope="session")
 def services(database):
-    """The three services wired in-process, as in production: the agent reads metadata from the admin API, and the chat
-    and admin APIs call the agent service. Returns {"admin": app, "chat": app, "agent": app}."""
+    """The services wired in-process, as in production: the agent reads metadata from the admin API and records from the
+    data service (mcp-server, when installed), and the chat and admin APIs call the agent service.
+    Returns {"admin": app, "chat": app, "agent": app, "data": app or None}."""
     from fastapi.testclient import TestClient
 
     from admin_api.main import app as admin_app
@@ -134,8 +135,18 @@ def services(database):
     set_source(AdminApiMetadata(client=admin_http, ttl=0))
     agent_http = TestClient(agent_app)
     agent_client.use_client(agent_http)
-    yield {"admin": admin_app, "chat": chat_app, "agent": agent_app}
+    from secforce_shared import data_service_client
+
+    try:
+        from secforce_mcp.server import create_app as data_app_factory
+    except ImportError:  # the data service project is not installed: agent paths that read records are not exercised
+        data_app = None
+    else:
+        data_app = data_app_factory()
+        data_service_client.use_client(TestClient(data_app))  # its REST API needs no lifespan (only /mcp does)
+    yield {"admin": admin_app, "chat": chat_app, "agent": agent_app, "data": data_app}
     agent_client.use_client(None)
+    data_service_client.use_client(None)
 
 
 @pytest.fixture()
