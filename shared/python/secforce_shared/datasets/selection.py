@@ -6,6 +6,7 @@ are named (CONDITIONS) or typed (datasets.ops), and the caller's effective polic
 """
 from __future__ import annotations
 
+import logging
 import re
 from collections import deque
 from datetime import date, datetime, timezone
@@ -15,7 +16,10 @@ from secforce_shared.data_access.executor import QueryExecutor
 from secforce_shared.datasets.ops import compile_filter, field_type, needs_as_of
 from secforce_shared.ontology.service import OntologyService
 
+log = logging.getLogger(__name__)
+
 MAX_HOPS = 3
+_ID_TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-.:]*\d[A-Za-z0-9_\-.:]*|[A-Za-z]+[-_][A-Za-z0-9\-_]+")
 MAX_IDS = 5000
 SEVERITY_ORDER = "CASE lower(t.{c}) WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END"
 AS_OF_END = "(CAST(:as_of AS date) + 1 - INTERVAL '1 second')"
@@ -40,6 +44,45 @@ CONDITIONS = {
                      f"((t.remediated_at IS NOT NULL AND t.remediated_at > t.sla_due_at) OR (t.status = 'open' AND t.sla_due_at < {AS_OF_END}))",
                      "breached their SLA"),
 }
+
+
+def find_anchors(onto: OntologyService, ex: QueryExecutor, question: str, candidates: dict[str, int]) -> list[dict[str, Any]]:
+    """Named instances in the question: an entity's display value (or id) that appears in the text as a whole phrase."""
+    ql = question.lower()
+    tokens = sorted({t.lower().strip(".:") for t in _ID_TOKEN.findall(question)})
+    parts = []
+    for i, key in enumerate(candidates):
+        e = onto.entity(key)
+        if not e or not e.display_attribute:
+            continue
+        disp, pk, tbl, x = e.display_attribute, e.primary_key, e.source_table, f"x{i}"  # unique aliases: the validator maps aliases globally
+        cond = f"(length(CAST({x}.{disp} AS text)) >= 4 AND position(lower(CAST({x}.{disp} AS text)) in :q) > 0)"
+        if tokens:
+            cond += f" OR lower(CAST({x}.{pk} AS text)) = ANY(:tokens)"
+        parts.append(f"SELECT '{key}' AS entity, CAST({x}.{pk} AS text) AS id, CAST({x}.{disp} AS text) AS name FROM {tbl} {x} WHERE {cond}")
+    if not parts:
+        return []
+    sql = "\nUNION ALL\n".join(parts)
+    try:
+        rows = ex.run(sql, {"q": ql, "tokens": tokens}, purpose="Find named records mentioned in the question", max_rows=500).rows
+    except Exception as e:  # pragma: no cover - logged by the executor
+        log.warning("anchor lookup failed: %s", e)
+        return []
+    found: dict[str, dict[str, Any]] = {}
+    for r in rows:
+        name = (r["name"] or "").strip()
+        by_id = (r["id"] or "").lower() in tokens
+        by_name = bool(name) and re.search(rf"(?<![a-z0-9]){re.escape(name.lower())}(?![a-z0-9])", ql) is not None
+        if not (by_id or by_name):
+            continue
+        a = found.setdefault(r["entity"], {"entity": r["entity"], "ids": [], "names": [], "match_len": 0})
+        if r["id"] not in a["ids"]:
+            a["ids"].append(r["id"])
+            a["names"].append(name or r["id"])
+            a["match_len"] = max(a["match_len"], len(name) if by_name else len(r["id"]))
+    # one anchor per mention: the longest match wins ("Policy Engine" over "Policy"), then the closest entity
+    out = sorted(found.values(), key=lambda a: (-a["match_len"], candidates.get(a["entity"], 9)))
+    return out
 
 
 def _graph(onto: OntologyService) -> dict[str, list[tuple[Any, bool, str]]]:

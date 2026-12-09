@@ -93,6 +93,15 @@ connection of the governed `QueryExecutor`. The query engine is shared code (`se
 agent's record lists and drill-downs use the same record selection in-process. See
 [mcp-server/README.md](../mcp-server/README.md) for tools, settings and how to connect a client.
 
+### Ontology tools (read-only)
+
+Five tools help a caller find its way before it queries: `list_relationships`, `find_path`, `resolve_terms`,
+`find_records` and `related_records` (REST: `GET /v1/ontology/relationships`, `GET /v1/ontology/path`,
+`POST /v1/ontology/resolve`, `POST /v1/ontology/records`, `POST /v1/ontology/related`). A typical sequence:
+`resolve_terms` maps "internet facing apps" to `application.internet_facing`, `find_records` turns "Advisor API" into
+`APP024`, `find_path` confirms how incidents reach vulnerabilities, and `related_records` (a dataset query of the target
+with a `related` filter on the ids) returns the linked records. They follow the caller's policy and never write.
+
 ## In the agent
 
 `ad_hoc_query` (and its grouped variant) first asks the model for a `DatasetQueryPlan` against a compact description of
@@ -106,7 +115,8 @@ unchanged.
 ## Code
 
 - `shared/python/secforce_shared/datasets/` — `selection.py` (the record selection, also used by `agents/data_request`),
-  `catalog.py` (descriptions, policy visibility), `ops.py` (typed operators), `query.py` (validate, compile, run), `sql.py` (last resort)
+  `catalog.py` (descriptions, policy visibility), `ops.py` (typed operators), `query.py` (validate, compile, run), `sql.py` (last resort),
+  `explore.py` (the read-only ontology tools); `secforce_shared/studio/glossary.py` (glossary matching, also used by the planner)
 - `mcp-server/secforce_mcp/` — the data service: `data.py` (operations on the database), `rest.py`, `tools.py`, `server.py`
 - `shared/python/secforce_shared/data_service_client.py` — the agent's client; `agent/secforce_agent/agents/nodes/core.py` `_dataset_adhoc`
 - Tests: `mcp-server/tests/` (engine, REST, MCP), `agent/tests/test_dataset_queries.py` (the agent through the data service)

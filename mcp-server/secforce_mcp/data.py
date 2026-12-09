@@ -117,3 +117,56 @@ def run_sql(sql: str, reason: str, role: str | None, caller: str = "mcp") -> dic
 def ping() -> int:
     with _session() as db:
         return len(OntologyService(db).entities())
+
+
+# ----------------------------------------------------------------------------- ontology (read-only)
+def _explore(fn, role: str | None, *args: Any, executor: bool = False, **kw: Any) -> dict[str, Any]:
+    from secforce_shared.datasets import explore
+
+    with _session() as db:
+        onto, pol = OntologyService(db), _policy(db, role)
+        try:
+            if executor:
+                return safe(fn(onto, _executor(db), pol, *args, **kw))
+            return safe(fn(onto, pol, *args, **kw))
+        except explore.ExploreError as e:
+            raise Refused(str(e)) from None
+
+
+def list_relationships(role: str | None, dataset: str | None = None, relationship: str | None = None) -> dict[str, Any]:
+    from secforce_shared.datasets import explore
+
+    return _explore(explore.relationships, role, dataset, relationship)
+
+
+def find_path(role: str | None, source: str, target: str, max_hops: int | None = None) -> dict[str, Any]:
+    from secforce_shared.datasets import explore
+
+    return _explore(explore.paths, role, source, target, int(max_hops or 3))
+
+
+def resolve_terms(role: str | None, text: str) -> dict[str, Any]:
+    from secforce_shared.datasets import explore
+
+    with _session() as db:
+        try:
+            return safe(explore.resolve_terms(db, OntologyService(db), _policy(db, role), text))
+        except explore.ExploreError as e:
+            raise Refused(str(e)) from None
+
+
+def find_records(role: str | None, text: str, datasets: list[str] | None = None, limit: int | None = None) -> dict[str, Any]:
+    from secforce_shared.datasets import explore
+
+    return _explore(explore.find_records, role, text, datasets or None, int(limit or 20), executor=True)
+
+
+def related_records(role: str | None, request: dict[str, Any]) -> dict[str, Any]:
+    from secforce_shared.datasets import explore
+
+    with _session() as db:
+        ex = _executor(db)
+        try:
+            return safe(explore.related_records(OntologyService(db), ex, _policy(db, role), request, as_of=get_as_of(ex)))
+        except explore.ExploreError as e:
+            raise Refused(str(e)) from None

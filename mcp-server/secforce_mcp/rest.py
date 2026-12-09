@@ -4,6 +4,9 @@ the MCP tools; requires `X-Internal-Token` (INTERNAL_API_TOKEN) like the agent's
   GET  /v1/datasets[?detail=true]       GET /v1/datasets/{key}[?values=false]     POST /v1/datasets/{key}/query
   GET  /v1/metrics                      GET /v1/metrics/{key}                     POST /v1/metrics/retrieve
   POST /v1/sql/run   {sql, reason, caller}                                        (last resort)
+  GET  /v1/ontology/relationships[?dataset=&relationship=]                       GET /v1/ontology/path?source=&target=[&max_hops=]
+  POST /v1/ontology/resolve {text}      POST /v1/ontology/records {text, datasets?, limit?}
+  POST /v1/ontology/related {dataset, ids, target, ...dataset query fields}
 Every route takes `?role=` for the role whose policy applies.
 """
 from __future__ import annotations
@@ -46,6 +49,13 @@ def _endpoint(fn: Callable[[Request, Any], Any]) -> Callable[[Request], Any]:
     return handle
 
 
+def _int(v: str | None) -> int | None:
+    try:
+        return int(v) if v else None
+    except ValueError:
+        raise data.Refused(f"not a whole number: {v!r}") from None
+
+
 def _role(r: Request) -> str | None:
     return r.query_params.get("role") or None
 
@@ -58,6 +68,14 @@ routes = [
     Route("/v1/metrics", _endpoint(lambda r, b: {"metrics": data.metrics(r.query_params.get("domain"))})),
     Route("/v1/metrics/retrieve", _endpoint(lambda r, b: data.retrieve_metric(b)), methods=["POST"]),
     Route("/v1/metrics/{key}", _endpoint(lambda r, b: data.describe_metric(r.path_params["key"]))),
+    Route("/v1/ontology/relationships", _endpoint(lambda r, b: data.list_relationships(
+        _role(r), r.query_params.get("dataset") or None, r.query_params.get("relationship") or None))),
+    Route("/v1/ontology/path", _endpoint(lambda r, b: data.find_path(
+        _role(r), r.query_params.get("source", ""), r.query_params.get("target", ""), _int(r.query_params.get("max_hops"))))),
+    Route("/v1/ontology/resolve", _endpoint(lambda r, b: data.resolve_terms(_role(r), str(b.get("text") or ""))), methods=["POST"]),
+    Route("/v1/ontology/records", _endpoint(lambda r, b: data.find_records(_role(r), str(b.get("text") or ""), b.get("datasets"),
+                                                                          b.get("limit"))), methods=["POST"]),
+    Route("/v1/ontology/related", _endpoint(lambda r, b: data.related_records(_role(r), b)), methods=["POST"]),
     Route("/v1/sql/run", _endpoint(lambda r, b: data.run_sql(str(b.get("sql") or ""), str(b.get("reason") or ""), _role(r),
                                                              str(b.get("caller") or "api"))), methods=["POST"]),
 ]

@@ -5,6 +5,7 @@ Tools (as plain dicts; server.py turns them into MCP types):
   query_<dataset>                         one per dataset, its fields and conditions enumerated in the input schema
   query_dataset                           the same with `dataset` as an argument
   list_metrics, describe_metric, retrieve_metric      the metric service
+  list_relationships, find_path, resolve_terms, find_records, related_records     the ontology, read-only
   run_sql                                 last resort, with a required reason (MCP_SQL_TOOL=false removes it)
 
 The datasets come from the ontology for the caller's role, cached for MCP_CATALOG_TTL_SECONDS, so a dataset or field the
@@ -31,7 +32,9 @@ INSTRUCTIONS = (
     "Query SecForce security data without writing SQL. Prefer retrieve_metric when a registered metric answers the question "
     "(list_metrics), otherwise the query_<dataset> tools: call describe_dataset first for fields, known values, referenced "
     "datasets (<dataset>.<field>) and related datasets. Outputs: table (records, paged), count, aggregate (group_by + measures), "
-    "pivot (rows x columns x measure). Use run_sql only when neither can express the question, and say why in `reason`."
+    "pivot (rows x columns x measure). To map a question's wording, use resolve_terms (datasets, fields, glossary, metrics) and "
+    "find_records (names to ids); find_path and list_relationships show how datasets connect; related_records follows links "
+    "from given records. Use run_sql only when neither can express the question, and say why in `reason`."
 )
 
 FILTERS = {
@@ -159,6 +162,41 @@ def tools(role: str | None) -> list[dict[str, Any]]:
              "window_days": {"type": "integer"}, "as_of": {"type": "string"}, "subject_ids": {"type": "array", "items": {"type": "string"}},
              "page": {"type": "integer"}, "page_size": {"type": "integer"}, "sort": {"type": "string"}, "descending": {"type": "boolean"}}}},
     ]
+    names = [d["dataset"] for d in catalog(role)]
+    ds = {"type": "string", **({"enum": names} if names else {})}
+    rel = query_schema(with_dataset=True)
+    rel["properties"].pop("dataset", None)
+    rel["properties"].pop("ids", None)
+    rel["properties"] = {"dataset": {**ds, "description": "the dataset of the starting records"},
+                         "ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "ids of the starting records"},
+                         "target": {**ds, "description": "the dataset whose linked records are wanted"}, **rel["properties"]}
+    rel["required"] = ["dataset", "ids", "target"]
+    rel["properties"]["fields"]["description"] = "table: the target's columns to return"
+    out += [
+        {"name": "list_relationships", "title": "List relationships",
+         "description": "How datasets relate: each relationship's meaning, cardinality, direction and join keys. Filter by a dataset or "
+                        "name one relationship.",
+         "inputSchema": {"type": "object", "properties": {"dataset": ds, "relationship": {"type": "string"}}}},
+        {"name": "find_path", "title": "Find a path between datasets",
+         "description": "The ways two datasets connect through relationships, shortest first (e.g. security_incident → asset → "
+                        "server → vulnerability). Use before a `related` filter to check the link exists and what it means.",
+         "inputSchema": {"type": "object", "required": ["source", "target"], "properties": {
+             "source": ds, "target": ds, "max_hops": {"type": "integer", "minimum": 1, "maximum": 4, "default": 3}}}},
+        {"name": "resolve_terms", "title": "Resolve business terms",
+         "description": "What the words of a question refer to: the datasets, fields, glossary terms (with definitions), metrics and "
+                        "named conditions it mentions. Use it to map a user's wording onto datasets and fields before querying.",
+         "inputSchema": {"type": "object", "required": ["text"], "properties": {"text": {"type": "string", "minLength": 1}}}},
+        {"name": "find_records", "title": "Find named records",
+         "description": "Records a text names, by display name or id, e.g. 'Advisor API' → application APP024, 'pro-db-0077' → "
+                        "server SRV0077. Gives the ids to use in `ids` or `related` filters.",
+         "inputSchema": {"type": "object", "required": ["text"], "properties": {
+             "text": {"type": "string", "minLength": 1}, "datasets": {"type": "array", "items": ds, "description": "only these datasets"},
+             "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}}}},
+        {"name": "related_records", "title": "Related records",
+         "description": "Records of `target` linked to the given records of `dataset` through ontology relationships (up to 3 hops), "
+                        "e.g. the servers of application APP024. Takes the target's query options: a table, count, aggregate or pivot.",
+         "inputSchema": rel},
+    ]
     if s.sql_tool:
         out.append({"name": "run_sql", "title": "Run SQL (last resort)",
                     "description": "LAST RESORT. One read-only PostgreSQL SELECT over the allowlisted tables, validated and capped at 200 "
@@ -194,6 +232,16 @@ def call(name: str, args: dict[str, Any] | None, role: str | None) -> dict[str, 
             return data.describe_metric(_key(args.get("metric")))
         if name == "retrieve_metric":
             return data.retrieve_metric(args)
+        if name == "list_relationships":
+            return data.list_relationships(role, args.get("dataset") or None, args.get("relationship") or None)
+        if name == "find_path":
+            return data.find_path(role, _key(args.get("source")), _key(args.get("target")), args.get("max_hops"))
+        if name == "resolve_terms":
+            return data.resolve_terms(role, str(args.get("text") or ""))
+        if name == "find_records":
+            return data.find_records(role, str(args.get("text") or ""), args.get("datasets"), args.get("limit"))
+        if name == "related_records":
+            return data.related_records(role, args)
         if name == "run_sql" and s.sql_tool:
             return data.run_sql(str(args.get("sql") or ""), str(args.get("reason") or ""), role)
     except (data.Refused, data.NotFound) as e:

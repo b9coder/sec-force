@@ -24,10 +24,17 @@ format is documented in [docs/dataset-queries.md](../docs/dataset-queries.md).
 | `query_<dataset>` | One per dataset, its fields and conditions enumerated in the input schema: `table` (paged records), `count`, `aggregate` (group_by + measures) or `pivot` |
 | `query_dataset` | The same with `dataset` as an argument |
 | `list_metrics`, `describe_metric`, `retrieve_metric` | The metric service: value, breakdown, trend or raw records of a governed metric |
+| `list_relationships` | How datasets relate: meaning, cardinality, direction and join keys (filter by dataset or name one) |
+| `find_path` | The ways two datasets connect, shortest first, e.g. `security_incident → asset → server → vulnerability` |
+| `resolve_terms` | What the words of a question refer to: datasets, fields, glossary terms with definitions, metrics, named conditions |
+| `find_records` | Records a text names by display name or id (`Advisor API` → application `APP024`), to use in `ids` or `related` |
+| `related_records` | Records of a target dataset linked to given records (the servers of `APP024`), as a table, count, aggregate or pivot |
 | `run_sql` | **Last resort**: one validated read-only SELECT, `reason` required, 200 rows, restricted columns masked, refused for roles whose policy blocks ad-hoc SQL |
 
 Order of preference, also given to clients in the server's instructions: a metric, then a dataset query, then SQL.
-Every tool is read-only. Results come as structured content plus JSON text (first 50 rows).
+Every tool is read-only, the ontology tools included: they only show what the role's policy lets it read (a path never
+goes through a denied dataset, a restricted name is never matched), and ontology changes stay in the admin Studio's
+draft, review and publish flow. Results come as structured content plus JSON text (first 50 rows).
 
 ## Connecting a client
 
