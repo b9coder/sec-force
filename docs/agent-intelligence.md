@@ -146,6 +146,23 @@ PostgreSQL, so plan inspection, step retry and plan resume work from the databas
 * **Policy**: `python.enabled`, `allow_llm_generated` (off by default), the timeout, memory and allowed libraries come
   from the effective policy.
 
+## Switching knowledge off
+
+| What | Where | Effect on the agent |
+|---|---|---|
+| A whole kind: business glossary, metrics, approved queries, security context, actions, analytical catalog (capabilities and playbooks) | Settings → *Knowledge the agent uses* (section `knowledge`) | Ignores every item of that kind. Capabilities whose playbooks compute registered metrics or run approved queries are switched off with their kind. The catalog off means questions are answered with data queries. |
+| One registry item (glossary term, metric, query, policy, output schema, data source, evaluation case, security context, action) | Its Studio page → *Deactivate* (restore with *Reactivate*) | Stops using it. |
+| One capability | Analytical Catalog → capability → *Deactivate* | Stops running it. |
+| One playbook | Playbooks → playbook → *Deactivate* | Every capability using it stops running. |
+| One domain | Settings → *Domains* | Does not scope questions to it and does not run its capabilities. At least one domain stays enabled. |
+| One relationship | Ontology → relationship → *Deactivate* | Capabilities that need it are blocked. |
+| A prompt, an external feed | Prompt Management, External Data Sources | Hidden from the library; not synced. |
+
+Agent policies, output schemas (as a kind) and the ontology are guardrails and structure, so they cannot be switched off
+as a whole. The internal metadata API (`admin_api/routers/metadata.py`) enforces the switches, so every agent read
+honours them; a capability switched off by Settings, its domain or its playbook reads as `inactive` with an
+`inactive_reason`, and the trail says so when no capability is available.
+
 ## 6. Evaluation
 
 Evaluation cases (`eval_case`) hold a question and expected behaviour: category, approved query, metrics and

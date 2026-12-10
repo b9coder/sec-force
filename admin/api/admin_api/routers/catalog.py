@@ -357,6 +357,23 @@ def update_playbook(key: str, body: PlaybookIn, response: Response, db: Session 
     return playbook_to_dict(p)
 
 
+@router.post("/playbooks/{key}/status/{status}")
+def set_playbook_status(key: str, status: str, db: Session = Depends(get_db), who: Actor = Depends(current_actor)):
+    """Deactivate a playbook (its capabilities become unavailable to the agent, with the reason) or activate it again."""
+    require_author(who)
+    if status not in ("published", "inactive"):
+        raise HTTPException(422, "status must be 'published' (active) or 'inactive'")
+    p = db.get(Playbook, key)
+    if not p:
+        raise HTTPException(404, "Playbook not found")
+    p.status = status
+    registry.audit(db, "deactivate" if status == "inactive" else "activate", "playbook", key, p.version, actor=who.user, role=who.role, status=status)
+    db.commit()
+    d = playbook_to_dict(p)
+    d["used_by"] = [{"id": c.id, "name": c.name} for c in db.scalars(select(Capability).where(Capability.playbook_key == key))]
+    return d
+
+
 @router.delete("/playbooks/{key}", status_code=204)
 def delete_playbook(key: str, db: Session = Depends(get_db), who: Actor = Depends(current_actor)):
     require_author(who)

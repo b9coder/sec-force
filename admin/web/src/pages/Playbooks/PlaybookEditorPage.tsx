@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, Plus, Power, Save, Trash2 } from "lucide-react";
 import { api } from "@shared/services/api";
 import { useApiMutation, usePlaybookMeta } from "@shared/hooks/queries";
 import type { Playbook, PlaybookStep } from "@shared/types";
@@ -71,6 +71,7 @@ export default function PlaybookEditorPage() {
     success: (p: any) => (p.governed ? p.message : `Saved ${p.name} v${p.version}`),
     onSuccess: () => setDirty(false),
   });
+  const status = useApiMutation((st: string) => api.post(`/api/playbooks/${key}/status/${st}`), { invalidate: [["playbook", key ?? ""], ["playbooks"]], success: (r: any) => r.status === "inactive" ? "Playbook deactivated: capabilities using it no longer run" : "Playbook activated" });
   const del = useApiMutation(() => api.del(`/api/playbooks/${key}`), { invalidate: [["playbooks"]], success: "Playbook deleted", onSuccess: () => nav("/admin/playbooks") });
 
   if (q.isLoading || (!pb && !q.error)) return <PageBody><Loading rows={6} /></PageBody>;
@@ -116,7 +117,7 @@ export default function PlaybookEditorPage() {
             <Link to="/admin/playbooks" className="inline-flex items-center gap-1 text-blue-700 hover:underline"><ArrowLeft className="size-3" /> Playbooks</Link>
             <span className="font-mono text-[11px]">{pb.key}</span>
             <Badge variant="outline">v{pb.version}</Badge>
-            <Badge variant={pb.status === "draft" ? "amber" : "green"}>{pb.status ?? "published"}</Badge>
+            <Badge variant={pb.status === "draft" ? "amber" : pb.status === "inactive" ? "red" : "green"}>{pb.status ?? "published"}</Badge>
             {pb.revisions?.filter((r) => !["published", "superseded"].includes(r.status)).map((r) => (
               <Link key={r.version} to={`/admin/studio/playbook_revision/${pb.key}`}><Badge variant="amber">revision v{r.version} {r.status}</Badge></Link>
             ))}
@@ -126,6 +127,9 @@ export default function PlaybookEditorPage() {
         actions={
           <>
             {dirty && <span className="text-xs text-amber-700">Unsaved changes</span>}
+            <Button variant="outline" onClick={() => (pb.status === "inactive" || window.confirm(`Deactivate this playbook? ${pb.used_by?.length ?? 0} capabilit${pb.used_by?.length === 1 ? "y" : "ies"} using it will stop running until it is activated again.`)) && status.mutate(pb.status === "inactive" ? "published" : "inactive")}>
+              <Power /> {pb.status === "inactive" ? "Activate" : "Deactivate"}
+            </Button>
             <Button variant="ghost" className="text-red-600" onClick={() => window.confirm("Delete this playbook?") && del.mutate(undefined)}><Trash2 /></Button>
             <Button onClick={() => save.mutate(undefined)} disabled={!dirty || save.isPending}><Save /> Save version</Button>
           </>

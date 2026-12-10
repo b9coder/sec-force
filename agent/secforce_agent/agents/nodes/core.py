@@ -390,7 +390,11 @@ def select_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
     selected += extra
     summary = (f"Selected {len(selected)} capabilit{'y' if len(selected) == 1 else 'ies'}: " + ", ".join(f"{c['id']} {c['name']}" for c in selected)
                if selected else "No catalog capability matches; will explore the ontology directly.")
-    if not selected and (state.get("understanding") or {}).get("catalog_fit") == "none":
+    off = sorted({c.inactive_reason for c in meta(db).capabilities() if getattr(c, "inactive_reason", None)
+                  and "switched off" in (c.inactive_reason or "")})
+    if not active and off:
+        summary = f"No capability is available: {off[0]}. The question is answered with data queries."
+    elif not selected and (state.get("understanding") or {}).get("catalog_fit") == "none":
         need = (state.get("understanding") or {}).get("missing_capability")
         summary = ("No catalog capability answers this question" + (f" (needed: {need})" if need else "")
                    + "; it will be answered with a data query, and the gap is recorded for review.")

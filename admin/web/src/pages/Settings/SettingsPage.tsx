@@ -9,6 +9,7 @@ import { ErrorState, KeyValue, Loading, PageBody, PageHeader } from "@shared/com
 
 const SECTIONS: { key: string; title: string; description: string }[] = [
   { key: "llm", title: "Language model", description: "Provider selection for reasoning, SQL generation and hypotheses. API keys are read from environment variables only and are never shown here." },
+  { key: "knowledge", title: "Knowledge the agent uses", description: "Switch off a whole kind of managed knowledge: the agent then ignores every item of that kind, and the items stay in the Studio, versioned and editable. Agent policies, output schemas and the ontology are guardrails and structure, so they are always on. Individual items are switched off on their own pages." },
   { key: "agent", title: "Agent behaviour", description: "Human-in-the-loop and cross-domain discovery." },
   { key: "limits", title: "Query governance", description: "Budgets and limits applied to every investigation." },
   { key: "email", title: "Email delivery", description: "Dev mode stores messages in the outbox and as .eml files. SMTP mode sends using SMTP_PASSWORD from the environment." },
@@ -23,6 +24,12 @@ const CHOICES: Record<string, string[]> = {
 };
 
 const LABELS: Record<string, string> = {
+  use_analytical_catalog: "Analytical catalog and playbooks (off: questions are answered with data queries only)",
+  use_business_glossary: "Business glossary",
+  use_metric_registry: "Metric registry (capabilities whose playbooks compute registered metrics are switched off too)",
+  use_approved_queries: "Approved queries (capabilities whose playbooks run approved queries are switched off too)",
+  use_security_context: "Security context definitions",
+  use_actions_catalog: "Actions catalog (proposed actions)",
   require_plan_approval: "Require analyst approval of the plan before running (interactive chat)",
   cross_domain_discovery: "Explore related domains and propose cross-domain hypotheses",
   max_relationship_hops: "Max relationship hops",
@@ -97,6 +104,30 @@ function Flag({ ok, label }: { ok: boolean; label: string }) {
   );
 }
 
+function DomainsCard() {
+  const q = useQuery({ queryKey: ["domains"], queryFn: () => api.get<any[]>("/api/domains") });
+  const toggle = useApiMutation((d: { key: string; enabled: boolean }) => api.post(`/api/domains/${d.key}/enabled`, { enabled: d.enabled }),
+    { invalidate: [["domains"]], success: (r: any) => `${r.name} ${r.enabled ? "enabled" : "disabled"}` });
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>Domains</CardTitle>
+          <CardDescription>A disabled domain is not used to scope questions and its capabilities do not run.</CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {(q.data ?? []).map((d) => (
+          <label key={d.key} className="flex items-center gap-2 text-[13px] text-slate-700">
+            <Switch checked={d.enabled} aria-label={`${d.name} enabled`} onCheckedChange={(x) => toggle.mutate({ key: d.key, enabled: x })} />
+            {d.name} <span className="text-[11px] text-muted-foreground">{d.capability_count} capabilities</span>
+          </label>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function SettingsPage() {
   const q = useSettings();
   const fb = useQuery({ queryKey: ["feedback-summary"], queryFn: () => api.get<any>("/api/feedback/summary") });
@@ -115,6 +146,7 @@ export default function SettingsPage() {
               ))}
             </div>
             <div className="space-y-4">
+              <DomainsCard />
               <Card>
                 <CardHeader><CardTitle className="flex items-center gap-2"><KeyRound className="size-4" /> Environment</CardTitle></CardHeader>
                 <CardContent className="space-y-2">

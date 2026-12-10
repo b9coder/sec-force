@@ -21,9 +21,24 @@ DEFAULT_SETTINGS: dict[str, dict[str, Any]] = {
     # (development without an identity provider); require_separate_approver enforces the four-eyes rule.
     "governance": {"default_role": "admin", "default_user": "local-admin", "require_separate_approver": False,
                    "enforce_publish_workflow": True},
+    # Which kinds of managed knowledge the agent uses. Off: the agent ignores every item of that kind (the items stay in the
+    # Studio, versioned and editable). Agent policies, output schemas and the ontology are guardrails and structure: always on.
+    "knowledge": {"use_analytical_catalog": True, "use_business_glossary": True, "use_metric_registry": True,
+                  "use_approved_queries": True, "use_security_context": True, "use_actions_catalog": True},
     # Prompt Library: how many featured prompts the landing page shows, and which tab a new conversation opens on.
     "prompts": {"featured_limit": 6, "default_tab": "featured"},
 }
+
+# registry kind -> its switch in the "knowledge" section
+KNOWLEDGE_SWITCH = {"glossary_term": "use_business_glossary", "metric": "use_metric_registry", "query_template": "use_approved_queries",
+                    "security_context": "use_security_context", "action": "use_actions_catalog"}
+
+
+def knowledge_enabled(db: Session, kind: str) -> bool:
+    """Whether the agent uses this kind of knowledge (registry kind, or "analytical_catalog")."""
+    sec = get_section(db, "knowledge")
+    return bool(sec.get("use_analytical_catalog" if kind == "analytical_catalog" else KNOWLEDGE_SWITCH.get(kind, ""), True))
+
 
 SECRET_KEYS = {"api_key", "password", "smtp_password", "secret", "token"}
 

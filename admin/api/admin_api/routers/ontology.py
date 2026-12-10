@@ -3,10 +3,12 @@ from __future__ import annotations
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from secforce_shared.core.db import get_db
+from secforce_shared.studio import registry
 from secforce_shared.studio.identity import Actor, current_actor, require_author
 from secforce_shared.data_access.executor import QueryExecutor, get_allowlist, invalidate_allowlist, physical_columns
 from secforce_shared.data_access.providers import AVAILABLE_PROVIDERS
@@ -36,6 +38,25 @@ def list_domains(db: Session = Depends(get_db)):
                     "entity_count": db.query(OntologyEntity).filter(OntologyEntity.domain == d.key).count(),
                     "capability_count": db.query(Capability).filter(Capability.domain == d.key).count()})
     return out
+
+
+class DomainEnabledIn(BaseModel):
+    enabled: bool
+
+
+@router.post("/domains/{key}/enabled")
+def set_domain_enabled(key: str, body: DomainEnabledIn, db: Session = Depends(get_db), who: Actor = Depends(current_actor)):
+    """Disable a domain (the agent neither scopes questions to it nor runs its capabilities) or enable it again."""
+    require_author(who)
+    d = db.get(Domain, key)
+    if d is None:
+        raise HTTPException(404, "Domain not found")
+    if not body.enabled and not any(x.enabled for x in db.scalars(select(Domain)) if x.key != key):
+        raise HTTPException(409, "At least one domain must stay enabled")
+    d.enabled = body.enabled
+    registry.audit(db, "activate" if body.enabled else "deactivate", "domain", key, None, actor=who.user, role=who.role, enabled=body.enabled)
+    db.commit()
+    return {"key": d.key, "name": d.name, "enabled": d.enabled}
 
 
 @router.get("/ontology/entities")

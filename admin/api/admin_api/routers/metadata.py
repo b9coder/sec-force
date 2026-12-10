@@ -50,9 +50,39 @@ def ontology_relationships(db: Session = Depends(get_db)):
     return _rows(DbMetadata(db).ontology_relationships())
 
 
+def _switched_off(cap: dict[str, Any], domains: dict[str, Any], playbooks: dict[str, Any], knowledge: dict[str, Any]) -> str | None:
+    """Why a capability is not available to the agent, from switches outside the capability itself."""
+    if not knowledge.get("use_analytical_catalog", True):
+        return "the analytical catalog is switched off in Settings"
+    d = domains.get(cap["domain"])
+    if d is not None and not d.enabled:
+        return f"the {d.name} domain is disabled"
+    pb = playbooks.get(cap.get("playbook_key"))
+    if pb is not None and pb.status == "inactive":
+        return f"its playbook '{pb.key}' is inactive"
+    steps = {s.get("type") for s in (pb.steps if pb is not None else []) or []}
+    if "metric" in steps and not knowledge.get("use_metric_registry", True):
+        return "its playbook computes registered metrics, and the metric registry is switched off in Settings"
+    if "query" in steps and not knowledge.get("use_approved_queries", True):
+        return "it uses approved queries, and the query registry is switched off in Settings"
+    return None
+
+
 @router.get("/capabilities")
 def capabilities(db: Session = Depends(get_db)):
-    return _rows(DbMetadata(db).capabilities())
+    """Capabilities as the agent may use them: one switched off by Settings, its domain or its playbook reads as inactive,
+    with `inactive_reason`."""
+    from secforce_shared import settings_service
+
+    md = DbMetadata(db)
+    knowledge = settings_service.get_section(db, "knowledge")
+    domains = {d.key: d for d in md.domains()}
+    playbooks = {p.key: p for p in md.playbooks()}
+    out = []
+    for c in _rows(md.capabilities()):
+        why = _switched_off(c, domains, playbooks, knowledge) if c.get("status") == "active" else None
+        out.append({**c, "status": "inactive", "inactive_reason": why} if why else c)
+    return out
 
 
 @router.get("/playbooks")
@@ -65,6 +95,10 @@ def registry_items(kind: str, status: str = "published", db: Session = Depends(g
     """Registry items of one kind: published versions (default) or every version (`status=all`), newest version first."""
     if kind not in registry.KINDS:
         raise HTTPException(404, f"Unknown registry kind '{kind}'")
+    from secforce_shared import settings_service
+
+    if not settings_service.knowledge_enabled(db, kind):
+        return []  # this kind of knowledge is switched off in Settings: the agent uses none of it
     return _rows(DbMetadata(db).artifacts(kind, status=None if status == "all" else status))
 
 
