@@ -154,7 +154,9 @@ def template_narrative(question: str, insights: list[dict[str, Any]], mode: str)
             p = s["prediction"]
             extra = f" *Forecast to {p.get('target_date')}, {int(float(p.get('interval_level', 0.8)) * 100)}% interval, backtested.*"
         ti = (s.get("threat_intel") or {}).get("summary") or {}
-        if (ti.get("kev") or {}).get("vulnerabilities"):
+        if "CISA KEV" in (s.get("title") or ""):
+            pass  # the signal is about exploitation evidence itself (VM-030): its own title and summary give the counts
+        elif (ti.get("kev") or {}).get("vulnerabilities"):
             extra += (f" *CISA KEV: {ti['kev']['vulnerabilities']} open finding(s) with confirmed exploitation in the wild "
                       f"({', '.join(ti['kev']['cves'][:3])}).*")
         elif (ti.get("epss_high") or {}).get("vulnerabilities"):

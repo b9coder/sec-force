@@ -41,6 +41,9 @@ AGGREGATE = re.compile(r"\b(most|least|longest|shortest|fastest|slowest|highest|
                        r"distribution|by (team|owner|severity|business unit|month|week|quarter))\b")
 EXPLICIT = re.compile(r"\b(list|export|download|extract|csv|excel|spreadsheet|records|raw data|dump|all (the )?\w+ (for|on|of|in|associated|linked|related))\b")
 PREVIEW_ROWS = 200
+# Forward-looking wording (the predictive perspective's): records describe the present, so such a question goes to the capabilities.
+FORWARD = re.compile(r"\b(will (be|get|become|miss|breach)|likely to|going to|expected to|at risk of|predict\w*|forecast\w*|"
+                     r"next (\d+ )?(day|week|month|quarter|year)s?)\b")
 MAX_FILTER_COLUMNS = 6
 MAX_DISTINCT = 12
 SCOPE_COLUMNS = ("component", "category", "cve_id", "scanner", "business_unit", "industry")
@@ -53,6 +56,8 @@ def wants_records(question: str, category: str | None, has_approved_query: bool)
         return bool(EXPLICIT.search(q)) and category not in ("unsupported",) and not has_approved_query
     if EXPLICIT.search(q):
         return True
+    if re.search(FORWARD, q):  # "vulns which will be exploited in the next 30 days": a prediction, not records that exist today
+        return False
     if re.match(r"\s*(which|what|why|how|who|when|where|is|are|does|do|has|have|can)\b", q):  # analytical questions, not record requests
         return False
     return bool(EXTRACT.search(q)) and not AGGREGATE.search(q)

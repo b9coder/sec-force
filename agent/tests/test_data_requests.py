@@ -16,6 +16,8 @@ from secforce_shared.testing import sse_events
     ("Which teams have the most overdue critical vulnerabilities?", "descriptive", False),
     ("Show me the top 10 applications with the most critical vulnerabilities.", "retrieval", False),  # approved query answers it
     ("Why is the vulnerability posture of Policy Engine deteriorating?", "diagnostic", False),
+    ("find all vulns which will be exploited in next 30 days and highlight keys signals", "retrieval", False),  # a prediction
+    ("Export all vulns likely to be exploited", "retrieval", True),  # an explicit export still is
 ])
 def test_wants_records(q, cat, expected):
     approved = "top 10 applications" in q

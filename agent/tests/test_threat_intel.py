@@ -1,4 +1,6 @@
 """CISA KEV and FIRST EPSS as enrichment of internally generated vulnerability signals (committed snapshot data)."""
+import re
+
 import pytest
 from sqlalchemy import text
 
@@ -181,3 +183,33 @@ def test_stale_intelligence_is_disclosed_on_the_signal(db):
     finally:
         db.execute(text("UPDATE secdata.threat_intel_sources SET fetched_at = now() WHERE source = 'cisa_kev'"))
         db.commit()
+
+
+# ----------------------------------------------------------------------------- VM-030 exploitation likelihood exposure
+def test_exploitation_likelihood_ranks_confirmed_kev_and_epss_findings(db):
+    res = _run(db, "VM-030")
+    assert res["status"] == "ok" and res["signals"], res.get("error")
+    s = res["signals"][0]
+    rows = s["evidence"]["rows"]
+    assert rows and all(r["exploit_likelihood"] >= 0.1 for r in rows)
+    assert all(r["exploit_likelihood"] == 1.0 for r in rows if r["kev_listed"])  # KEV is never lowered by its EPSS score
+    assert [r["priority_score"] for r in rows] == sorted((r["priority_score"] for r in rows), reverse=True)
+    assert "CISA KEV" in s["title"] and "not a prediction that these applications will be compromised" in s["summary"]
+    calc = " ".join(s["evidence"]["calculations"])
+    assert "Expected number of CVEs" in calc and "anywhere" in calc and "not evidence that they are unlikely to be exploited" in calc
+    kev, epss = (int(x) for x in re.findall(r"(\d+) on CISA KEV \(exploited in the wild\), (\d+) more", s["title"])[0])
+    assert kev + epss == s["evidence"]["population"] and "confirmed CVEs not on KEV" in s["summary"]
+    assert all(a["why"] for a in s["recommendation"]["actions"])
+
+
+def test_exploitation_question_runs_vm030_not_sla_breach_prediction(db):
+    from secforce_agent.agents.runner import start_investigation
+    from secforce_shared.models import InvestigationStep
+
+    r = start_investigation(db, mode="interactive", question="find all vulns which will be exploited in next 30 days and highlight keys signals",
+                            initiated_by="test")
+    sel = db.query(InvestigationStep).filter_by(investigation_id=r["investigation_id"], node="select_capabilities").one().details
+    ids = [c["id"] for c in sel["selected"]]
+    direct = [c["id"] for c in sel["selected"] if not c["complementary"]]
+    assert direct[0] == "VM-030" and "VM-022" not in ids, ids
+    assert r["insights"] and r["insights"][0]["capability_id"] == "VM-030"

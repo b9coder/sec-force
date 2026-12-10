@@ -224,6 +224,71 @@ def threat_intel_factors(ctx: AnalysisContext, input: str = "metrics", cve_colum
     return {"enriched": n_kev + n_epss, "kev": n_kev}
 
 
+# ----------------------------------------------------------------------------- exploitation likelihood (VM-030)
+@analytic_function("exploitation_outlook", "Summarise exploitation evidence of the open findings: KEV-listed findings still open, "
+                   "EPSS likelihood, exposure, how widely each CVE is spread, and the expected number of CVEs with exploitation activity",
+                   kind="python")
+def exploitation_outlook(ctx: AnalysisContext, input: str = "metrics", cve_column: str = "cve_id", output: str | None = None, **_):
+    """Runs after `threat_intel_factors`. Adds per finding: `exploit_likelihood` (1.0 for a KEV-listed CVE, otherwise its EPSS
+    score; empty when the CVE is not confirmed on the installed product and version), `evidence` (in words),
+    `cve_open_findings` and `cve_applications` (how widely the CVE is open). Adds values for the signal's text.
+
+    Wording rules (secforce_shared.threat_intel.assess): KEV means exploited in the wild, not widespread exploitation or an
+    attack on this organisation; EPSS is a 30-day likelihood of exploitation activity anywhere, not a prediction that a
+    particular application will be compromised. A KEV finding counts as certain exploitation activity whatever its EPSS
+    score. Findings without a confirmed product and version mapping, or without current scores, are not evidence of low risk.
+    """
+    df = _frame(ctx, input).copy()
+    for c, v in {"kev_listed": 0, "kev_ransomware": 0, "epss": None, "mapping_status": None}.items():
+        if c not in df:
+            df[c] = v
+    if df.empty:
+        ctx.frames[output or input] = df
+        ctx.values.update(kev_open_findings=0, kev_cves=0, epss_findings=0, high_epss_findings=0, exposed_findings=0,
+                          expected_cves=0.0, confirmed_cves=0, unconfirmed_findings=0)
+        return {"findings": 0}
+    mapped = df["mapping_status"].astype(str).eq("mapped")
+    kev = pd.to_numeric(df["kev_listed"], errors="coerce").fillna(0).astype(int).eq(1) & mapped
+    epss = pd.to_numeric(df["epss"], errors="coerce").where(mapped)
+    df["exploit_likelihood"] = epss.where(~kev, 1.0)
+    df["evidence"] = [("CISA KEV: exploited in the wild" + (", used in ransomware campaigns" if int(r.get("kev_ransomware") or 0) else "")) if k
+                      else (f"EPSS {e:.0%} (30-day exploitation likelihood)" if e == e and e is not None else "")
+                      for k, e, r in zip(kev, epss, df.to_dict(orient="records"))]
+    if cve_column in df:
+        g = df.groupby(cve_column)
+        df["cve_open_findings"] = g[cve_column].transform("size")
+        df["cve_applications"] = g["application_id"].transform("nunique") if "application_id" in df else df["cve_open_findings"]
+    with_ev = df["exploit_likelihood"].ge(assess.EPSS_ELEVATED)
+    exposed = with_ev & (df.get("internet_facing", pd.Series(False, index=df.index)).fillna(False).astype(bool)
+                         | df.get("criticality", pd.Series("", index=df.index)).astype(str).eq("critical"))
+    cves = df[mapped].drop_duplicates(cve_column) if cve_column in df else df[mapped]
+    cve_kev = cves[cve_column].isin(df.loc[kev, cve_column]) if cve_column in df else pd.Series(False, index=cves.index)
+    expected = float(pd.to_numeric(cves.loc[~cve_kev, "epss"], errors="coerce").fillna(0).sum())
+    widest = df[with_ev].sort_values("cve_applications", ascending=False).head(1) if "cve_applications" in df else df.head(0)
+    ctx.values.update(
+        kev_open_findings=int(kev.sum()), kev_cves=int(df.loc[kev, cve_column].nunique()) if cve_column in df else int(kev.sum()),
+        kev_ransomware_findings=int((kev & pd.to_numeric(df["kev_ransomware"], errors="coerce").fillna(0).astype(int).eq(1)).sum()),
+        epss_findings=int((with_ev & ~kev).sum()), high_epss_findings=int((epss.ge(assess.EPSS_HIGH) & ~kev).sum()),
+        exposed_findings=int(exposed.sum()), expected_cves=round(expected, 2), confirmed_cves=int(len(cves)),
+        kev_confirmed_cves=int(cve_kev.sum()), epss_confirmed_cves=int(len(cves) - int(cve_kev.sum())), unconfirmed_findings=int((~mapped).sum()),
+        widest_cve=(widest[cve_column].iloc[0] if len(widest) else None),
+        widest_cve_applications=(int(widest["cve_applications"].iloc[0]) if len(widest) else 0))
+    ctx.frames[output or input] = df
+    v = ctx.values
+    ctx.calculations.append(f"Exploitation evidence on {len(df)} open findings: {v['kev_open_findings']} on CISA KEV ({v['kev_cves']} CVEs), "
+                            f"{v['epss_findings']} more with an EPSS score of at least {assess.EPSS_ELEVATED:.0%} "
+                            f"({v['high_epss_findings']} at {assess.EPSS_HIGH:.0%} or more); {v['exposed_findings']} of them are on "
+                            "internet-facing or critical applications")
+    ctx.calculations.append(f"Expected number of CVEs with exploitation activity in the next 30 days = sum of EPSS over the "
+                            f"{v['confirmed_cves'] - v['kev_confirmed_cves']} confirmed CVEs not on KEV = {expected:.1f}; the "
+                            f"{v['kev_confirmed_cves']} KEV-listed CVEs are already exploited in the wild. {assess.EPSS_MEANING}")
+    ctx.calculations.append(assess.KEV_MEANING)
+    if v["unconfirmed_findings"]:
+        ctx.calculations.append(f"Limitation: {v['unconfirmed_findings']} open findings have no confirmed product and version mapping, so "
+                                "KEV and EPSS were not applied to them; that is not evidence that they are unlikely to be exploited")
+    return {"kev": v["kev_open_findings"], "epss": v["epss_findings"], "expected_cves": v["expected_cves"]}
+
+
 # ----------------------------------------------------------------------------- signal enrichment
 def _scope(sig: dict[str, Any], cap: dict[str, Any]) -> tuple[str | None, list[str] | None, str]:
     """(entity key expression, ids, description) of the vulnerabilities behind a signal; ids None = the whole estate."""

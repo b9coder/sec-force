@@ -338,7 +338,7 @@ def build_signal(ctx: AnalysisContext, input: str = "flagged", top_n: int | None
     names = {**top_row, **sums, "count": int(len(flagged)), "total": ctx.values.get("population_size", len(flagged)),
              "lookback_days": p.get("lookback_days", 90), "top": top_row, "trend": trend or {},
              "change_pct": (trend or {}).get("change_pct", 0.0), "chi_square": ctx.values.get("chi_square"),
-             "pop": ctx.values.get("population", {})}
+             "pop": ctx.values.get("population", {}), "values": dict(ctx.values)}
 
     card_metrics = []
     for m in metrics_cfg:

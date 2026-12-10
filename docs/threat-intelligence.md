@@ -5,7 +5,7 @@ SecForce uses two external feeds to enrich the vulnerability signals it already 
 * **CISA Known Exploited Vulnerabilities (KEV).** This is evidence that a CVE has been exploited in the wild. It does not prove that exploitation is widespread.
 * **FIRST Exploit Prediction Scoring System (EPSS).** This is the estimated probability of exploitation activity against a CVE in the next 30 days, with a percentile. It is not a prediction that a particular application will be compromised.
 
-Neither feed creates signals or analytical capabilities of its own. Each one adds evidence to the signals that internal data already produces, and can raise their priority.
+Everywhere but one capability, neither feed creates signals of its own: each adds evidence to the signals that internal data already produces, and can raise their priority. The exception is **VM-030 Exploitation Likelihood Exposure** (added on 2026-12-10 at nj's request), which answers "which of our vulnerabilities are most likely to be exploited" from the two feeds directly; see section 3.
 
 ## 1. Ingestion (Admin Portal, External Data Sources)
 
@@ -138,6 +138,28 @@ Enrichment happens after a capability's signals are built (`agent/secforce_agent
    * the threat-informed next action;
    * source links, versions and timestamps;
    * a drill-down by CVE, application, component and server.
+
+## 3. VM-030 Exploitation Likelihood Exposure
+
+The one capability built on KEV and EPSS themselves, for questions such as "find all vulns which will be exploited in the next
+30 days". It runs the `recommendation_analysis` playbook with `threat_intel: true` and `exploitation_outlook: true`:
+
+1. The open findings get their KEV and EPSS evidence (`threat_intel_factors`), only where the CVE is confirmed on the installed
+   product and version.
+2. `exploitation_outlook` gives each finding an exploitation likelihood: 1.0 on KEV (whatever its EPSS score), otherwise its
+   EPSS score. It counts the KEV findings still open, the findings with EPSS of at least 10% (and 50%), those on
+   internet-facing or critical applications, how many applications each CVE is open on, and the expected number of CVEs
+   with exploitation activity in the next 30 days (the sum of EPSS over the confirmed CVEs not on KEV).
+3. Findings with a likelihood of at least 10% are ranked by likelihood × application criticality × exposure (×1.25 for
+   ransomware use). Each states why: the evidence, exposure, criticality, CVE spread, rising EPSS, days past SLA.
+
+The text keeps the rules above: no finding is said to "will be exploited"; EPSS is a likelihood of exploitation activity
+anywhere, not a prediction that these applications will be compromised; unmapped findings and stale feeds are disclosed
+and never read as low risk. It is predictive without a backtest because the likelihoods are the feeds', not a model of ours.
+
+Questions with forward-looking wording ("will be exploited", "next 30 days") are not record requests: they go to the
+capabilities, and VM-030's keywords (exploit, exploited, exploitation, in the wild, CISA KEV, EPSS…) select it. VM-022
+(SLA breach prediction) now matches only SLA wording, not "next 30 days" alone.
 
 ### Freshness and missing intelligence
 
