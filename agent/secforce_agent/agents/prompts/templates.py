@@ -5,7 +5,13 @@ from typing import Any
 
 UNDERSTAND_SYSTEM = (
     "You are the planning component of an enterprise security intelligence platform. Classify the analyst's request. "
-    "Pick capability ids only from the catalog provided; pick none if nothing fits. Never invent ids. "
+    "Pick capabilities only from the catalog provided. Never invent ids. A capability fits only when its purpose answers the "
+    "question as asked: what is measured, and the perspective (descriptive: what happened; diagnostic: why; predictive: what "
+    "will happen; prescriptive: what to do). Using the same data is not enough: SLA breach prediction does not answer a "
+    "question about exploitation, and a trend of past incidents does not answer a question about the future. Give each pick "
+    "a confidence and a one-sentence reason. When no capability answers the question, set catalog_fit to 'none', leave the "
+    "picks empty and name the missing analysis: do not pick the nearest capability just to have one; the platform then "
+    "answers with a data query and records the gap. "
     "The primary domain is the domain of the question's subject (what is being asked about), not of every entity mentioned: "
     "'security incidents connected to vulnerable servers' is a SOC question that uses vulnerability data as context. "
     "Prefer capabilities from the primary domain."
@@ -18,7 +24,7 @@ Ontology entities: {entities}
 Analytical capability catalog:
 {catalog}
 
-Return the intent, relevant domains, the primary domain, entity terms mentioned, up to 3 capability ids (best first) and any explicit time window."""
+Return the intent, relevant domains, the primary domain, entity terms mentioned, up to 3 capability picks (best first, each with a confidence and why), whether the catalog fits the question (and what is missing when it does not) and any explicit time window."""
 
 SQL_SYSTEM = (
     "You write a single read-only PostgreSQL SELECT statement for a security analytics platform. Use only the tables and "

@@ -149,8 +149,20 @@ def understand(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         u["intent"] = "question"
     if state.get("requested_domains"):
         u["domains"] = list(dict.fromkeys(state["requested_domains"] + u.get("domains", [])))
-    return {"understanding": u, "explore": None, "_summary": u.get("reasoning") or f"Intent: {u.get('intent')}",
+    summary = u.get("reasoning") or f"Intent: {u.get('intent')}"
+    if u.get("capability_picks"):
+        summary += f" Capabilities proposed by {u.get('picked_by') or 'the language model'}: " + ", ".join(f"{p['id']} ({p['confidence']})" for p in u["capability_picks"]) + "."
+    if (u.get("picked_by") or "").startswith("keyword rules (") and "failed" in u["picked_by"]:
+        summary += f" The language model was not used: {u['picked_by'].split('(', 1)[1].rstrip(')')}."
+    if u.get("catalog_fit") == "none" and llm.is_live:
+        summary += (" No catalog capability answers this" + (f" (needed: {u['missing_capability']})" if u.get("missing_capability") else "")
+                    + "; it will be answered with a data query and recorded as a catalog gap.")
+    elif u.get("catalog_fit") == "partial" and u.get("missing_capability"):
+        summary += f" The catalog answers part of it; missing: {u['missing_capability']}."
+    return {"understanding": u, "explore": None, "_summary": summary,
             "_details": {"intent": u.get("intent"), "domains": u.get("domains"), "capability_hints": u.get("capability_ids"),
+                         "capability_picks": u.get("capability_picks"), "catalog_fit": u.get("catalog_fit"), "picked_by": u.get("picked_by"),
+                         "missing_capability": u.get("missing_capability") or None, "set_aside_picks": u.get("set_aside_picks") or [],
                          "time_window_days": u.get("time_window_days"), "provider": llm.provider}}
 
 
@@ -295,7 +307,10 @@ def select_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
             chosen.append((float(c.get("priority", 50)), c, f"discovery ranking (business priority {c.get('priority')})"))
         budget = int(limits.get("discovery_max_capabilities", 12))
     else:
-        hints = state.get("understanding", {}).get("capability_ids") or []
+        und = state.get("understanding", {})
+        hints = und.get("capability_ids") or []
+        picks = {p["id"]: p for p in und.get("capability_picks") or []}
+        no_fit = und.get("catalog_fit") == "none"
         primary = state.get("primary_domain")
         seen: set[str] = set()
         for rank, cid in enumerate(hints):
@@ -304,16 +319,19 @@ def select_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
                 overlap = len(entity_keys & set(c["required_entities"]))
                 boost = PRIMARY_BOOST if primary and c["domain"] == primary else 0
                 pboost, pwhy = persp.boost(c, asked)
+                p = picks.get(cid)
+                said = f"; proposed with {p['confidence']} confidence: {p['why']}" if p and p.get("why") else ""
                 chosen.append((50 - rank * 10 + overlap * 2 + boost + pboost, c, f"matched the question (rank {rank + 1}, {overlap} entity overlaps)"
-                               + (" in the primary domain" if boost else "") + (f"; {pwhy}" if pwhy else "")))
+                               + (" in the primary domain" if boost else "") + (f"; {pwhy}" if pwhy else "") + said))
                 seen.add(cid)
-        if asked and asked[0] != "descriptive" and not any((c.get("analytics_type") or "descriptive") == asked[0] for _, c, _ in chosen):
+        # the model judged that nothing in the catalog answers the question: do not fall back to the nearest capability by keywords
+        if not no_fit and asked and asked[0] != "descriptive" and not any((c.get("analytics_type") or "descriptive") == asked[0] for _, c, _ in chosen):
             # the question asks for a perspective (e.g. a prediction) that no matched capability gives as its primary output
             best = persp.best_of_type(asked[0], active, state.get("question") or "", set(dom_keys), seen, entity_keys)
             if best:
                 chosen.append(best)
                 seen.add(best[1]["id"])
-        if primary and len(state.get("domains", [])) > 1:
+        if primary and len(state.get("domains", [])) > 1 and not no_fit:
             # A cross-domain question: make sure the subject's own domain is analysed, not only the context domains.
             for score, c, why in _primary_candidates(state, active, onto, primary, exclude=seen)[:PRIMARY_EXTRA]:
                 chosen.append((score + PRIMARY_BOOST, c, why))
@@ -372,7 +390,13 @@ def select_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
     selected += extra
     summary = (f"Selected {len(selected)} capabilit{'y' if len(selected) == 1 else 'ies'}: " + ", ".join(f"{c['id']} {c['name']}" for c in selected)
                if selected else "No catalog capability matches; will explore the ontology directly.")
-    if grouping_check and not grouping_check["covered"]:
+    if not selected and (state.get("understanding") or {}).get("catalog_fit") == "none":
+        need = (state.get("understanding") or {}).get("missing_capability")
+        summary = ("No catalog capability answers this question" + (f" (needed: {need})" if need else "")
+                   + "; it will be answered with a data query, and the gap is recorded for review.")
+    if grouping_check and not grouping_check["covered"] and (state.get("understanding") or {}).get("catalog_fit") == "none":
+        summary = summary.replace("answered with a data query", f"answered with a data query grouped by {grouping_check['label']}")
+    elif grouping_check and not grouping_check["covered"]:
         summary = (f"No catalog capability groups results by {grouping_check['label']}; will query the data grouped by "
                    f"{grouping_check['label']} instead of answering per application.")
     if extra:
@@ -421,6 +445,10 @@ def _apply_grouping(state: AgentState, active: dict[str, dict[str, Any]], onto: 
                          + (f"; {kw} keyword match(es)" if kw else "")))
     covering.sort(key=lambda x: -x[0])
     covering = covering[:GROUP_MAX]
+    if (state.get("understanding") or {}).get("catalog_fit") == "none":
+        # the model found no capability that measures what was asked: grouping by the same attribute is not enough, so the
+        # data is queried grouped by it instead
+        covering = []
     keep = {c["id"] for _, c, _ in covering}
     set_aside = [{"id": c["id"], "name": c["name"], "groups_by": c.get("dimensions") or []} for _, c, _ in chosen if c["id"] not in keep]
     check = {**g.to_dict(), "covered": bool(covering), "capabilities": [c["id"] for _, c, _ in covering], "set_aside": set_aside}

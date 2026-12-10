@@ -41,8 +41,14 @@ def load_studio(db: Session, packs: list[Path], force: bool = False) -> dict[str
     for pack in packs:
         doc = _read(pack / "studio.yaml")
         for extra in sorted(pack.glob("studio.*.yaml")):  # e.g. studio.perspectives.yaml: more capability annotations
-            for cid, ann in (_read(extra).get("capability_annotations") or {}).items():
+            xdoc = _read(extra)
+            for cid, ann in (xdoc.get("capability_annotations") or {}).items():
                 annotations[cid] = {**annotations.get(cid, {}), **ann}
+            for item in xdoc.get("eval_cases") or []:  # e.g. studio.selection.yaml: capability-selection cases
+                registry.seed(db, "eval_case", item["key"], name=item.get("name", item["key"]), spec=_strip(item, "key", "name", "description", "owner", "domain"),
+                              domain=item.get("domain", None if pack.name.startswith("_") else pack.name), description=item.get("description", ""),
+                              owner=item.get("owner") or "SecForce platform team", force=force)
+                counts["eval_cases"] += 1
         domain = None if pack.name.startswith("_") else pack.name
         for kind, section, counter in (("output_schema", "output_schemas", "output_schemas"), ("policy", "policies", "policies"),
                                        ("data_source", "data_sources", "data_sources"), ("glossary_term", "glossary", "glossary_terms"),

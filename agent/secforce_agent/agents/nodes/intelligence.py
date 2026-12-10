@@ -1158,7 +1158,12 @@ def assemble_evidence(state: AgentState, config: RunnableConfig) -> dict[str, An
         elif v["type"] == "metric_comparison":
             conform.append({"item": v["title"], **schemas.conform(db, "metric_comparison", v)})
     gap = None
-    if cls.get("category") == "unsupported" or (not state.get("insights") and not state.get("analysis_views") and not state.get("adhoc")
+    und = state.get("understanding") or {}
+    if (und.get("catalog_fit") == "none" and not state.get("capabilities") and state.get("mode") == "interactive" and cls.get("category") != "unsupported"
+            and not ctx.get("query") and not state.get("data_request")):  # an approved query or a record request is not a catalog gap
+        # the model found no capability for the question: it was answered another way (a data query), but the catalog has a gap
+        gap = _record_gap(db, state, config, catalog_miss=und)
+    elif cls.get("category") == "unsupported" or (not state.get("insights") and not state.get("analysis_views") and not state.get("adhoc")
                                                  and not state.get("views") and state.get("approved", True) and state.get("mode") == "interactive"):
         gap = _record_gap(db, state, config)
     sandbox = [x for r in state.get("results") or [] for x in ((r.get("values") or {}).get("sandbox_runs") or [])] + \
@@ -1212,12 +1217,17 @@ def _context_selected(state: AgentState) -> dict[str, Any] | None:
                        "status": "referenced", "notes": []} for x in sc["items"]], "missing_data": [], "facts": [], "signals": []}
 
 
-def _record_gap(db, state: AgentState, config: RunnableConfig) -> dict[str, Any]:
+def _record_gap(db, state: AgentState, config: RunnableConfig, catalog_miss: dict[str, Any] | None = None) -> dict[str, Any]:
     ctx = state.get("business_context") or {}
     q = (state.get("question") or "").strip()
     missing = {"measure": ctx.get("unknown_measure"), "terms": [t["name"] for t in ctx.get("terms", [])], "entities": [e["key"] for e in state.get("entities") or []],
                "set_aside_capabilities": [c["id"] for c in state.get("blocked_capabilities") or []],
                "reason": "no registered definition for the requested measure" if ctx.get("unknown_measure") else "no capability, metric or approved query matched"}
+    if catalog_miss is not None:
+        answered = bool(state.get("adhoc") or state.get("analysis_views") or state.get("views") or state.get("records") or state.get("retrieval"))
+        missing.update(reason="the language model found no catalog capability that answers the question" + (", so it was answered with a data query" if answered else ""),
+                       needed_capability=catalog_miss.get("missing_capability") or None,
+                       considered=[{k: p.get(k) for k in ("id", "confidence", "reason")} for p in catalog_miss.get("set_aside_picks") or []])
     existing = db.scalar(select(CapabilityGap).where(CapabilityGap.question == q, CapabilityGap.status == "open"))
     if existing:
         existing.occurrences += 1
@@ -1225,7 +1235,7 @@ def _record_gap(db, state: AgentState, config: RunnableConfig) -> dict[str, Any]
         g = existing
     else:
         g = CapabilityGap(question=q, investigation_id=_inv_id(config), category=(state.get("request_class") or {}).get("category", "unsupported"),
-                          missing=missing, resolution="explained_limitation")
+                          missing=missing, resolution="general_purpose_path" if catalog_miss is not None else "explained_limitation")
         db.add(g)
     db.flush()
     from secforce_shared.studio.registry import audit

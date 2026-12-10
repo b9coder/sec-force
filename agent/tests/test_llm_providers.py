@@ -119,6 +119,8 @@ def test_openrouter_structured_output_uses_tool_calling(fake_openrouter):
     assert req["auth"] == f"Bearer {FAKE_KEY}" and req["title"] == "SecForce"
     assert req["body"]["model"] == DEFAULT_MODELS["openrouter"]
     assert req["body"]["tools"][0]["function"]["name"] == "Understanding"
+    props = req["body"]["tools"][0]["function"]["parameters"]["properties"]
+    assert {"capability_picks", "catalog_fit", "missing_capability"} <= set(props) and "capability_ids" not in props
     assert "response_format" not in req["body"]
 
 

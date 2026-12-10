@@ -151,7 +151,7 @@ def _v_eval(db, a, spec):
         errors.append("an evaluation case needs expected behaviour")
     if exp.get("category") and exp["category"] not in CATEGORIES + ["unsupported"]:
         errors.append(f"expected category must be one of {CATEGORIES + ['unsupported']}")
-    for cid in (exp.get("capabilities_any") or []) + (exp.get("capabilities_none") or []):
+    for cid in (exp.get("capabilities_any") or []) + (exp.get("capabilities_none") or []) + (exp.get("capabilities_first") or []):
         if not db.get(Capability, cid):
             warnings.append(f"capability '{cid}' does not exist")
     return errors, warnings, {}

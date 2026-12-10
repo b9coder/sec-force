@@ -91,3 +91,32 @@ def mermaid() -> str:
         return compiled_graph().get_graph().draw_mermaid()
     except Exception:  # pragma: no cover
         return ""
+
+
+SELECTION_END = "validate_policies"  # the selection-only graph stops once capabilities are chosen, refined and checked against policy
+
+
+@lru_cache
+def selection_graph():
+    """The first part of the investigation graph: understand the question and choose capabilities, without running them.
+
+    Used to evaluate capability selection quickly (agents/selection_eval.py); the nodes are the same as a real investigation's.
+    """
+    g = StateGraph(AgentState)
+    names = [n for n, _ in NODE_SEQUENCE]
+    head = names[: names.index(SELECTION_END) + 1]
+    for name, fn in NODE_SEQUENCE:
+        if name in head or name == "explore":
+            g.add_node(name, fn)
+    g.add_edge(START, "understand")
+    g.add_edge("understand", "classify_request")
+    seq = [n for n in head if n != "understand"]
+    for a, b in zip(seq, seq[1:]):
+        if a in ("classify_request", "resolve_security_context"):
+            continue
+        g.add_edge(a, b)
+    g.add_conditional_edges("classify_request", ai.route_after_classify, {"explore": "resolve_security_context", "identify_domain": "identify_domain"})
+    g.add_conditional_edges("resolve_security_context", sc.route_after_context, {"explore": "explore", "select_capabilities": "select_capabilities"})
+    g.add_edge("explore", END)
+    g.add_edge(SELECTION_END, END)
+    return g.compile()

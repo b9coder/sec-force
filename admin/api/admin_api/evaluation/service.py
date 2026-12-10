@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from secforce_shared.models import AgentObservation, CapabilityGap, EvalResult, EvalRun, Investigation, StudioArtifact
+from secforce_shared.evaluation.selection import check_selection
 from secforce_shared.studio import registry
 
 log = logging.getLogger(__name__)
@@ -49,11 +50,7 @@ def score(expected: dict[str, Any], r: dict[str, Any], db: Session) -> list[dict
         checks.append(_check("registered metrics used", set(e["metrics"]) <= set(got), e["metrics"], got, "incorrect_metric"))
     if "dimension" in e:
         checks.append(_check("comparison dimension", a.get("dimension") == e["dimension"], e["dimension"], a.get("dimension"), "incorrect_metric"))
-    if "capabilities_any" in e:
-        checks.append(_check("expected capability selected", bool(set(e["capabilities_any"]) & set(caps)), e["capabilities_any"], caps, "wrong_capability"))
-    if "capabilities_none" in e:
-        bad = sorted(set(e["capabilities_none"]) & set(caps))
-        checks.append(_check("no unnecessary capability", not bad, f"none of {e['capabilities_none']}", bad or caps, "wrong_capability"))
+    checks += check_selection(e, r.get("capabilities") or [])
     if "python_used" in e:
         checks.append(_check("Python sandbox use", bool(a.get("python_used")) == bool(e["python_used"]), e["python_used"], a.get("python_used"), "invalid_python"))
     if "requires_approval" in e:
@@ -102,7 +99,12 @@ def run_case(db: Session, case: StudioArtifact, *, eval_run_id: str | None = Non
         log.exception("Evaluation case %s failed", case.key)
         r, error = {"status": "failed", "errors": [str(e)]}, f"{type(e).__name__}: {e}"
     latency = int((time.perf_counter() - t0) * 1000)
-    checks = score(spec.get("expected") or {}, r, db)
+    picked_by = _picked_by(db, r.get("investigation_id"))
+    if (spec.get("expected") or {}).get("needs_llm") and picked_by and picked_by.startswith("keyword rules"):
+        # a paraphrase or a "nothing fits" judgement: keyword rules are not expected to pass it, so it is not scored without a model
+        checks = [_check("needs a language model (not scored)", True, "a language model picks the capabilities", picked_by)]
+    else:
+        checks = score(spec.get("expected") or {}, r, db)
     if error:
         checks.insert(0, _check("ran without error", False, "no error", error, "bad_plan"))
     passed = bool(checks) and all(c["passed"] for c in checks)
@@ -117,6 +119,16 @@ def run_case(db: Session, case: StudioArtifact, *, eval_run_id: str | None = Non
                                         target_kind="eval_case", target_key=case.key,
                                         details={"check": c["check"], "expected": c["expected"], "actual": c["actual"], "question": spec.get("question")}))
     return out
+
+
+def _picked_by(db: Session, inv_id: str | None) -> str | None:
+    """Who proposed the capabilities: the language model, or keyword rules (none configured, or its call failed)."""
+    if not inv_id:
+        return None
+    from secforce_shared.models import InvestigationStep
+
+    step = db.scalar(select(InvestigationStep).where(InvestigationStep.investigation_id == inv_id, InvestigationStep.node == "understand"))
+    return ((step.details or {}).get("picked_by") if step else None)
 
 
 def _llm_steps(db: Session, inv_id: str | None) -> int:

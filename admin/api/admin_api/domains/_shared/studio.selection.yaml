@@ -1,0 +1,117 @@
+# Capability-selection evaluation cases: does each question pick the capability an SME would pick?
+#
+# Run quickly, without running the capabilities, with the language model off, on or both:
+#   docker compose exec agent python -m secforce_agent.agents.selection_eval --llm both
+# The Studio's evaluation runs them end to end, like any other `eval_case`.
+#
+# expected:
+#   capabilities_first: the first capability selected directly (not a complementary one) is one of these
+#   capabilities_any / capabilities_none: at least one of / none of these is selected
+#   no_capability: true    no capability fits; the question is answered with a data query (and the gap recorded)
+#   needs_llm: true        the case depends on the model's judgement (a paraphrase, or "nothing fits"); keyword rules alone
+#                          are not expected to pass it, so it is scored only with the model on
+#
+# Add a question here whenever a real question picked the wrong capability.
+
+eval_cases:
+  # ------------------------------------------------------------------ vulnerability: predictive and prescriptive
+  - {key: select_exploitation_next_30_days, name: "Selection: exploitation in the next 30 days", domain: vulnerability,
+     question: "find all vulns which will be exploited in next 30 days and highlight keys signals",
+     expected: {capabilities_first: [VM-030], capabilities_none: [VM-022, VM-001]}}
+  - {key: select_exploitation_attackers, name: "Selection: what attackers will go after", domain: vulnerability,
+     question: "Which of our vulnerabilities are attackers most likely to go after this month?",
+     expected: {capabilities_first: [VM-030], capabilities_none: [VM-022], needs_llm: true}}
+  - {key: select_exploitation_kev, name: "Selection: open findings on CISA KEV", domain: vulnerability,
+     question: "Which open vulnerabilities are on the CISA known exploited list?",
+     expected: {capabilities_first: [VM-030]}}
+  - {key: select_sla_breach_prediction, name: "Selection: SLA breach prediction", domain: vulnerability,
+     question: "Which applications are likely to miss SLAs in the next 30 days?",
+     expected: {capabilities_first: [VM-022], capabilities_none: [VM-030]}}
+  - {key: select_backlog_forecast, name: "Selection: backlog forecast", domain: vulnerability,
+     question: "Whose vulnerability backlog will keep growing next quarter?",
+     expected: {capabilities_first: [VM-023]}}
+  - {key: select_risk_forecast, name: "Selection: risk exposure forecast", domain: vulnerability,
+     question: "Will our vulnerability risk exposure keep rising over the next quarter?",
+     expected: {capabilities_first: [VM-025]}}
+  - {key: select_fix_first, name: "Selection: what to fix first", domain: vulnerability,
+     question: "What should we patch first?",
+     expected: {capabilities_first: [VM-026, VM-027], needs_llm: true}}
+  - {key: select_add_capacity, name: "Selection: where to add capacity", domain: vulnerability,
+     question: "Where should we add remediation capacity?",
+     expected: {capabilities_first: [VM-028]}}
+  # ------------------------------------------------------------------ vulnerability: descriptive and diagnostic
+  - {key: select_sla_compliance, name: "Selection: teams missing SLAs", domain: vulnerability,
+     question: "Which teams consistently miss remediation SLAs?",
+     expected: {capabilities_first: [VM-003]}}
+  - {key: select_remediation_velocity, name: "Selection: slowest to fix", domain: vulnerability,
+     question: "Which applications take the longest to fix their vulnerabilities?",
+     expected: {capabilities_first: [VM-002], needs_llm: true}}
+  - {key: select_recurrence, name: "Selection: vulnerabilities that come back", domain: vulnerability,
+     question: "Do the same vulnerabilities keep coming back after we fix them?",
+     expected: {capabilities_first: [VM-004], needs_llm: true}}
+  - {key: select_new_vuln_trend, name: "Selection: new vulnerability trend", domain: vulnerability,
+     question: "Are new vulnerabilities increasing over time?",
+     expected: {capabilities_first: [VM-006]}}
+  - {key: select_server_risk, name: "Selection: servers concentrating risk", domain: vulnerability,
+     question: "Which servers concentrate the most business risk?",
+     expected: {capabilities_first: [VM-017]}}
+  - {key: select_systemic_gaps, name: "Selection: types we fail to fix", domain: vulnerability,
+     question: "Which vulnerability types are we systematically failing to fix?",
+     expected: {capabilities_first: [VM-019]}}
+  - {key: select_component_lag, name: "Selection: components slowest to fix", domain: vulnerability,
+     question: "Vulnerabilities in which components take longest to fix?",
+     expected: {capabilities_first: [VM-021]}}
+  - {key: select_workload, name: "Selection: overloaded teams", domain: vulnerability,
+     question: "Are some teams overloaded with vulnerability work?",
+     expected: {capabilities_first: [VM-013]}}
+  - {key: select_cross_team, name: "Selection: cross-team dependencies", domain: vulnerability,
+     question: "Do cross-team dependencies slow down remediation?",
+     expected: {capabilities_first: [VM-015]}}
+  - {key: select_risk_trend, name: "Selection: is risk getting worse (the past, not a forecast)", domain: vulnerability,
+     question: "Is our vulnerability risk exposure getting worse?",
+     expected: {capabilities_first: [VM-009]}}
+  - {key: select_owner_effectiveness, name: "Selection: least effective owners", domain: vulnerability,
+     question: "Which application owners are least effective at remediation?",
+     expected: {capabilities_first: [VM-011]}}
+  # ------------------------------------------------------------------ SOC
+  - {key: select_incident_volume, name: "Selection: unusual incident increase", domain: soc,
+     question: "Are there unusual increases in security incidents?",
+     expected: {capabilities_first: [SOC-001]}}
+  - {key: select_noisy_rules, name: "Selection: noisy detection rules", domain: soc,
+     question: "Which detection rules generate the most false positives?",
+     expected: {capabilities_first: [SOC-005, SOC-006]}}
+  - {key: select_mttd, name: "Selection: mean time to detect", domain: soc,
+     question: "Is our mean time to detect getting worse?",
+     expected: {capabilities_first: [SOC-003]}}
+  - {key: select_slow_incidents, name: "Selection: slow incident resolution", domain: soc,
+     question: "Which incidents take unusually long to resolve?",
+     expected: {capabilities_first: [SOC-004]}}
+  - {key: select_escalations, name: "Selection: escalations", domain: soc,
+     question: "Are incident escalations increasing?",
+     expected: {capabilities_first: [SOC-009]}}
+  # ------------------------------------------------------------------ third-party risk and IAM
+  - {key: select_vendor_overdue, name: "Selection: overdue vendor actions", domain: third_party,
+     question: "Which vendors have overdue assessment actions?",
+     expected: {capabilities_first: [TPR-003]}}
+  - {key: select_vendor_trend, name: "Selection: vendors getting riskier", domain: third_party,
+     question: "Which third parties have deteriorating risk profiles?",
+     expected: {capabilities_first: [TPR-001, TPR-010]}}
+  - {key: select_service_dependency, name: "Selection: services on risky vendors", domain: third_party,
+     question: "Which critical business services depend on high-risk vendors?",
+     expected: {capabilities_first: [TPR-009]}}
+  - {key: select_vendor_controls, name: "Selection: failing vendor controls", domain: third_party,
+     question: "Which security controls fail most often at our vendors?",
+     expected: {capabilities_first: [TPR-004], needs_llm: true}}
+  - {key: select_privileged_alerts, name: "Selection: privileged accounts in alerts", domain: iam,
+     question: "Which privileged accounts are involved in the most real alerts?",
+     expected: {capabilities_first: [IAM-001]}}
+  # ------------------------------------------------------------------ nothing in the catalog fits: a data query, and a recorded gap
+  - {key: select_none_cvss_by_unit, name: "Selection: no capability (average CVSS by business unit)", domain: vulnerability,
+     question: "What is the average CVSS score of open vulnerabilities in each business unit?",
+     expected: {no_capability: true, needs_llm: true}}
+  - {key: select_none_scanner_counts, name: "Selection: no capability (findings per scanner)", domain: vulnerability,
+     question: "How many vulnerabilities did each scanner report in the last 30 days?",
+     expected: {no_capability: true, needs_llm: true}}
+  - {key: select_none_phishing, name: "Selection: no capability (reported phishing emails)", domain: soc,
+     question: "How many phishing emails did employees report last week?",
+     expected: {no_capability: true, needs_llm: true}}

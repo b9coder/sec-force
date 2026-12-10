@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 
 from secforce_agent.agents.prompts import templates as P
 from secforce_shared.core.config import get_settings
@@ -33,6 +34,17 @@ def _key_for(provider: str) -> str | None:
     return {"anthropic": s.anthropic_api_key, "openai": s.openai_api_key, "openrouter": s.openrouter_api_key}.get(provider)
 
 
+CONFIDENCE = ("high", "medium", "low")
+FITS = ("fits", "partial", "none")
+
+
+class CapabilityPick(BaseModel):
+    id: str = Field(description="A capability id from the catalog")
+    confidence: str = Field(description="'high': its purpose answers the question as asked (what is measured and the perspective); "
+                                        "'medium': it answers most of the question; 'low': it is only related (same data, a different question)")
+    why: str = Field(description="One short sentence: what in the question this capability answers")
+
+
 class Understanding(BaseModel):
     intent: str = Field(description="'question' for a specific question, 'discovery' for open-ended signal discovery, 'lookup' for listing records, "
                                     "'rank' for a ranked list of entities across the enterprise (e.g. top applications), 'drilldown' for one "
@@ -44,9 +56,46 @@ class Understanding(BaseModel):
     primary_domain: str | None = Field(default=None, description="Domain key of the main thing the question asks about (its subject). "
                                        "'Are there incidents connected to vulnerable servers?' is about incidents, so the SOC domain.")
     entity_terms: list[str] = Field(default_factory=list, description="Business terms that name entities")
-    capability_ids: list[str] = Field(default_factory=list, description="Catalog capability ids that answer the question, best first")
+    capability_picks: list[CapabilityPick] = Field(default_factory=list, description="Up to 3 catalog capabilities that answer the "
+                                                   "question, best first, each with a confidence and why. Empty when none fits.")
+    catalog_fit: str = Field(default="fits", description="'fits' when a capability answers the question as asked; 'partial' when the best "
+                             "one answers only part of it; 'none' when no capability answers it (a capability that uses the same data but "
+                             "measures something else, or answers from another perspective, is not a fit)")
+    missing_capability: str = Field(default="", description="When catalog_fit is 'partial' or 'none': the analysis that would answer the "
+                                    "question, in one phrase")
+    # derived from the picks (see `settle`), not asked of the model
+    capability_ids: SkipJsonSchema[list[str]] = Field(default_factory=list)
+    set_aside_picks: SkipJsonSchema[list[dict[str, Any]]] = Field(default_factory=list)
+    picked_by: SkipJsonSchema[str] = "language model"  # or "keyword rules", with why the model was not used
     time_window_days: int | None = Field(default=None, description="Lookback in days if the user specified one")
     reasoning: str = Field(default="", description="One sentence on how the question was interpreted")
+
+
+def settle(u: Understanding, catalog_ids: set[str], limit: int = 3) -> Understanding:
+    """The capability ids the rules start from: the model's picks that exist, best first, without low-confidence ones.
+
+    "No capability fits" (said by the model, or every pick being low confidence or unknown) leaves no ids: the question then
+    goes to a dataset query instead of the nearest capability, and the gap is recorded for review.
+    """
+    if not u.capability_picks:  # a model (or an older response) that gave ids only
+        u.capability_ids = [c for c in dict.fromkeys(u.capability_ids) if c in catalog_ids][:limit]
+        return u
+    fit = u.catalog_fit if u.catalog_fit in FITS else "fits"
+    keep, aside = [], []
+    for p in u.capability_picks:
+        conf = p.confidence if p.confidence in CONFIDENCE else "medium"
+        if p.id not in catalog_ids:
+            aside.append({"id": p.id, "reason": "not in the catalog"})
+        elif fit == "none":
+            aside.append({"id": p.id, "reason": "the model found that no capability answers the question", "confidence": conf})
+        elif conf == "low":
+            aside.append({"id": p.id, "reason": "low confidence: related, but it answers a different question", "confidence": conf})
+        elif p.id not in keep:
+            keep.append(p.id)
+    if not keep and fit != "none":
+        fit = "none"
+    u.catalog_fit, u.capability_ids, u.set_aside_picks = fit, keep[:limit], aside
+    return u
 
 
 class GeneratedSQL(BaseModel):
@@ -138,6 +187,27 @@ def resolve_provider(settings_llm: dict[str, Any] | None = None) -> tuple[str, s
     return provider, model
 
 
+def catalog_text(capabilities: list[dict[str, Any]]) -> str:
+    """The catalog as the model sees it: what each capability measures, from which perspective, what it answers and its limits."""
+    def short(x: Any, n: int) -> str:
+        x = " ".join(str(x or "").split())
+        return x if len(x) <= n else x[: n - 1].rsplit(" ", 1)[0] + "…"
+
+    lines = []
+    for c in capabilities:
+        persp = c.get("analytics_type") or "descriptive"
+        head = (f"- {c['id']} [{c['domain']}] {c['name']} ({persp}; results per {', '.join(c.get('dimensions') or []) or 'n/a'}): "
+                f"{short(c.get('description'), 240)}")
+        asks = list(dict.fromkeys([*(c.get("business_questions") or [])[:2], *(c.get("example_questions") or [])[:2]]))
+        if asks:
+            head += "\n  Answers: " + " | ".join(short(q, 110) for q in asks[:3])
+        lim = (c.get("limitations") or [])[:1]
+        if lim:
+            head += "\n  Limits: " + short(lim[0], 160)
+        lines.append(head)
+    return "\n".join(lines)
+
+
 class LLMClient:
     def __init__(self, settings_llm: dict[str, Any] | None = None) -> None:
         self.cfg = settings_llm or {}
@@ -187,15 +257,20 @@ class LLMClient:
                    entities: list[dict[str, Any]]) -> Understanding:
         if self.is_live:
             try:
-                cat = "\n".join(f"- {c['id']} [{c['domain']}] {c['name']} (results per {', '.join(c.get('dimensions') or []) or 'n/a'}): "
-                                f"{c['description']}" for c in capabilities)
                 ents = ", ".join(f"{e['name']} ({e['domain']})" for e in entities)
                 doms = ", ".join(f"{d['key']} = {d['name']}" for d in domains)
-                return self._structured(Understanding, P.UNDERSTAND_SYSTEM,
-                                        P.UNDERSTAND_USER.format(question=question, domains=doms, entities=ents, catalog=cat))
+                out = self._structured(Understanding, P.UNDERSTAND_SYSTEM,
+                                       P.UNDERSTAND_USER.format(question=question, domains=doms, entities=ents,
+                                                                catalog=catalog_text(capabilities)))
+                return settle(out, {c["id"] for c in capabilities})
             except Exception as e:  # fall back to deterministic understanding
                 log.warning("LLM understanding failed (%s); using rule-based fallback", type(e).__name__)
-        return self._mock_understand(question, domains, capabilities)
+                u = self._mock_understand(question, domains, capabilities)
+                u.picked_by = f"keyword rules ({self.provider} call failed: {type(e).__name__})"
+                return u
+        u = self._mock_understand(question, domains, capabilities)
+        u.picked_by = "keyword rules (no language model configured)"
+        return u
 
     def generate_sql(self, question: str, schema_context: str) -> GeneratedSQL | None:
         if not self.is_live:
@@ -313,6 +388,10 @@ class LLMClient:
         if not doms and cap_ids:
             doms = list(dict.fromkeys(c["domain"] for c in capabilities if c["id"] in cap_ids))
         intent = "discovery" if discovery and not cap_ids[:1] else ("question" if cap_ids else ("discovery" if discovery else "lookup"))
-        return Understanding(intent=intent, domains=doms, entity_terms=[], capability_ids=cap_ids, time_window_days=days,
+        scores = dict((cid, sc) for sc, cid in ranked)
+        picks = [CapabilityPick(id=cid, confidence="medium", why=f"keyword and example-question match (score {scores[cid]:.1f})") for cid in cap_ids]
+        # keyword matching cannot judge that nothing fits: "unknown", so the rules still look for a capability of the asked perspective
+        return Understanding(intent=intent, domains=doms, entity_terms=[], capability_ids=cap_ids, capability_picks=picks,
+                             catalog_fit="fits" if cap_ids else "unknown", time_window_days=days,
                              reasoning=f"Keyword and catalog matching (mock provider): domains {doms or 'none'}, "
                                        f"capabilities {cap_ids or 'none'}.")

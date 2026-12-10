@@ -154,6 +154,34 @@ runs them through the real graph using published definitions. It records pass/fa
 LLM calls (the cost driver), plus a snapshot of every published definition version, so `GET /api/evaluation/compare`
 shows regressions, fixes and which definitions changed between runs. Failed checks become observations.
 
+### Capability selection
+
+The language model proposes capabilities and the rules check them (`agents/nodes/core.py`, `select_capabilities`):
+
+* **What the model sees.** Each capability's id, domain, name, perspective (descriptive, diagnostic, predictive or
+  prescriptive), what its results are grouped by, description, up to three questions it answers, and its main limit
+  (`llm.catalog_text`).
+* **What it returns.** Up to three picks, each with a confidence (high, medium, low) and a one-sentence reason, and
+  whether the catalog fits the question (`fits`, `partial`, `none`) with the missing analysis when it does not.
+  `llm.settle` keeps the high- and medium-confidence picks that exist in the catalog; low-confidence and unknown ones are
+  set aside with the reason.
+* **Nothing fits.** No capability is forced onto the question: the keyword fallbacks (best capability of the asked
+  perspective, cross-domain candidates, grouping) are skipped, the question is answered with a data query, and a
+  capability gap is recorded with resolution `general_purpose_path`, the missing analysis and the picks considered.
+  Approved queries and record requests are not gaps.
+* **Trail.** The *Understand* step records the picks, confidence, reasons, catalog fit, and who picked: the language
+  model, or keyword rules (none configured, or its call failed, with the error type). Each selected capability's reason
+  includes the model's reason.
+
+Selection cases live in `domains/_shared/studio.selection.yaml` (32 questions across the four domains). Their `expected`
+uses `capabilities_first`, `capabilities_any`, `capabilities_none` and `no_capability`; `needs_llm` marks a paraphrase or a
+"nothing fits" judgement that keyword rules are not expected to pass, so it is scored only with a model. They run end to
+end in the Studio's evaluation, and selection-only (seconds, no capability runs) with the model off, on, or both:
+
+    docker compose exec agent python -m secforce_agent.agents.selection_eval --llm both
+
+Add a question there whenever a real question picks the wrong capability.
+
 ## 7. Scenarios A–F (all covered by `agent/tests/test_intelligence.py` and the seeded evaluation cases)
 
 | Scenario | Question | What happens |
