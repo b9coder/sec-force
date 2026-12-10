@@ -185,7 +185,7 @@ def template_narrative(question: str, insights: list[dict[str, Any]], mode: str)
         text += "\n\n**Proposed actions** (Actions Catalog; proposals only, nothing has been carried out):\n" + "\n".join(
             f"- {a['proposals'][0]}" + (f" (and {a['targets'] - 1} more)" if a["targets"] > 1 else "")
             + f". *{a.get('owner_role') or 'Owner not set'}"
-            + (f", within {a['due_in_days']} days" if a.get("due_in_days") is not None else "")
+            + (f", within {a['due_in_days']} day{'' if a['due_in_days'] == 1 else 's'}" if a.get("due_in_days") is not None else "")
             + (f", needs {a['approval'].replace('_', ' ')}" if a.get("approval") not in (None, "none") else "") + ".*"
             for _s, a in acts)
     return text
