@@ -1,0 +1,30 @@
+# Actions Catalog (registry kind `action`) for third-party risk; see vulnerability/studio.actions.yaml for the fields.
+actions:
+  - key: tpr.escalate_overdue_actions
+    name: Escalate overdue vendor assessment actions
+    description: A vendor has several overdue remediation actions from its assessment.
+    action_type: escalate
+    applies_to: vendor
+    when: {capabilities: [TPR-003], condition: "overdue_actions >= 3"}
+    template: "Escalate {overdue_actions} overdue assessment actions with {name} through {relationship_owner}"
+    rationale: Overdue vendor actions keep known control gaps open in the supply chain.
+    owner_role: Vendor relationship owner
+    approval: none
+    due_in_days: 14
+    effort: low
+    max_targets: 3
+    priority: 65
+  - key: tpr.out_of_cycle_reassessment
+    name: Out-of-cycle vendor reassessment
+    description: A critical or high-criticality vendor's risk is rising between scheduled assessments.
+    action_type: review
+    applies_to: vendor
+    when: {capabilities: [TPR-001], condition: "risk_change > 0 and (criticality == 'critical' or criticality == 'high')"}
+    template: "Trigger an out-of-cycle reassessment of {name} ({criticality} vendor, risk up {risk_change} points in six months)"
+    rationale: Waiting for the next scheduled assessment leaves a deteriorating critical vendor unreviewed.
+    owner_role: Third-party risk team
+    approval: none
+    due_in_days: 30
+    effort: medium
+    max_targets: 3
+    priority: 60

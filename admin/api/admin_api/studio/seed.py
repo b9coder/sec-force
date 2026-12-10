@@ -36,29 +36,26 @@ def _strip(d: dict[str, Any], *keys: str) -> dict[str, Any]:
 
 
 def load_studio(db: Session, packs: list[Path], force: bool = False) -> dict[str, int]:
-    counts = {k: 0 for k in ("glossary_terms", "metrics", "queries", "policies", "output_schemas", "data_sources", "eval_cases")}
+    counts = {k: 0 for k in ("glossary_terms", "metrics", "queries", "policies", "output_schemas", "data_sources", "eval_cases", "actions")}
     annotations: dict[str, dict[str, Any]] = {}
     for pack in packs:
         doc = _read(pack / "studio.yaml")
-        for extra in sorted(pack.glob("studio.*.yaml")):  # e.g. studio.perspectives.yaml: more capability annotations
-            xdoc = _read(extra)
+        extras = [_read(x) for x in sorted(pack.glob("studio.*.yaml"))]  # e.g. studio.selection.yaml, studio.actions.yaml
+        for xdoc in extras:
             for cid, ann in (xdoc.get("capability_annotations") or {}).items():
                 annotations[cid] = {**annotations.get(cid, {}), **ann}
-            for item in xdoc.get("eval_cases") or []:  # e.g. studio.selection.yaml: capability-selection cases
-                registry.seed(db, "eval_case", item["key"], name=item.get("name", item["key"]), spec=_strip(item, "key", "name", "description", "owner", "domain"),
-                              domain=item.get("domain", None if pack.name.startswith("_") else pack.name), description=item.get("description", ""),
-                              owner=item.get("owner") or "SecForce platform team", force=force)
-                counts["eval_cases"] += 1
         domain = None if pack.name.startswith("_") else pack.name
-        for kind, section, counter in (("output_schema", "output_schemas", "output_schemas"), ("policy", "policies", "policies"),
-                                       ("data_source", "data_sources", "data_sources"), ("glossary_term", "glossary", "glossary_terms"),
-                                       ("metric", "metrics", "metrics"), ("query_template", "queries", "queries"), ("eval_case", "eval_cases", "eval_cases")):
-            for item in doc.get(section) or []:
-                spec = _strip(item, "key", "name", "description", "owner", "domain")
-                registry.seed(db, kind, item["key"], name=item.get("name", item["key"]), spec=spec, domain=item.get("domain", domain),
-                              description=item.get("description", item.get("definition", "")),
-                              owner=item.get("owner") or DOMAIN_OWNERS.get(domain or "", "SecForce platform team"), force=force)
-                counts[counter] += 1
+        for part in [doc, *extras]:
+            for kind, section, counter in (("output_schema", "output_schemas", "output_schemas"), ("policy", "policies", "policies"),
+                                           ("data_source", "data_sources", "data_sources"), ("glossary_term", "glossary", "glossary_terms"),
+                                           ("metric", "metrics", "metrics"), ("query_template", "queries", "queries"), ("eval_case", "eval_cases", "eval_cases"),
+                                           ("action", "actions", "actions")):
+                for item in part.get(section) or []:
+                    spec = _strip(item, "key", "name", "description", "owner", "domain")
+                    registry.seed(db, kind, item["key"], name=item.get("name", item["key"]), spec=spec, domain=item.get("domain", domain),
+                                  description=item.get("description", item.get("definition", "")),
+                                  owner=item.get("owner") or DOMAIN_OWNERS.get(domain or "", "SecForce platform team"), force=force)
+                    counts[counter] += 1
         for cid, ann in (doc.get("capability_annotations") or {}).items():
             annotations[cid] = {**ann, **annotations.get(cid, {})}
         counts["security_context"] = counts.get("security_context", 0) + load_security_context(db, pack, domain, force)

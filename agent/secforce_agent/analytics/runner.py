@@ -23,7 +23,8 @@ def run_capability(db: Session, capability: Any, *, executor: QueryExecutor | No
                    ontology: OntologyService | None = None, llm: Any = None, overrides: dict[str, Any] | None = None,
                    scope_ids: list[str] | None = None, as_of: date | None = None, population: dict[str, Any] | None = None,
                    emit: Callable[[str, dict], None] | None = None,
-                   playbook_override: dict[str, Any] | None = None) -> dict[str, Any]:
+                   playbook_override: dict[str, Any] | None = None, actions: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """`actions`: the action definitions to propose from (a draft under test); by default the published Actions Catalog."""
     cap = capability if isinstance(capability, dict) else capability_to_dict(capability)
     executor = executor or QueryExecutor(db)
     ontology = ontology or OntologyService(db)
@@ -82,6 +83,11 @@ def run_capability(db: Session, capability: Any, *, executor: QueryExecutor | No
                 if s.get("threat_intel"):
                     s["sql"] = s["sql"] + ok
                     s["data_sources"] = sorted(set(s["data_sources"]) | {t for q in ok for t in q.get("tables", [])})
+    if out["signals"]:
+        # governed actions from the Actions Catalog for the outcomes the signals show (proposals only)
+        from secforce_agent.analytics import actions as action_catalog
+
+        action_catalog.propose(out["signals"], cap, actions if actions is not None else action_catalog.published_actions(db))
     out["duration_ms"] = int((time.perf_counter() - t0) * 1000)
     out["as_of"] = str(ctx.as_of)
     out["values"] = {k: v for k, v in ctx.values.items() if k in ("flagged_count", "population_size", "persistence", "completeness",

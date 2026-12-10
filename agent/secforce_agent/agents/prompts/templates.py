@@ -139,7 +139,10 @@ def insight_brief(insights: list[dict[str, Any]]) -> str:
         also = " [also]" if s.get("complementary") else ""
         lines.append(f"{i}. [{s.get('domain_name') or s.get('domain')}] [{s.get('analytics_type', 'descriptive')}]{also} [{s.get('classification')}] "
                      f"[{s.get('severity')}] [confidence {s.get('confidence')}] {s.get('title')} — {s.get('summary')}{perspective_detail(s)}{threat_intel_detail(s)} "
-                     f"Recommended: {s.get('recommended_action')}")
+                     f"Recommended: {s.get('recommended_action')}"
+                     + "".join(f" Proposed action ({a['name']}, catalog {a['key']}; a proposal, not carried out; owner {a.get('owner_role')}): "
+                               f"{a['proposals'][0]}" + (f" and {a['targets'] - 1} more" if a['targets'] > 1 else "") + "."
+                               for a in (s.get("proposed_actions") or [])[:2]))
     return "\n".join(lines)
 
 
@@ -176,7 +179,16 @@ def template_narrative(question: str, insights: list[dict[str, Any]], mode: str)
     if also:
         text += "\n\n**Also worth knowing** (other analytical perspectives):\n" + "\n".join(bullet(s) for s in also[:3])
     nxt = direct[0].get("recommended_action") or "Review the flagged entities with their owners."
-    return text + f"\n\n**Next step:** {nxt}"
+    text += f"\n\n**Next step:** {nxt}"
+    acts = [(s, a) for s in direct[:3] for a in s.get("proposed_actions") or []][:3]
+    if acts:
+        text += "\n\n**Proposed actions** (Actions Catalog; proposals only, nothing has been carried out):\n" + "\n".join(
+            f"- {a['proposals'][0]}" + (f" (and {a['targets'] - 1} more)" if a["targets"] > 1 else "")
+            + f". *{a.get('owner_role') or 'Owner not set'}"
+            + (f", within {a['due_in_days']} days" if a.get("due_in_days") is not None else "")
+            + (f", needs {a['approval'].replace('_', ' ')}" if a.get("approval") not in (None, "none") else "") + ".*"
+            for _s, a in acts)
+    return text
 
 
 VIEW_NARRATIVE_SYSTEM = (

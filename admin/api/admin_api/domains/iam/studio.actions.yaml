@@ -1,0 +1,16 @@
+# Actions Catalog (registry kind `action`) for identity and access; see vulnerability/studio.actions.yaml for the fields.
+actions:
+  - key: iam.privileged_access_review
+    name: Privileged access review
+    description: A privileged account is involved in confirmed alerts; confirm its entitlements are still needed.
+    action_type: review
+    applies_to: privileged_identity
+    when: {capabilities: [IAM-001], condition: "true_alerts >= 1"}
+    template: "Run an access review for {username} ({department}): {true_alerts} confirmed alerts involve this privileged account"
+    rationale: Privileged accounts in real alerts are the highest-impact identities to review first.
+    owner_role: IAM team
+    approval: owner
+    due_in_days: 7
+    effort: low
+    max_targets: 3
+    priority: 70

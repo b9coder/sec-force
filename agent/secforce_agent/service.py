@@ -189,6 +189,7 @@ class RunCapabilityIn(BaseModel):
     use_llm: bool = False
     scope_ids: list[str] | None = None
     max_queries: int | None = None
+    actions: list[dict[str, Any]] | None = Field(default=None, description="Action definitions to propose from (a draft under test) instead of the published catalog")
 
 
 @app.post("/v1/capabilities/run")
@@ -209,7 +210,7 @@ def run_capability(body: RunCapabilityIn, db=Depends(get_db)):
     llm = LLMClient(settings_service.get_section(db, "llm")) if body.use_llm else None
     ex = QueryExecutor(db, max_queries=body.max_queries) if body.max_queries else None
     return safe(run(db, cap, executor=ex, llm=llm, overrides=body.overrides or None, scope_ids=body.scope_ids,
-                    playbook_override=body.playbook_override))
+                    playbook_override=body.playbook_override, actions=body.actions))
 
 
 class MetricRequestIn(BaseModel):

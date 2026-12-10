@@ -36,7 +36,7 @@ def validate(db: Session, a: StudioArtifact) -> tuple[list[str], list[str], dict
         return [f"unknown domain '{a.domain}'"], [], {}
     fn = {"glossary_term": _v_glossary, "metric": _v_metric, "query_template": _v_query, "data_source": _v_source, "policy": _v_policy,
           "output_schema": _v_schema, "eval_case": _v_eval, "capability_revision": _v_capability, "playbook_revision": _v_playbook,
-          "security_context": _v_security_context}[a.kind]
+          "security_context": _v_security_context, "action": _v_action}[a.kind]
     return fn(db, a, spec)
 
 
@@ -140,6 +140,69 @@ def _v_policy(db, a, spec):
 def _v_schema(db, a, spec):
     e, w = schemas.validate_spec(spec)
     return e, w, {}
+
+
+ACTION_TYPES = ["remediate", "mitigate", "escalate", "investigate", "review", "accept_risk", "notify", "improve_process"]
+ACTION_APPROVALS = ["none", "owner", "change_approval", "risk_owner", "ciso"]
+SEVERITIES = ["info", "low", "medium", "high", "critical"]
+PERSPECTIVES = ["descriptive", "diagnostic", "predictive", "prescriptive"]
+
+
+def _expr_ok(expr: str) -> str | None:
+    import ast
+
+    try:
+        tree = ast.parse(expr, mode="eval")
+    except SyntaxError as e:
+        return f"not a valid expression ({e.msg})"
+    bad = {type(n).__name__ for n in ast.walk(tree) if isinstance(n, (ast.Attribute, ast.Subscript, ast.Lambda, ast.ListComp, ast.Starred))}
+    return f"uses {', '.join(sorted(bad))}, which expressions do not allow" if bad else None
+
+
+def _action_draft(a: StudioArtifact) -> dict[str, Any]:
+    return {"key": a.key, "version": a.version, "name": a.name, "domain": a.domain, "description": a.description or "", **(a.spec or {})}
+
+
+def _v_action(db, a, spec):
+    errors, warnings = [], []
+    if not (spec.get("template") or "").strip():
+        errors.append("'template' is required: the action as proposed to the analyst, e.g. 'Patch {cve_id} on {application} within {due_in_days} days'")
+    elif "{" not in spec["template"]:
+        warnings.append("the template has no {placeholders}: every target gets the same text")
+    if spec.get("action_type", "remediate") not in ACTION_TYPES:
+        errors.append(f"action_type must be one of {ACTION_TYPES}")
+    if spec.get("approval", "none") not in ACTION_APPROVALS:
+        errors.append(f"approval must be one of {ACTION_APPROVALS}")
+    w = spec.get("when") or {}
+    if not isinstance(w, dict):
+        return errors + ["'when' must be a mapping"], warnings, {}
+    for cid in w.get("capabilities") or []:
+        if not db.get(Capability, cid):
+            errors.append(f"capability '{cid}' does not exist")
+    bad = [t for t in w.get("analytics_types") or [] if t not in PERSPECTIVES]
+    if bad:
+        errors.append(f"unknown analytical perspective(s) {bad}; use {PERSPECTIVES}")
+    if w.get("min_severity") and w["min_severity"] not in SEVERITIES:
+        errors.append(f"min_severity must be one of {SEVERITIES}")
+    for field, expr in (("when.condition", w.get("condition")), ("exclude", spec.get("exclude"))):
+        if expr:
+            problem = _expr_ok(str(expr))
+            if problem:
+                errors.append(f"{field} {problem}")
+    if not w.get("capabilities") and not w.get("condition"):
+        warnings.append("no capabilities and no condition: the action is proposed for every signal of its domain")
+    if spec.get("applies_to"):
+        from secforce_shared.models import OntologyEntity as E
+
+        if not db.scalar(select(E.key).where(E.key == spec["applies_to"])):
+            warnings.append(f"applies_to '{spec['applies_to']}' is not an ontology entity")
+    for f, lo, hi in (("due_in_days", 0, 3650), ("max_targets", 1, 50), ("priority", 0, 100)):
+        v = spec.get(f)
+        if v is not None and not (isinstance(v, (int, float)) and lo <= v <= hi):
+            errors.append(f"{f} must be a number between {lo} and {hi}")
+    if not spec.get("owner_role"):
+        warnings.append("no owner_role: proposals will not say who carries the action out")
+    return errors, warnings, {}
 
 
 def _v_eval(db, a, spec):
@@ -333,6 +396,28 @@ def test(db: Session, a: StudioArtifact, params: dict[str, Any]) -> dict[str, An
 
         out = evaluate_context(to_wire(a), question=params.get("question"), limit=int(params.get("limit") or 10))
         return {"ok": out.get("ok", False), "summary": out.get("summary", ""), "output": out}
+    if a.kind == "action":
+        from secforce_shared.agent_client import run_capability
+
+        w = spec.get("when") or {}
+        cids = [params["capability_id"]] if params.get("capability_id") else list(w.get("capabilities") or [])
+        if not cids:
+            q = select(Capability).where(Capability.status == "active")
+            if a.domain and a.domain != "shared":
+                q = q.where(Capability.domain == a.domain)
+            cids = [c.id for c in db.scalars(q.order_by(Capability.priority.desc()))][:4]
+        runs = []
+        for cid in cids[:6]:
+            r = run_capability(capability_id=cid, max_queries=40, actions=[_action_draft(a)])
+            for sg in r.get("signals") or []:
+                hit = next((x for x in sg.get("proposed_actions") or [] if x["key"] == a.key), None)
+                runs.append({"capability": cid, "signal": sg["title"], "severity": sg.get("severity"), "proposed": bool(hit),
+                             "why": hit["why"] if hit else None, "proposals": hit["proposals"] if hit else [], "targets": hit["targets"] if hit else 0})
+            if not r.get("signals"):
+                runs.append({"capability": cid, "signal": r.get("message") or r.get("error") or "no signal", "proposed": False, "proposals": [], "targets": 0})
+        n = sum(1 for x in runs if x["proposed"])
+        return {"ok": n > 0, "summary": f"proposed on {n} of {len(runs)} signal(s) from {', '.join(cids[:6])}"
+                + ("" if n else "; check the condition's column names against the capabilities' evidence"), "output": {"runs": runs}}
     if a.kind == "eval_case":
         from admin_api.evaluation.service import run_case
 

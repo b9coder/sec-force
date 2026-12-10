@@ -32,6 +32,7 @@ KINDS = {
     "capability_revision": "Capability revision",
     "playbook_revision": "Playbook revision",
     "security_context": "Security context definition",
+    "action": "Action",
 }
 EDITABLE = {"draft", "rejected"}
 LIVE = "published"

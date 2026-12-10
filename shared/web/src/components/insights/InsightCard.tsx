@@ -13,6 +13,7 @@ import { cn, formatValue } from "@shared/lib/utils";
 import { AppLink } from "@shared/lib/apps";
 import { AnalyticsTypeBadge, PerspectiveDetail } from "./Perspective";
 import { ThreatIntelDetail } from "./ThreatIntel";
+import { ProposedActions } from "./Actions";
 
 const SCORE_LABELS: Record<string, string> = {
   business_impact: "Business impact",
@@ -224,6 +225,7 @@ export function InsightCard({
             </div>
           </div>
         )}
+        <ProposedActions insight={i} />
       </div>
 
       <div className="border-t">

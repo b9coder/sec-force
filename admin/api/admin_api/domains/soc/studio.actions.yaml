@@ -1,0 +1,30 @@
+# Actions Catalog (registry kind `action`) for security operations; see vulnerability/studio.actions.yaml for the fields.
+actions:
+  - key: soc.tune_detection_rule
+    name: Tune or suppress a noisy detection rule
+    description: A detection rule produces mostly false positives and costs analyst time.
+    action_type: improve_process
+    applies_to: detection_rule
+    when: {capabilities: [SOC-005], condition: "false_positives >= 50"}
+    template: "Tune or suppress detection rule '{name}' ({rule_id}): {false_positives} false positives, about {analyst_hours} analyst hours"
+    rationale: Noisy rules hide real alerts and consume analyst capacity.
+    owner_role: Detection engineering
+    approval: change_approval
+    due_in_days: 14
+    effort: low
+    max_targets: 3
+    priority: 60
+  - key: soc.review_response_capacity
+    name: Review SOC response capacity and handoffs
+    description: Response times have deteriorated well beyond their baseline.
+    action_type: review
+    applies_to: security_incident
+    when: {capabilities: [SOC-004], min_severity: high}
+    template: "Review SOC staffing, shift handoffs and escalation paths: {group} is {deterioration_pct:.0%} above its baseline"
+    rationale: A sustained rise in response time is usually capacity or process, not individual incidents.
+    owner_role: SOC manager
+    approval: none
+    due_in_days: 14
+    effort: medium
+    max_targets: 1
+    priority: 50

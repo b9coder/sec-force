@@ -31,6 +31,7 @@ instead of improvised SQL.
 | Output and evidence schemas | registry kind `output_schema`, `shared/python/secforce_shared/studio/schemas.py` | `data_table`, `metric_comparison`, `trend_analysis`, `distribution`, `security_signal`, `diagnostic_explanation` and `investigation_report`. Severity, confidence and completeness are separate fields, and findings and hypotheses are kept apart. Every answer is checked for conformance, and the result is recorded in lineage. |
 | Python sandbox | `agent/secforce_agent/sandbox/` | See §5. |
 | Plans | `analysis_plans`, `plan_steps` | Persisted for every interactive, discovery and scheduled run. |
+| Actions Catalog | kind `action` | Governed actions proposed for matching signal outcomes; see `docs/actions-catalog.md`. |
 | Evaluation | `eval_runs`, `eval_results`, `agent_observations`, kind `eval_case` | See §6. |
 
 ## 3. Request flow (LangGraph)

@@ -426,6 +426,26 @@ export interface Insight {
   prediction?: Prediction;
   recommendation?: Recommendation;
   threat_intel?: ThreatIntel;
+  proposed_actions?: ProposedAction[];
+}
+
+/** A published Actions Catalog entry proposed for this signal's outcome (a proposal only: nothing is executed). */
+export interface ProposedAction {
+  key: string;
+  version?: number;
+  name: string;
+  type: string;
+  applies_to?: string | null;
+  proposals: string[];
+  more: number;
+  targets: number;
+  why: string;
+  rationale?: string;
+  owner_role?: string | null;
+  approval?: string;
+  due_in_days?: number | null;
+  effort?: string | null;
+  reversible?: boolean;
 }
 
 /** A threat-intelligence feed: where it comes from, its version and when it was read. */

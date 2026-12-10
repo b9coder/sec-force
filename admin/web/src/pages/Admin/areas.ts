@@ -1,4 +1,4 @@
-import { BookMarked, CloudDownload, BookOpen, BrainCircuit, ClipboardCheck, Database, FileJson, GitBranch, MessageSquareText, Network, Settings, ShieldCheck, Sigma, BookText, TerminalSquare, Workflow, type LucideIcon } from "lucide-react";
+import { BookMarked, ClipboardList, CloudDownload, BookOpen, BrainCircuit, ClipboardCheck, Database, FileJson, GitBranch, MessageSquareText, Network, Settings, ShieldCheck, Sigma, BookText, TerminalSquare, Workflow, type LucideIcon } from "lucide-react";
 import { KIND_MAP } from "@/pages/Studio/kinds";
 
 /**
@@ -37,6 +37,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { to: "/admin/studio/metric", label: "Metric Registry", icon: Sigma, kind: "metric", description: KIND_MAP.metric.description },
       { to: "/admin/catalog", label: "Analytical Catalog", icon: BookOpen, description: "The analytical capabilities the agent can run: detection criteria, metrics, evidence, scoring and follow-ups." },
       { to: "/admin/playbooks", label: "Playbooks", icon: Workflow, description: "Ordered, conditional analysis steps that capabilities run: SQL, approved queries, metrics, relationships, sandboxed Python, LLM, approvals." },
+      { to: "/admin/studio/action", label: "Actions Catalog", icon: ClipboardList, kind: "action", description: KIND_MAP.action.description },
       { to: "/admin/studio/query_template", label: "Query Registry", icon: TerminalSquare, kind: "query_template", description: "Approved parameterised queries and the data sources behind them." },
       { to: "/admin/studio/policy", label: "Agent Policies", icon: ShieldCheck, kind: "policy", description: KIND_MAP.policy.description },
       { to: "/admin/studio/output_schema", label: "Output Schemas", icon: FileJson, kind: "output_schema", description: KIND_MAP.output_schema.description },

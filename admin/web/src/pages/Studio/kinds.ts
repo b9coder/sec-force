@@ -1,4 +1,4 @@
-import { BookMarked, BookText, ClipboardCheck, Database, FileJson, FlaskConical, Gauge, GitBranch, Network, ScrollText, ShieldCheck, Sigma, TerminalSquare, Workflow, type LucideIcon } from "lucide-react";
+import { BookMarked, BookText, ClipboardCheck, ClipboardList, Database, FileJson, FlaskConical, Gauge, GitBranch, Network, ScrollText, ShieldCheck, Sigma, TerminalSquare, Workflow, type LucideIcon } from "lucide-react";
 
 export interface KindMeta {
   kind: string;
@@ -74,6 +74,20 @@ export const KINDS: KindMeta[] = [
     template: { category: "security_definition", definition: "", applies_to: { entity: "" }, keywords: [] },
     testHint: "Evaluates the definition on the data and checks whether the agent would select it for a question.",
     testParams: { question: "", limit: 10 },
+  },
+  {
+    kind: "action", label: "Action", plural: "Actions Catalog", icon: ClipboardList,
+    description: "What can be done about each kind of record and the outcomes that call for it. The agent proposes published actions on matching signals, with the records they target, who owns them and the approval needed. Proposals only: nothing is executed.",
+    columns: [{ key: "action_type", label: "Type" }, { key: "owner_role", label: "Owner" }, { key: "due_in_days", label: "Due (days)" }],
+    template: {
+      action_type: "remediate", applies_to: "vulnerability",
+      when: { capabilities: [], analytics_types: [], min_severity: "medium", condition: "kev_listed == 1", min_matches: 1 },
+      exclude: "remediation_status == 'risk_accepted'",
+      template: "Patch {cve_id} on '{application}' within {due_in_days} days",
+      rationale: "", owner_role: "Application owner", approval: "change_approval", due_in_days: 7, effort: "medium", max_targets: 5, priority: 70,
+    },
+    testHint: "Runs the capabilities it applies to (or the domain's top ones) with this version and shows the actions it would propose.",
+    testParams: { capability_id: "" },
   },
   {
     kind: "eval_case", label: "Evaluation case", plural: "Evaluation Cases", icon: FlaskConical,

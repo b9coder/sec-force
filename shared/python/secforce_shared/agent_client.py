@@ -132,9 +132,11 @@ def describe_cached() -> dict[str, Any]:
 
 
 def run_capability(*, capability_id: str | None = None, capability: dict[str, Any] | None = None, overrides: dict[str, Any] | None = None,
-                   playbook_override: dict[str, Any] | None = None, use_llm: bool = False, max_queries: int | None = None) -> dict[str, Any]:
+                   playbook_override: dict[str, Any] | None = None, use_llm: bool = False, max_queries: int | None = None,
+                   actions: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     return call("POST", "/v1/capabilities/run", json_body={"capability_id": capability_id, "capability": capability, "overrides": overrides,
-                                                         "playbook_override": playbook_override, "use_llm": use_llm, "max_queries": max_queries})
+                                                         "playbook_override": playbook_override, "use_llm": use_llm, "max_queries": max_queries,
+                                                         "actions": actions})
 
 
 def resolve_terms(text: str, extra: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
