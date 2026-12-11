@@ -23,20 +23,18 @@ x-internal: &internal
   CORS_ORIGINS: http://localhost:8080,http://localhost:8081
 
 # Package repositories and base images: the public ones unless .env names enterprise mirrors (e.g. Artifactory); see
-# .env.example, "Package repositories". Credentials are BuildKit secrets: used during the build, never stored in an image.
+# .env.example, "Package repositories". Credentials for them: docker-compose.credentials.yml (needs Docker Compose 2.17+).
 x-py-build: &py-build
   args:
     PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.13-slim}
     PYPI_INDEX_URL: ${PYPI_INDEX_URL:-}
     PYPI_EXTRA_INDEX_URL: ${PYPI_EXTRA_INDEX_URL:-}
     PYPI_TRUSTED_HOST: ${PYPI_TRUSTED_HOST:-}
-  secrets: [netrc]
 x-web-build: &web-build
   args:
     NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
     NGINX_IMAGE: ${NGINX_IMAGE:-nginx:1.27-alpine}
     NPM_REGISTRY: ${NPM_REGISTRY:-}
-  secrets: [npmrc]
 
 services:
   postgres:
@@ -144,11 +142,6 @@ services:
   mailpit:
     image: ${MAILPIT_IMAGE:-axllent/mailpit:latest}
     ports: ["8025:8025", "1025:1025"]
-
-secrets:
-  # .netrc for the Python index, .npmrc (with _authToken) for the npm registry; an empty file when none is needed
-  netrc: { file: "${PYPI_NETRC_FILE:-./docker/no-credentials}" }
-  npmrc: { file: "${NPM_NPMRC_FILE:-./docker/no-credentials}" }
 
 volumes:
   pgdata:

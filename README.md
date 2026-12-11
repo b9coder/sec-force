@@ -69,7 +69,8 @@ optional; see `.env.example`, "Package repositories"):
 | `PYPI_NETRC_FILE`, `NPM_NPMRC_FILE` | paths to a `.netrc` / `.npmrc` with credentials |
 
 Credentials stay out of URLs: the two files are BuildKit secrets, mounted only while packages install and never stored
-in an image layer or its history. Then `docker compose build --no-cache` once to pick up a changed repository.
+in an image layer or its history. They need Docker Compose 2.17 or later, so they live in an extra file you add only
+when the mirrors need a login: `docker compose -p secforce -f docker-compose.yml -f docker-compose.credentials.yml up --build -d`. Then `docker compose build --no-cache` once to pick up a changed repository.
 
 ## Two portals
 
