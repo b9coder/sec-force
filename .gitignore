@@ -21,3 +21,6 @@ data/email_outbox/
 *.eml
 *.log
 .DS_Store
+
+# local wheels for docker builds (docker/wheels/README.md)
+docker/wheels/*.whl

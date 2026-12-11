@@ -64,6 +64,7 @@ optional; see `.env.example`, "Package repositories"):
 | Setting | Used for |
 |---|---|
 | `PYPI_INDEX_URL`, `PYPI_EXTRA_INDEX_URL`, `PYPI_TRUSTED_HOST` | pip in the four Python images (written to `/etc/pip.conf`) |
+| `docker/wheels/*.whl`, `PYPI_NO_INDEX` | wheels you only have as files (e.g. SQLAlchemy), installed first; `true` = only from that folder |
 | `NPM_REGISTRY` | `npm ci` in the two web images (lockfile URLs are rewritten to it) |
 | `PYTHON_IMAGE`, `NODE_IMAGE`, `NGINX_IMAGE`, `POSTGRES_IMAGE`, `MAILPIT_IMAGE` | base and service images from a Docker mirror |
 | `PYPI_NETRC_FILE`, `NPM_NPMRC_FILE` | paths to a `.netrc` / `.npmrc` with credentials |

@@ -30,6 +30,7 @@ x-py-build: &py-build
     PYPI_INDEX_URL: ${PYPI_INDEX_URL:-}
     PYPI_EXTRA_INDEX_URL: ${PYPI_EXTRA_INDEX_URL:-}
     PYPI_TRUSTED_HOST: ${PYPI_TRUSTED_HOST:-}
+    PYPI_NO_INDEX: ${PYPI_NO_INDEX:-}
 x-web-build: &web-build
   args:
     NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
