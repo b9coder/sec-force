@@ -8,6 +8,7 @@ class AgentState(TypedDict, total=False):
     # inputs
     mode: str  # interactive | discovery | scheduled | test
     question: str
+    pre_understanding: dict[str, Any]  # the follow-up decision's understanding, reused so the model is called once
     perspectives: list[str]  # analytical perspectives the question asks for (agents/perspectives.py)
     requested_domains: list[str]
     requested_capabilities: list[str]

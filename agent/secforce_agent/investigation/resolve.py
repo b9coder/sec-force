@@ -126,8 +126,10 @@ def resolve(db: Session, onto, question: str, context: dict[str, Any] | None, *,
             return done(pick, f"signal {n} of the latest analysis", _targets(q, pick, targets_all))
     if NEW_SCOPE.search(q):
         return None
-    if latest_kind in ("views", "records") and not SIGNAL_WORD.search(q):
-        return None  # "these" refers to what is on screen now, handled by the exploration and working-set flows
+    if latest_kind in ("views", "records") and not SIGNAL_WORD.search(q) and not (INVESTIGATE.search(q) and any(_named(q, s) for s in sigs)):
+        # "these" refers to what is on screen now, handled by the exploration and working-set flows; "tell me more about
+        # Risk Service" names a signal's entity and is still about that signal
+        return None
 
     # nouns for the signals' entities, grouped by entity key
     groups: dict[str, list[dict[str, Any]]] = {}
@@ -170,6 +172,9 @@ def resolve(db: Session, onto, question: str, context: dict[str, Any] | None, *,
             chosen = named
         elif len(named) > 1 and active in named:
             chosen = [active]
+        elif len(named) > 1:  # the most recent analysis' signal, when only one of them is from it
+            recent = [s for s in named if s["investigation_id"] == named[-1]["investigation_id"]]
+            chosen = recent if len(recent) == 1 else []
     if ambiguous:
         opts = [s for _, ss in ambiguous for s in ss]
         return {"clarify": _clarify_text(opts), "options": opts, "candidates": sigs}

@@ -44,6 +44,11 @@ PREVIEW_ROWS = 200
 # Forward-looking wording (the predictive perspective's): records describe the present, so such a question goes to the capabilities.
 FORWARD = re.compile(r"\b(will (be|get|become|miss|breach)|likely to|going to|expected to|at risk of|predict\w*|forecast\w*|"
                      r"next (\d+ )?(day|week|month|quarter|year)s?)\b")
+# A judgement no filter expresses ("apps which require immediate attention", "the riskiest servers"): an analysis that ranks,
+# not every record of that kind.
+ATTENTION = re.compile(r"\b(need|needs|needing|require|requires|requiring|deserv\w*|warrant\w*)\b(\W+\w+){0,2}\W+(attention|action|focus)\b|"
+                       r"\b(riskiest|most at risk|most urgent|urgent(ly)?|prioriti[sz]\w*|immediate attention|worry about|"
+                       r"biggest (risk|problem|concern)s?|most (critical|concerning|exposed|vulnerable))\b")
 MAX_FILTER_COLUMNS = 6
 MAX_DISTINCT = 12
 SCOPE_COLUMNS = ("component", "category", "cve_id", "scanner", "business_unit", "industry")
@@ -52,6 +57,8 @@ SCOPE_COLUMNS = ("component", "category", "cve_id", "scanner", "business_unit", 
 def wants_records(question: str, category: str | None, has_approved_query: bool) -> bool:
     """Does the question ask for the records themselves (alone or before analysis)?"""
     q = (question or "").lower()
+    if ATTENTION.search(q) and not re.search(r"\b(export|download|csv|excel|spreadsheet|raw data|dump)\b", q):
+        return False  # "show me apps which require immediate attention": rank them, do not list them all
     if category in ("diagnostic", "discovery", "unsupported") or has_approved_query:
         return bool(EXPLICIT.search(q)) and category not in ("unsupported",) and not has_approved_query
     if EXPLICIT.search(q):

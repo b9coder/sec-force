@@ -146,6 +146,27 @@ PostgreSQL, so plan inspection, step retry and plan resume work from the databas
 * **Policy**: `python.enabled`, `allow_llm_generated` (off by default), the timeout, memory and allowed libraries come
   from the effective policy.
 
+## Follow-ups in a conversation
+
+A follow-up that names something from an earlier signal is not necessarily about that signal. When signal resolution
+finds a candidate (`investigation/resolve.py`), the follow-up decision (`investigation/follow_up.py`) picks the path:
+
+| Path | Example |
+|---|---|
+| signal drill-down | "Tell me more about Risk Service", "why are these applications slow to fix?" |
+| records | "show me all vulns for Risk Service", "list the vulnerabilities for these applications" (every entity of the signal) |
+| new analysis | "show me apps which require immediate attention" |
+
+The language model decides in the understanding call the investigation makes anyway (`Understanding.follow_up`, given
+the conversation's signals numbered); that understanding is reused, so the model is still called once per question.
+Rules check the answer (a signal it names must be in the conversation; low confidence is not used) and decide alone
+when the model is unavailable: a records request without "investigate / tell me more / why" or a signal word goes to
+records. Clicking a signal, quoting its title or "signal 2" never asks the model. Words that judge rather than filter
+("require immediate attention", "riskiest", "most urgent") never produce a full record list.
+
+`python -m secforce_agent.agents.follow_up_eval --llm both` runs the multi-turn cases (rules vs the configured model);
+`needs_llm` cases are wording only the model is expected to handle.
+
 ## Switching knowledge off
 
 | What | Where | Effect on the agent |

@@ -141,7 +141,8 @@ def understand(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     domains = [{"key": d.key, "name": d.name, "keywords": d.keywords or []} for d in meta(db).enabled_domains()]
     caps = [capability_to_dict(c) for c in meta(db).active_capabilities()]
     ents = [{"name": e.name, "domain": e.domain} for e in rt["ontology"].entities()]
-    u = llm.understand(question, domains, caps, ents).model_dump()
+    u = dict(state.get("pre_understanding") or {}) or llm.understand(question, domains, caps, ents).model_dump()
+    fu = (state.get("context") or {}).get("follow_up") or {}
     if u.get("intent") in ("rank", "drilldown", "compare"):
         req = explore_intent.detect(question, apps, units, focus, llm_hint=u)
         if req:
@@ -150,6 +151,9 @@ def understand(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     if state.get("requested_domains"):
         u["domains"] = list(dict.fromkeys(state["requested_domains"] + u.get("domains", [])))
     summary = u.get("reasoning") or f"Intent: {u.get('intent')}"
+    if fu.get("kind"):
+        summary = (f"Follow-up taken as {'a request for records' if fu['kind'] == 'records' else 'a new analysis' if fu['kind'] == 'analysis' else 'a change to the view'}"
+                   f", not a drill-down into an earlier signal ({fu.get('decided_by')}: {fu.get('why')}). ") + summary
     if u.get("capability_picks"):
         summary += f" Capabilities proposed by {u.get('picked_by') or 'the language model'}: " + ", ".join(f"{p['id']} ({p['confidence']})" for p in u["capability_picks"]) + "."
     if (u.get("picked_by") or "").startswith("keyword rules (") and "failed" in u["picked_by"]:
@@ -163,7 +167,7 @@ def understand(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
             "_details": {"intent": u.get("intent"), "domains": u.get("domains"), "capability_hints": u.get("capability_ids"),
                          "capability_picks": u.get("capability_picks"), "catalog_fit": u.get("catalog_fit"), "picked_by": u.get("picked_by"),
                          "missing_capability": u.get("missing_capability") or None, "set_aside_picks": u.get("set_aside_picks") or [],
-                         "time_window_days": u.get("time_window_days"), "provider": llm.provider}}
+                         "time_window_days": u.get("time_window_days"), "provider": llm.provider, "follow_up": fu or None}}
 
 
 def _application_index(executor) -> tuple[dict[str, str], list[str]]:

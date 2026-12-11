@@ -240,8 +240,14 @@ def refine_capabilities(state: AgentState, config: RunnableConfig) -> dict[str, 
         try:
             focus = (state.get("context") or {}).get("focus")
             # a number or entity of the previous answer ("the 6 open critical vulns mentioned above"), then its record set
-            ws = drill.resolve(rt["ontology"], rt["executor"], question, focus) or working_set.resolve(rt["ontology"], rt["executor"], question, focus)
-            if ws:
+            hint = (state.get("context") or {}).get("records_hint") or ""
+            # "the vulns for these" after a signal: every entity of that signal (named by the follow-up decision), not the
+            # few its card lists
+            ws = None if hint else (drill.resolve(rt["ontology"], rt["executor"], question, focus)
+                                    or working_set.resolve(rt["ontology"], rt["executor"], question, focus))
+            if hint:
+                spec = dr.plan(rt["ontology"], rt["executor"], question + hint)
+            elif ws:
                 spec = ws["spec"]
             elif dr.wants_records(question, cat, bool(ctx.get("query"))):
                 spec = dr.plan(rt["ontology"], rt["executor"], question)

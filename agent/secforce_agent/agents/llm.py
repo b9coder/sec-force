@@ -45,6 +45,16 @@ class CapabilityPick(BaseModel):
     why: str = Field(description="One short sentence: what in the question this capability answers")
 
 
+class FollowUp(BaseModel):
+    kind: str = Field(description="What the follow-up asks for: 'records' for the records themselves (show, list, export the vulnerabilities "
+                                  "of something); 'signal' to investigate, explain or drill into one of the signals listed; 'analysis' for a "
+                                  "new analytical question (rank, compare, what needs attention, trends) not about one listed signal; 'view' "
+                                  "to change the answer on screen (sort, narrow, chart)")
+    signal: int | None = Field(default=None, description="For 'signal': the number of the listed signal it is about")
+    confidence: str = Field(description="'high', 'medium' or 'low'")
+    why: str = Field(description="One short sentence: what in the question decides it")
+
+
 class Understanding(BaseModel):
     intent: str = Field(description="'question' for a specific question, 'discovery' for open-ended signal discovery, 'lookup' for listing records, "
                                     "'rank' for a ranked list of entities across the enterprise (e.g. top applications), 'drilldown' for one "
@@ -67,6 +77,8 @@ class Understanding(BaseModel):
     capability_ids: SkipJsonSchema[list[str]] = Field(default_factory=list)
     set_aside_picks: SkipJsonSchema[list[dict[str, Any]]] = Field(default_factory=list)
     picked_by: SkipJsonSchema[str] = "language model"  # or "keyword rules", with why the model was not used
+    follow_up: FollowUp | None = Field(default=None, description="Only when the conversation's signals are listed: how this follow-up "
+                                       "relates to them")
     time_window_days: int | None = Field(default=None, description="Lookback in days if the user specified one")
     reasoning: str = Field(default="", description="One sentence on how the question was interpreted")
 
@@ -254,14 +266,16 @@ class LLMClient:
 
     # ------------------------------------------------------------------ tasks
     def understand(self, question: str, domains: list[dict[str, Any]], capabilities: list[dict[str, Any]],
-                   entities: list[dict[str, Any]]) -> Understanding:
+                   entities: list[dict[str, Any]], conversation: str | None = None) -> Understanding:
+        """`conversation`: the signals already shown in this conversation, numbered; the model then also classifies the follow-up."""
         if self.is_live:
             try:
                 ents = ", ".join(f"{e['name']} ({e['domain']})" for e in entities)
                 doms = ", ".join(f"{d['key']} = {d['name']}" for d in domains)
                 out = self._structured(Understanding, P.UNDERSTAND_SYSTEM,
                                        P.UNDERSTAND_USER.format(question=question, domains=doms, entities=ents,
-                                                                catalog=catalog_text(capabilities)))
+                                                                catalog=catalog_text(capabilities))
+                                       + (P.UNDERSTAND_FOLLOW_UP.format(conversation=conversation) if conversation else ""))
                 return settle(out, {c["id"] for c in capabilities})
             except Exception as e:  # fall back to deterministic understanding
                 log.warning("LLM understanding failed (%s); using rule-based fallback", type(e).__name__)

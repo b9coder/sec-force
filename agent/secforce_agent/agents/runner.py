@@ -48,14 +48,27 @@ def start_investigation(db: Session, *, mode: str, question: str = "", initiated
                         scope_ids: list[str] | None = None, context: dict[str, Any] | None = None,
                         emit: Emit | None = None) -> dict[str, Any]:
     rt = _runtime(db, emit)
+    pre_understanding = None
     if mode == "interactive" and not capability_ids:
         # a follow-up about a signal already in the conversation: a targeted, evidence-backed investigation in its branch
         from secforce_agent.investigation import runner as signal_investigation
 
         resolution = signal_investigation.route(db, question, context, conversation_id)
         if resolution:
-            return signal_investigation.run(db, rt, question=question, resolution=resolution, conversation_id=conversation_id,
-                                            context=context, initiated_by=initiated_by)
+            # naming something from a signal does not make the question about it: records and new analyses take the normal path
+            from secforce_agent.investigation import follow_up
+
+            try:
+                decision = follow_up.decide(db, rt, question, resolution)
+            except Exception:  # deciding must never block the question: the rules' resolution stands
+                log.exception("Follow-up decision failed")
+                decision = {"path": "signal", "resolution": resolution}
+            if decision["path"] == "signal":
+                return signal_investigation.run(db, rt, question=question, resolution=decision["resolution"], conversation_id=conversation_id,
+                                                context=context, initiated_by=initiated_by)
+            pre_understanding = decision.get("understanding")
+            context = {**(context or {}), "follow_up": {k: decision.get(k) for k in ("kind", "why", "decided_by")},
+                       "records_hint": decision.get("records_hint") or ""}
     inv = Investigation(mode=mode, question=question, initiated_by=initiated_by, conversation_id=conversation_id, job_id=job_id,
                         status="running", llm_provider=f"{rt['llm'].provider}:{rt['llm'].model}")
     db.add(inv)
@@ -64,6 +77,8 @@ def start_investigation(db: Session, *, mode: str, question: str = "", initiated
         emit("investigation", {"id": inv.id, "mode": mode, "llm": rt["llm"].describe()})
     state = {"mode": mode, "question": question, "requested_domains": domains or [], "requested_capabilities": capability_ids or [],
              "lookback_days": lookback_days, "scope_ids": scope_ids or None, "context": context or {}, "trace": [], "errors": [], "queries": []}
+    if pre_understanding:
+        state["pre_understanding"] = pre_understanding
     return _drive(db, inv, rt, state)
 
 

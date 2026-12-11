@@ -26,6 +26,15 @@ Analytical capability catalog:
 
 Return the intent, relevant domains, the primary domain, entity terms mentioned, up to 3 capability picks (best first, each with a confidence and why), whether the catalog fits the question (and what is missing when it does not) and any explicit time window."""
 
+UNDERSTAND_FOLLOW_UP = """
+
+This is a follow-up in a conversation that already showed these signals:
+{conversation}
+
+Also classify the follow-up (follow_up). Naming an entity that appears in a signal does not make it about that signal: "show me
+all vulns for Risk Service" asks for records, "which apps need immediate attention" is a new analysis, "why is Risk Service's
+backlog growing" or "tell me more about the second one" is about a signal."""
+
 SQL_SYSTEM = (
     "You write a single read-only PostgreSQL SELECT statement for a security analytics platform. Use only the tables and "
     "columns listed, fully qualified (schema.table) with aliases. No DML, no DDL, no functions with side effects. "
