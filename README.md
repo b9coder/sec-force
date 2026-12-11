@@ -56,6 +56,21 @@ Any OpenRouter model id works in `LLM_MODEL` or under Settings, LLM, model (for 
 
 Everything works offline. With no `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, the agent uses a deterministic local model for intent parsing, narratives and hypotheses. All analytics are computed from data in either case, and the sidebar and Settings page show which model is in use. Emails default to **dev mode**: each message is stored in the outbox (Scheduled Jobs, then Email outbox) and written to the chat API's outbox folder (`data/email_outbox/*.eml`). Set `EMAIL_MODE=smtp` plus the `SMTP_*` variables to deliver.
 
+### Enterprise package repositories (Artifactory, Nexus)
+
+`docker compose build` uses the public PyPI, npm registry and Docker Hub images unless `.env` names mirrors (all
+optional; see `.env.example`, "Package repositories"):
+
+| Setting | Used for |
+|---|---|
+| `PYPI_INDEX_URL`, `PYPI_EXTRA_INDEX_URL`, `PYPI_TRUSTED_HOST` | pip in the four Python images (written to `/etc/pip.conf`) |
+| `NPM_REGISTRY` | `npm ci` in the two web images (lockfile URLs are rewritten to it) |
+| `PYTHON_IMAGE`, `NODE_IMAGE`, `NGINX_IMAGE`, `POSTGRES_IMAGE`, `MAILPIT_IMAGE` | base and service images from a Docker mirror |
+| `PYPI_NETRC_FILE`, `NPM_NPMRC_FILE` | paths to a `.netrc` / `.npmrc` with credentials |
+
+Credentials stay out of URLs: the two files are BuildKit secrets, mounted only while packages install and never stored
+in an image layer or its history. Then `docker compose build --no-cache` once to pick up a changed repository.
+
 ## Two portals
 
 * **Analyst workspace** (http://localhost:8080/chat): Chat, Security Intelligence, Investigations and Scheduled Jobs.

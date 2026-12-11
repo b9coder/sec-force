@@ -22,9 +22,25 @@ x-internal: &internal
   DATA_SERVICE_URL: http://mcp-server:8000
   CORS_ORIGINS: http://localhost:8080,http://localhost:8081
 
+# Package repositories and base images: the public ones unless .env names enterprise mirrors (e.g. Artifactory); see
+# .env.example, "Package repositories". Credentials are BuildKit secrets: used during the build, never stored in an image.
+x-py-build: &py-build
+  args:
+    PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.13-slim}
+    PYPI_INDEX_URL: ${PYPI_INDEX_URL:-}
+    PYPI_EXTRA_INDEX_URL: ${PYPI_EXTRA_INDEX_URL:-}
+    PYPI_TRUSTED_HOST: ${PYPI_TRUSTED_HOST:-}
+  secrets: [netrc]
+x-web-build: &web-build
+  args:
+    NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+    NGINX_IMAGE: ${NGINX_IMAGE:-nginx:1.27-alpine}
+    NPM_REGISTRY: ${NPM_REGISTRY:-}
+  secrets: [npmrc]
+
 services:
   postgres:
-    image: postgres:16-alpine
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
     environment:
       POSTGRES_DB: secforce
       POSTGRES_USER: secforce
@@ -40,7 +56,7 @@ services:
 
   # one-shot: shared migrations, sample data on first start, domain packs (metadata)
   bootstrap:
-    build: { context: ., dockerfile: admin/api/Dockerfile }
+    build: { context: ., dockerfile: admin/api/Dockerfile, <<: *py-build }
     command: ["/app/bootstrap.sh"]
     environment:
       <<: *db
@@ -50,7 +66,7 @@ services:
 
   # Team 2 · Admin: Agent Intelligence Studio, ontology, catalog, settings; owns all metadata
   admin-api:
-    build: { context: ., dockerfile: admin/api/Dockerfile }
+    build: { context: ., dockerfile: admin/api/Dockerfile, <<: *py-build }
     environment:
       <<: [*db, *internal]
     depends_on:
@@ -64,7 +80,7 @@ services:
   # Team 3 · Agent: investigations, analytics, playbooks, sandbox. Reads metadata from admin-api; holds the LLM keys.
   # reads metadata from admin-api and security data only through the data service (mcp-server): no analytics connection
   agent:
-    build: { context: ., dockerfile: agent/Dockerfile }
+    build: { context: ., dockerfile: agent/Dockerfile, <<: *py-build }
     env_file: .env
     environment:
       <<: *internal
@@ -82,7 +98,7 @@ services:
 
   # Data service (MCP + internal REST): governed dataset queries, metrics and last-resort SQL; reads the database directly
   mcp-server:
-    build: { context: ., dockerfile: mcp-server/Dockerfile }
+    build: { context: ., dockerfile: mcp-server/Dockerfile, <<: *py-build }
     env_file: .env
     environment:
       <<: [*db, *internal]
@@ -100,7 +116,7 @@ services:
 
   # Team 1 · Chat: conversations, plans, prompt library, dashboard, jobs and email; asks the agent
   chat-api:
-    build: { context: ., dockerfile: chat/api/Dockerfile }
+    build: { context: ., dockerfile: chat/api/Dockerfile, <<: *py-build }
     env_file: .env
     environment:
       <<: [*db, *internal]
@@ -116,18 +132,23 @@ services:
     ports: ["8001:8000"]
 
   chat-web:
-    build: { context: ., dockerfile: chat/web/Dockerfile }
+    build: { context: ., dockerfile: chat/web/Dockerfile, <<: *web-build }
     depends_on: [chat-api, admin-api]
     ports: ["8080:80"]
 
   admin-web:
-    build: { context: ., dockerfile: admin/web/Dockerfile }
+    build: { context: ., dockerfile: admin/web/Dockerfile, <<: *web-build }
     depends_on: [chat-api, admin-api]
     ports: ["8081:80"]
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: ${MAILPIT_IMAGE:-axllent/mailpit:latest}
     ports: ["8025:8025", "1025:1025"]
+
+secrets:
+  # .netrc for the Python index, .npmrc (with _authToken) for the npm registry; an empty file when none is needed
+  netrc: { file: "${PYPI_NETRC_FILE:-./docker/no-credentials}" }
+  npmrc: { file: "${NPM_NPMRC_FILE:-./docker/no-credentials}" }
 
 volumes:
   pgdata:
